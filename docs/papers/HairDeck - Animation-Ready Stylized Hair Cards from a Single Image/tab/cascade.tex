@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\caption{Cascades of image-to-3D generators (TRELLIS.2~\cite{xiang2026trellis2} and Hunyuan3D-2.1~\cite{yang2025hunyuan3d21}) and point-cloud generators, against \method. ``$\rightarrow$'' feeds an image-to-3D output, sampled as a point cloud, to a point-cloud generator; PC model: our point-cloud model. Columns as in \cref{tab:img}: aligned CD and IoU, failure rates (\cref{sec:setup}) and time per image.}
+\label{tab:supp_cascade}
+\footnotesize
+\setlength{\tabcolsep}{1.9pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+& \multicolumn{2}{c}{Test characters} & \multicolumn{2}{c}{Failure rate$\downarrow$} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Method & CD$\downarrow$ & IoU$\uparrow$ & Test & In the wild & Time$\downarrow$ \\
+\midrule
+TRELLIS.2 $\rightarrow$ CHARM & 0.0170 & 0.554 & 32.9\% & 80.0\% & 119\,s \\
+Hunyuan3D-2.1 $\rightarrow$ CHARM & 0.0163 & 0.573 & 28.9\% & 80.0\% & 96.8\,s \\
+TRELLIS.2 $\rightarrow$ PC model & \underline{0.0138} & \underline{0.621} & \underline{22.4\%} & \underline{76.7\%} & 85.8\,s \\
+Hunyuan3D-2.1 $\rightarrow$ PC model & 0.0143 & 0.615 & 29.4\% & 80.0\% & \underline{64.2}\,s \\
+\midrule
+\method & \textbf{0.0089} & \textbf{0.725} & \textbf{3.5\%} & \textbf{10.0\%} & \textbf{1.33}\,s \\
+\bottomrule
+\end{tabular}
+\end{table}

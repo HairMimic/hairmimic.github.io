@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\caption{Drawing styles on the 76 test characters: the front view (original) and its restyles of \cref{fig:supp_style}. Aligned CD as in \cref{tab:img} and root precision as in \cref{sec:setup}. w/o restyle: without restyled images; w/o both: also without synthetic style augmentation (\cref{tab:supp_abl_img}). Bold: best model per style.}
+\label{tab:supp_style}
+\footnotesize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{Aligned CD$\downarrow$} & \multicolumn{3}{c}{Root precision$\uparrow$} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Style & \method & \begin{tabular}[b]{@{}c@{}}w/o\\restyle\end{tabular} & \begin{tabular}[b]{@{}c@{}}w/o\\both\end{tabular} & \method & \begin{tabular}[b]{@{}c@{}}w/o\\restyle\end{tabular} & \begin{tabular}[b]{@{}c@{}}w/o\\both\end{tabular} \\
+\midrule
+original & \textbf{0.0089} & 0.0090 & 0.0091 & \textbf{0.904} & 0.895 & 0.898 \\
+gacha & \textbf{0.0092} & \textbf{0.0092} & 0.0093 & \textbf{0.859} & 0.830 & 0.821 \\
+thick paint & \textbf{0.0098} & \textbf{0.0098} & 0.0103 & \textbf{0.818} & 0.700 & 0.676 \\
+semi-real & \textbf{0.0096} & 0.0100 & 0.0102 & \textbf{0.869} & 0.812 & 0.784 \\
+\bottomrule
+\end{tabular}
+\end{table}

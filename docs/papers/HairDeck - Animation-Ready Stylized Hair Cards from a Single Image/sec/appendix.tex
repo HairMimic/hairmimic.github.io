@@ -1,0 +1,193 @@
+\input{fig/supp_diorama}
+
+\section{Implementation details}
+\label{sec:supp_impl}
+
+\paragraph{Card VAE.}
+Cards are padded to 128 control points, with the padding masked in attention.
+The decoder embeds each arc-length fraction with Fourier features~\cite{tancik2020fourier} of 6 frequencies.
+The cross-entropy on the number of control points is weighted by 0.1 and the KL term~\cite{kingma2014auto} by $10^{-6}$.
+We train it for 80K steps with batch size 1,024, drawing each batch from cards of similar length, with AdamW~\cite{loshchilov2019decoupled} ($\beta = (0.9, 0.99)$, no weight decay) at learning rate $3 \times 10^{-4}$, a linear warmup over 500 steps, a cosine decay to 10\% of the peak and gradient clipping at norm 1.
+It has 8.07M parameters.
+
+\paragraph{Card tokens.}
+Root positions and latents are standardized with their mean and standard deviation over the training set; root normals are unit vectors.
+Hairstyles with more than 192 cards (0.6\% of the training set) are left out of training.
+
+\paragraph{Set DiT.}
+Timesteps are sampled as $t = \operatorname{sigmoid}(\xi)$ with $\xi \sim \mathcal{N}(0, 1)$~\cite{esser2024scaling}.
+Both models use AdamW ($\beta = (0.9, 0.99)$, no weight decay) with gradient clipping at norm 1; the learning rate warms up linearly over 2,000 steps for the point-cloud model and 1,000 for the image model and then stays constant; we sample with an exponential moving average (decay 0.9995).
+With probability 0.1, learned null tokens replace the condition tokens.
+Classifier-free guidance~\cite{ho2022classifier} combines the two velocities as $\mathbf{v}_\varnothing + \gamma\,(\mathbf{v}_{\mathbf{C}} - \mathbf{v}_\varnothing)$ with guidance scale $\gamma = 2$, and the Euler method takes 50 uniform steps from $t = 1$ to $t = 0$.
+
+\paragraph{Point-cloud condition.}
+We use the released Dora-VAE 1.1 encoder~\cite{chen2025dora} and cache, for every training point cloud, its 512 output tokens of width 768, taken after the final layer norm and before the KL bottleneck.
+
+\paragraph{Image condition.}
+The crop is the square around the union of the hair and face masks, with an 8\% margin on each side.
+During training we jitter it: its scale by a log-normal factor ($\sigma = 0.08$), its center by $\mathcal{N}(0, 0.04^2)$ times the side length, and with probability 0.15 we cut off its bottom, keeping 45\% to 80\% of the hair height as in half-body images.
+DINOv3~\cite{simeoni2026dinov3} runs at 448 pixels and returns one class token, four register tokens and 784 patch tokens; a layer norm, a linear projection to the model width and a learned positional embedding turn them into the condition.
+For in-the-wild images, SAM~3~\cite{carion2026sam3} segments with the prompts ``person'', ``anime character'', ``hair'' and ``face''; the union of the four masks, cleaned with a morphological closing and hole filling, is the matte that cuts the character out onto a white background, and the hair and face masks give the crop.
+
+\paragraph{Head frame.}
+\Cref{fig:supp_headframe} illustrates the head frame of \cref{sec:image}.
+$W = 0.1276$ and $O = (0, 0.4791, 0.0258)$ are medians over the training set in the dataset frame.
+The face width $w$ of a character is the width of its face bounding box, and its anchor is the top center of that box (the center in $x$ and $z$, the top in $y$).
+Over the training set, $k$ ranges from 0.70 to 1.24 (5th to 95th percentile).
+
+\paragraph{Training renders.}
+Each training character is rendered from 8 views with Blender~4.2~\cite{blender} (EEVEE) at 768 pixels.
+For each view we draw a body pose (natural 70\%, hands near the head 25\%, T or A pose 5\%, with jittered IK targets, randomly mirrored one-hand poses, random spine, neck and head rotations and finger curls), a hair state from the VRM 0.x spring-bone simulation~\cite{vrmspec0} (at rest in 35\% of the views, otherwise swinging or settling after a head turn, nod, body turn, jump or sway; in 30\% of the views the hair gravity is set to 0.1 to 0.6), and a camera direction relative to the head (front and three-quarter views 80\%, side 10\%, back 10\%; elevation drawn from $\mathcal{N}(5\text{\textdegree}, (12\text{\textdegree})^2)$ and truncated to $[-25\text{\textdegree}, 40\text{\textdegree}]$).
+Lighting is a preset or a random sun, and 80\% of the views draw MToon~\cite{mtoon} outlines.
+
+\paragraph{Appearance augmentation.}
+The synthetic style augmentation draws from grayscale, halftone, XDoG~\cite{winnemoller2012xdog} line drawings, full hue rotation, channel permutation, flat colors, painterly filters, thick ink lines, rim light, low resolution, blur, sharpening, noise and JPEG compression.
+40\% of the samples keep a light augmentation: brightness, contrast, saturation and hue jitter, blur and JPEG compression with probability 0.3 each, and occasional grayscale.
+
+\paragraph{Restyled images.}
+We restyle training renders with Qwen-Image-Edit-2511~\cite{wu2025qwenimage} (20 steps) into gacha (mobile-game) art, thick paint and semi-realistic painting, and keep a restyled image only if its hair and character silhouettes (SAM~3) match the original (IoU at least 0.85 for the hair and 0.9 for the character).
+The pool holds 21,336 images, and a training sample is drawn from it with probability 0.33.
+
+\paragraph{Spring-bone chains.}
+For the point-cloud model, whose cards are in the dataset frame, we map the generated cards into the head frame with the test character's $k$ and $\mathbf{b}$ and re-encode them with the card VAE before running the chain DiT.
+Chains come from the VRM files of the training characters: 32,979 of the 36,440 training hairstyles have hair chains, and leaving out those with more than 48 chains or more than 192 cards leaves 32,599 hairstyles with 438,672 chains.
+The chain DiT has 6 attention heads. It is trained for 80K steps with batch size 128, AdamW at learning rate $2 \times 10^{-4}$ after a linear warmup over 1,000 steps, condition dropout 0.1 and an exponential moving average with decay 0.999; all loss weights are 1 except 4 for the existence flag, and the chain slots are randomly permuted for every training sample.
+We tune the two skinning thresholds of \cref{sec:chains}, the assignment distance and the ramp length, on 200 random training characters with chains.
+For each character, its own chains with their own physics parameters drive 16 points per card under four head motions (a turn, a nod, a jump and a sideways sway), once with the artists' skin weights, where each point takes the weights of the nearest vertex of the hair mesh, and once with our skinning.
+We choose the thresholds that maximize the motion correlation of \cref{tab:spring}: sweeping the assignment distance over 0.15, 0.25, 0.4 and 0.6 face widths and the ramp length over 0.01 to 0.3 face widths gives 0.4 and 0.05 (correlation 0.84), and the ramp length barely matters.
+On the 58 test hairstyles with chains, our skinning reaches a motion correlation of 0.77 with the artists' skin weights.
+The simulation follows the reference spring-bone update of UniVRM~\cite{univrm}: at every frame, the tip of each bone keeps $(1 - \text{drag})$ of its previous displacement, moves toward its rest direction, rotated by the parent, by stiffness times the time step and along gravity by gravity times the time step, and is then pulled back to the bone length.
+We use no colliders and run at 60\,fps.
+Generated chains use their predicted stiffness, drag 0.4 and no gravity.
+
+\paragraph{Chain metrics.}
+In \cref{tab:spring}, lengths are in face widths $W$, and each chain is represented by 8 points along its path.
+CD is the Chamfer distance between the path points of the generated and the artists' chains.
+Recall and precision are the shares of artist and generated chains whose points lie, on average, within 0.1\,$W$ of the path of a chain in the other set.
+For motion, the artists' cards are skinned to each set of chains as in \cref{sec:chains}, the artists' chains keep their own physics parameters, and each rig is simulated under four head motions of 2.5\,s each: a turn (a yaw of 50\textdegree{} in 0.35\,s, then held), a nod (a pitch of 25\textdegree{} down and back in 0.5\,s), a jump (0.15\,m up and down in 0.6\,s) and a sideways sway (6\,cm at 1.5\,Hz for two cycles).
+The displacement of each of 16 points per card is taken relative to the moving head, minus its displacement with the head at rest, so that sagging under gravity does not count.
+Motion is the correlation over card points between the mean displacement of each point and that under the artists' chains, averaged over the four motions, and Ampl.\ is the mean displacement.
+Fit is the share of chain path points within 0.1\,$W$ of the card meshes.
+
+\paragraph{Export.}
+Every card mesh carries UV coordinates: the first runs across the width, so the two faces of a card mirror each other and need no seam, and the second is the arc-length fraction, from the root (0) to the tip (1).
+To export to VRM, we replace the hair of a character model, its hair bones and its hair spring-bone groups with the generated cards, one spring-bone group per generated chain, and use the geometric skinning of \cref{sec:chains} as skin weights.
+Results from in-the-wild images are exported the same way, on the body of a test character with the hair color taken from the image.
+
+\paragraph{Compute.}
+Each model trains on one NVIDIA RTX A6000 GPU (48\,GB): the card VAE in 4 hours, the point-cloud model in about 10 hours, the chain DiT in about 3 hours and the image model, starting from the point-cloud model, in about 27 hours.
+
+\section{Additional comparisons and ablations}
+\label{sec:supp_tables}
+
+\input{fig/supp_cmp_pc}
+\input{fig/supp_cmp_img1}
+\input{fig/supp_cmp_img2}
+\input{fig/supp_cmp_pc_back}
+\input{tab/cascade}
+\input{tab/abl_pc_full}
+\input{tab/abl_img_full}
+\input{fig/supp_cmp_repr}
+\input{tab/supp_vae}
+\input{tab/supp_orient_gt}
+\input{tab/supp_orient_gen}
+
+\Cref{fig:supp_cmp_pc} shows eight more hairstyles generated from the point clouds of CHARM's test set, and \cref{fig:supp_cmp_img1,fig:supp_cmp_img2} compare the single-image methods on four test characters and nine in-the-wild illustrations.
+\Cref{fig:supp_cmp_pc_back} adds back views on two more point clouds: CHARM~\cite{he2025charm} leaves part of the back of the head bare on the first, and DeepMesh~\cite{zhao2025deepmesh} and BPT~\cite{weng2024scaling} cover only parts of the back.
+\Cref{tab:supp_cascade} adds cascades of image-to-3D and point-cloud generators to \cref{tab:img}, \cref{tab:supp_abl_pc} lists all point-cloud ablations, and \cref{tab:supp_abl_img} the ablations of the image model.
+For the head-frame ablation of \cref{sec:ablations}, we also render every test character from the side, with the pose, hair motion and lighting of its front view and the camera turned by 90\textdegree{} around the head.
+
+\section{Card representation and orientation}
+\label{sec:supp_orient}
+\Cref{fig:supp_cmp_repr} compares the card tokens of \cref{tab:supp_abl_pc}.
+
+\paragraph{Card VAE design.}
+\Cref{tab:supp_vae} starts from a VAE that decodes the control points by index, as StrokeFusion~\cite{zhou2026strokefusion} decodes the points of a stroke.
+It takes the same inputs as our card VAE; its encoder sees the control points without their arc-length fractions, and its decoder adds $\mathbf{z}$ to 128 learned slot embeddings and predicts in each slot a control point and whether the slot holds one, with a squared error on standardized features.
+Decoding at arc-length fractions instead cuts the reconstruction error by a factor of 4.3, and adaLN modulation~\cite{Peebles2022DiT} and the world-unit loss of \cref{sec:card_token}, in place of a squared error on standardized features, together lower it by another 29\%.
+The raw token resamples a card to 64 points by arc length and holds their positions relative to the root position, widths and thicknesses (317 values) with the number of control points; the PCA token holds the first 64 principal components of these 317 values, fitted on 300,000 training cards and scaled to unit variance.
+
+\paragraph{Width direction of the data.}
+Our cards keep the control point positions of CHARM's templates; they differ in the width direction and in the widths and thicknesses, which we measure along the Bishop frame~\cite{bishop1975there}.
+\Cref{tab:supp_orient_gt} rebuilds the artist cards with each choice of control points, root direction and propagation, and measures both the width direction and the shape.
+CHARM's templates take the root direction from the first three control points and solve the rest of the card by least squares, which keeps each width direction perpendicular to the card and close to its neighbors.
+On the control points quantized into CHARM's tokens (512 levels per position axis), least squares rebuilds the shape more closely than a Bishop frame from the same start, as CHARM found for Bishop propagation from estimated normals~\cite{he2025charm}, but both leave the width direction far off (40.6\textdegree{} and 35.3\textdegree), because the quantization turns the root direction from the first three points by 23.6\textdegree{} (median).
+Without the quantization, the Bishop frame is closer in both direction and shape, and with the root direction of the original mesh it is closer still, on artist and quantized points alike (7.5\textdegree{} and 8.2\textdegree, against 19.3\textdegree{} and 19.6\textdegree{} for least squares): given the right root direction, the quantization costs less than 1\textdegree.
+Our cards take this route, with the root normal of the original mesh propagated by a Bishop frame; the card VAE adds 0.8\textdegree, and keeping the root direction constant along the card gives 11.9\textdegree.
+Our data cards are also closer to the original card meshes, with a two-sided point-to-surface distance of $0.945 \times 10^{-3}$ against $1.388 \times 10^{-3}$ for CHARM's templates.
+
+\paragraph{Width direction of the outputs.}
+\Cref{tab:supp_orient_gen} shows the same on generated cards.
+On CHARM's outputs, a Bishop frame from the first three points lowers the orientation error only from 40.0\textdegree{} to 37.5\textdegree{} and raises the CD slightly (0.0117 to 0.0119), because the root direction stays 33\textdegree{} off.
+On our outputs, the generated root normal with a Bishop frame is better in both than least squares from the first three points (16.8\textdegree{} against 30.2\textdegree, CD 0.0066 against 0.0067).
+
+\clearpage
+
+\section{Baseline details}
+\label{sec:supp_baselines}
+\paragraph{Alignment.}
+For the aligned CD and IoU of \cref{tab:img,tab:supp_cascade}, every output is normalized to the bounding box of the ground truth and then aligned to it by ICP with scale, started from 24 axis-aligned rotations.
+
+\paragraph{CHARM.}
+We run the authors' checkpoints with greedy decoding: the point-cloud model on the point clouds of CHARM's test set, and the image model on a line drawing of the hair made with CHARM's pipeline.
+
+\paragraph{Card-level autoregression.}
+The card-level autoregressive model of \cref{tab:pc}, with 182.1M parameters, uses our card tokens, card VAE, data, condition and training steps.
+A 17-layer transformer of width 768 generates the cards in CHARM's order, by the azimuth of each card's mean point around the vertical axis, and a 6-layer per-token diffusion head, as in MAR~\cite{li2024mar}, samples each token with 50 steps and guidance scale 2; before each card, a stop head decides whether the sequence ends.
+
+\paragraph{Retrieval.}
+Retrieval in \cref{tab:pc} compares the mean of the input's condition tokens with those of the 36,440 training hairstyles by cosine similarity and returns the cards of the closest.
+For the chains in \cref{tab:spring}, it returns the chains of the closest training hairstyle that has chains.
+
+\paragraph{Procedural rig.}
+The procedural rig of \cref{tab:spring} places chains on cards by rules, with parameters from the spring bones of 300 training characters and lengths in face widths $W$.
+Cards whose centerlines lie close (mean distance below 0.2\,$W$) and point the same way form a unit, which gets one chain per 0.23\,$W$ of its width.
+A chain follows the mean centerline of its cards, fitted by a quadratic B\'ezier curve, and starts 15\% of the card length from the root.
+Longer chains get more joints and a lower stiffness, as in the training characters; all chains use drag 0.4 and no gravity.
+
+\paragraph{Mesh generators.}
+MeshAnything V2~\cite{chen2024meshanythingv2}, DeepMesh and BPT generate a mesh from a point cloud of the ground-truth hair mesh, with their official checkpoints and settings.
+MeshAnything V2 and BPT sample it from the marching-cubes surface of the hair, and DeepMesh from the mesh itself.
+The official sampler of DeepMesh mirrors its output, which we undo.
+We sample 10K points from depth renders of each output over 100 views, as CHARM scans its data, and evaluate them with CHARM's own scripts.
+
+\paragraph{Image-to-3D generators and cascades.}
+TRELLIS.2 and Hunyuan3D-2.1 generate geometry only, from the image with all but the hair masked out.
+For the cascades of \cref{tab:supp_cascade}, the mesh is placed in the median hair bounding box of the training set, scanned into 10K points as above and passed to CHARM or our point-cloud model.
+
+\paragraph{DiffLocks.}
+We run the official checkpoints of DiffLocks~\cite{rosu2025difflocks}.
+Its pipeline crops the image around a face box, which we take from our face mask on every input.
+Each output holds about 95K strands, which we convert into $K = 60$ cards: every strand is resampled to 16 points by arc length, k-means groups the strands into $K$ clusters, and each cluster becomes one card whose centerline is the mean of its strands and whose width, thickness and width direction come from the spread of the strands around it.
+Strands laid inside the ground-truth cards and converted back reach an aligned CD of 0.0050, and $K = 40$, 100 and 150 give 0.0172, 0.0174 and 0.0172, against 0.0174 for $K = 60$.
+
+\section{Additional results}
+\label{sec:supp_results}
+
+\paragraph{More results.}
+\Cref{fig:supp_gallery_uc,fig:supp_gallery_uc2,fig:supp_gallery_illus1,fig:supp_gallery_illus2} show 112 more hairstyles generated from in-the-wild images, and \cref{fig:supp_diorama} places results from illustrations, hair-only references (no character) and point clouds next to their inputs.
+
+\paragraph{Drawing styles.}
+\Cref{fig:supp_style} shows two test characters restyled into gacha art, thick paint and semi-realistic painting, with the hairstyle generated from each image.
+\Cref{tab:supp_style} evaluates every style on all 76 test characters for the three models of the style ablations in \cref{tab:supp_abl_img}.
+
+\paragraph{Denoising.}
+\Cref{fig:supp_traj} follows the set DiT through denoising from a point cloud, and \cref{fig:supp_traj_img} from an illustration.
+The clean set predicted at the first steps holds only a few cards, and cards appear as their existence flags settle.
+
+\input{tab/supp_style}
+
+\input{fig/supp_gallery_uc}
+\input{fig/supp_gallery_uc2}
+\input{fig/supp_gallery_illus1}
+\input{fig/supp_gallery_illus2}
+\input{fig/supp_style}
+\input{fig/supp_traj}
+\input{fig/supp_traj_img}
+\input{fig/supp_fail}
+
+\section{Failure cases}
+\label{sec:supp_fail}
+\Cref{fig:supp_fail} shows failure cases on in-the-wild illustrations, where objects inside the matte (\cref{sec:supp_impl}) turn into cards.
+
+\clearpage

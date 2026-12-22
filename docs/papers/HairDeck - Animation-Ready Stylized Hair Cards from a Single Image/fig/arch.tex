@@ -1,0 +1,6 @@
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/arch.pdf}
+\caption{Network design. Top: the card VAE. The encoder reads the control points of one card with their arc-length fractions $u_i$, plus a learned summary token \texttt{[CLS]}, whose output alone gives the mean and log-variance of the 32-d latent $\mathbf{z}$. The decoder predicts the number of points $n$ and evaluates the card at $n$ uniformly spaced arc-length fractions, modulated by $\mathbf{z}$ (adaLN-Zero). Bottom: both DiTs use the same block design (left), modulated by the timestep and the pooled condition. The set DiT predicts the velocity of 192 card token slots without positional embedding, conditioned on a point cloud or an image. The chain DiT does the same for 48 spring-bone chain slots, conditioned on the card tokens sampled by the set DiT (dashed arrow). Empty slots (dashed boxes) have existence $-1$, filled ones +1.}
+\label{fig:arch}
+\end{figure*}

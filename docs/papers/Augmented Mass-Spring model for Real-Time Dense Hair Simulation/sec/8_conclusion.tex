@@ -1,0 +1,18 @@
+%!TEX root = main.tex
+\section{Discussion}
+\label{sec:discussion}
+Our AMS framework enables real-time performance of complex hair dynamics and hair-object interactions with affordable GPU memory consumption, making it feasible to incorporate high-fidelity hair simulations in games and significantly reduce the cost of hair animation in films. To demonstrate this, in the supplementary material, we showcase the real-time simulation of hair and facial hair movements for Wukong~\cite{wukong}, a hero character from a recent AAA game, running on a laptop.
+\paragraph{Limitations and Future Work.}
+Despite the growing popularity of neural approaches, we demonstrate in this work that data-driven methods are not a cure-all for simulation. By carefully designing physics-based models, we can achieve both high-efficiency and high-fidelity simulation effects. Future research could explore adapting AMS systems for cloth simulation. As for limitations, our method is an approximation of real-world physics, optimized for speed and visual quality, but it does not guarantee full compliance with real-world physical behavior.
+
+% \yi{yi: I will rewrite this section.}
+% Through multiple experiments we have shown the capabilities of our scheme in comparison to alternative approaches. Specifically, we have shown that our formulation improves traditional mass-spring systems in terms of stability and global shape preservation, as shown in Figures~\ref{fig:strand_comparison} and \ref{fig:wisp_comparison}. Moreover, our framework is able to produce simulations comparable to those obtained using more sophisticated models, but with increased performance and better scaling, as demonstrated in Figure~\ref{fig:wig_simulation} and \ref{fig:wig_plot}. The fidelity and performance benefits in our approach enable us to robustly simulate complex hair dynamics scenarios without needing pre-computations, data-driven training or interpolations: object interactions (Figures~\ref{fig:hollow_sphere}, and \ref{fig:gear_interaction}), facial and asymmetrical hair (Figures~\ref{fig:long_beard}, and \ref{fig:assymetric_hair}), and intense accelerations (Figure~\ref{fig:roller_coaster}). Finally, we are able to easily generate synthetic data on real-time editing sessions with thousands of simulated strands.
+
+% \subsubsection{Limitations and Future Work}
+% Interesting future directions would be considering complex interactions e.g., with deformable solids or liquids. Moreover, we do not account for non-linear hair-hair contact phenomena that have been incorporated in other foundational models. Finally, since our method was designed for hair simulation, it will not translate directly into cloth modeling unlike traditional MS; studying possible adaptations for cloth-AMS would represent an interesting venue.
+
+% \yi{@Alejandro, I deleted the conclusion section. There's no need for this section.}
+%\section{Conclusion}
+%\label{sec:conclusion}
+%We have presented an Augmented Mass-Spring (AMS) model for simulating dense hair. Our model incorporates a one-way biphasic interaction with a ghost configuration, which improves the stability of the simulation, as well as the preservation of global hairstyle features. Additionally, we are able to eliminate sagging as well as to reproduce non-Hookean responses of hair to extreme acceleration. The increased complexity in our formulation does not translate into added computational cost as our one-way coupling is solved via an strictly heptadiagional matrix which can be solved efficiently. Thus, our scheme is able to interactively produce plausible dynamics of dense hair, even when thousands of strands are accounted for, eliminating the need for interpolation of guide strands.
+% } % newa command

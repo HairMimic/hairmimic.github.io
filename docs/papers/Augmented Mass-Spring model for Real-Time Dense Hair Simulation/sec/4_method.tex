@@ -1,0 +1,126 @@
+%!TEX root = main.tex
+%\section{Methodology}
+\section{Formulation}
+\label{sec:method}
+In this section, we introduce our augmented mass-spring formulation, and describe how we handle hair-hair and hair-solid interactions.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Augmented Mass-Spring Model}
+\new{In a general MS scheme, each hair strand is discretized into particles connected by springs, providing edge, bending, and torsion degrees of freedom. However, issues such as ill-defined torsion springs and collapsed tetrahedra can arise when consecutive particles become degenerate. To address these challenges, Selle \etal~\cite{selle2008mass} introduced strongly coupled ghost particles and \emph{altitude} springs (Figure~\ref{fig:diagram_spring_systems}, middle), improving stability. However, this model relies on highly stiff springs to maintain local features and minimize jittering, which in turn introduces numerical divergence and limits the simulation time step size \cite{ward2007survey}. Furthermore, the purely local connectivity of the spring system leads to significant sagging at initialization and a loss of global hair structure.}
+
+\new{To overcome these limitations, we introduce two weakly coupled interactions in our MS formulation (Figure~\ref{fig:diagram_spring_systems}, right). First, an \emph{angular} interaction to ensure nondegenerate tetrahedra by applying forces that prevent excessive collapse of consecutive particles. Second, an \emph{integrity} interaction that couples each particle to its corresponding ghost based on the total strand displacement, counteracting sagging and preserving the overall hair shape. This mechanism maintains global features independently of discretization density by offsetting the accumulated weight of particles. Moreover, to ensure these additional forces do not over-influence the system and decrease the simulation fidelity, we set their coupling constants several orders of magnitude lower than those of traditional local springs. A more detailed motivation is provided in our supplementary material.}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsubsection{Model Description}
+We consider the basic edge, bending, and torsion springs, for which an uniform spring constant $\kappa_{L}$ is used, as well as  a weakly interaction with a ghost rest-shape via one-way springs that connect each particle with their corresponding ghost in the rest configuration, as demonstrated in Figure~\ref{fig:diagram_spring_systems}, right. Moreover, in general, MS needs $2N-1$ coupled particles, while AMS uses only the original $N$ particles. This difference between models makes AMS more efficient in terms of memory, as only a matrix with half the size of that in MS is needed to solve during each iteration.
+\begin{figure}
+    \centering
+    \includegraphics[width=\columnwidth, keepaspectratio]{figures/diagram_spring_systems.pdf}
+    \caption{Schematic of a hair strand: initially discretized with particles (left); built as MS (middle) with edge (green), bending (blue), torsion (red), ghost (blue/purple), and altitude (yellow) springs; and as our AMS (right), using a ghost rest-shape (dotted circles) and one-way biphasic springs (purple outline). MS requires $2N{-}1$ coupled particles; AMS only uses $N$. Right: deviations from rest-shape are handled via integrity springs ($\kappa_I$) based on point distance, and angular springs ($\kappa_\alpha$) based on angle distance $d\theta$, forming biphasic links to the ghost.}
+    \label{fig:diagram_spring_systems}
+\end{figure}
+\subsubsection{Biphasic Interaction}
+Given a discretized strand containing $n$ particles with positions $\boldsymbol{x}_{0},...,\boldsymbol{x}_{n-1}$, we define $\boldsymbol{y}_{i}$ to be the position of the ghost corresponding to the $i-th$ particle. The first part of the interaction uses an \emph{integrity} spring with zero rest length and tension $T_{I}$ computed as
+\begin{equation}
+\label{eq:integrity_spring}
+    T_{I} = \kappa_{I} d(\boldsymbol{x}_{i}, \boldsymbol{y}_{i})\,,
+\end{equation}
+where $\kappa_{I}$ is the spring constant, and $d\colon\mathbb{R}^{3}\times\mathbb{R}^{3}\to\mathbb{R}^{3}$ is the distance function between two vectors. This spring connects each particle to its corresponding ghost configuration. Moreover, note that, at initialization, $\boldsymbol{x}_{i} = \boldsymbol{y}_{i}, \, \forall i \in \{1,...,n\}$.  We also introduce an \emph{angular} spring, so that, if $d\theta_{i+1}$ is the angle between segments $\boldsymbol{x}_{i} \boldsymbol{y}_{i+1}$ and $\boldsymbol{x}_{i} \boldsymbol{x}_{i+1}$, then the tension of the spring $T_{\alpha}$ is given by
+\begin{equation}
+    T_{\alpha} = \kappa_{\alpha} d\theta_{i+1}\,,
+\end{equation}
+where the spring connects the $(i+1)th$ particle to its ghost. At initialization, all the edges are aligned to the ghost counterpart, so that $d\theta_{i+1} = 0 \, \forall i \in \{1,...,n\}$. Each pair of springs between ghost and real particles act in a biphasic fashion, \ie, they are connected in parallel.
+% \begin{figure}
+%     \centering
+%     \includegraphics[width=\columnwidth, keepaspectratio]{figures/biphasic_scheme.pdf}
+%     \caption{We account for two types of deviations of the strand from its rest-shape. Given the initial position (left), we implement a \emph{rest} spring (middle), with stiffness $\kappa_{r}$ proportional to the distance between a particle and its ghost (shown with transparency); we also use an \emph{angular} spring (right), with stiffness $\kappa_{a}$ proportional to the angle between the ghost and real edge connections between the particle and its predecessor. Together, these springs form the biphasic connection between the ghost rest-shape and the simulated strand.\yi{mark $x_i$, $x_{i+1}$ and $y_i$ in the figure.}}
+%     \label{fig:diagram_biphasic}
+% \end{figure}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\subsubsection{Linearization}
+\label{sec:linearization}
+We proceed as before, letting $\boldsymbol{x}^{n}_{i}$, $\boldsymbol{y}^{n}_{i}$, $\boldsymbol{v}^{n}_{i}$, and $\boldsymbol{w}^{n}_{i}$ denote, respectively, the position of each ghost-real pair, and their correspondent velocities. The superscripts denote the current time step. Furthermore, the vectors $\boldsymbol{X}^{n}, \boldsymbol{Y}^{n}, \boldsymbol{V}^{n}, \boldsymbol{W}^{n}\in\mathbb{R}^{3N}$ hold the position and velocities of the complete ghost-real strand pair. Using this notation, the backward Euler equations from time $t^{n}$ to $t^{n+1}$ can be written as
+\begin{align}
+    \boldsymbol{X}^{n+1} &= \boldsymbol{X}^{n} + \Delta t \boldsymbol{V}^{n+1}\,, \\
+    \boldsymbol{V}^{n+1} &= \boldsymbol{V}^{n} + \Delta t \boldsymbol{M}^{-1} \left( \boldsymbol{F}^{n} + \boldsymbol{S}^{n+1} - \boldsymbol{G}\boldsymbol{V}^{n+1} \right)\,,
+\end{align}
+where $\Delta t = t^{n+1} - t^{n}$, $\boldsymbol{M}, \boldsymbol{G} \in \mathbb{R}^{3N\times3N}$ are the mass and damping coefficient matrix, respectively; the matrices $\boldsymbol{F}^{n}, \boldsymbol{S}^{n+1}  \in \mathbb{R}^{3N\times3N}$, on the other hand, denote the total external and internal forces. In particular, each entry $s^{n+1}_{i}$ of $\boldsymbol{S}^{n+1}$ is computed as
+\begin{equation*}
+    s^{n+1}_{i} = \sum_{j\in \mathcal{N}(i)} \kappa_{i,j} \left( \left(\boldsymbol{x}^{n+1}_{j} - \boldsymbol{x}^{n+1}_{i}\right)^\mathsf{T} \boldsymbol{\hat{d}}^{n+1}_{i,j} - l_{i,j}\right)\boldsymbol{\hat{d}}^{n+1}_{i,j}\,,
+\end{equation*}
+where the stiffness $\kappa_{i,j}$ and rest-length $l_{i,j}$ characterize the spring connecting particles $i$ and $j$, the set $\mathcal{N}$ contains all particles connected to $i$, and the direction vector is computed as
+\begin{equation*}
+    \boldsymbol{\hat{d}}^{n+1}_{i,j} = \frac{\boldsymbol{x}^{n+1}_{j} - \boldsymbol{x}^{n+1}_{i}}{\|\boldsymbol{x}^{n+1}_{j} - \boldsymbol{x}^{n+1}_{i}\|}\,.
+\end{equation*}
+We follow the linearization proposed by Selle \etal~\cite{selle2008mass}, where the direction vector is kept fixed so that $\boldsymbol{\hat{d}^{n+1}} \to \boldsymbol{\hat{d}^{n}}$, and the internal force terms become
+\begin{align}
+\label{eq:spring_semi_implicit}
+        s^{n+1}_{i} &= \sum_{j\in \mathcal{N}(i)} \kappa_{i,j} \left(\|\boldsymbol{x}^{n}_{j} - \boldsymbol{x}^{n}_{i}\| - l_{i,j} \right)\boldsymbol{\hat{d}}^{n}_{i,j} \\
+        &+\sum_{j\in \mathcal{N}(i)} \kappa_{i,j} \Delta t \boldsymbol{D}^{n}_{i,j} \left( \boldsymbol{v}^{n+1}_{j} - \boldsymbol{v}^{n+1}_{i}\right) \nonumber\,,
+\end{align}
+where $\boldsymbol{D}^{n}_{i,j} = \left(\boldsymbol{\hat{d}}^{n}\right)^\mathsf{T} \boldsymbol{\hat{d}}^{n}$ is the direction matrix for particles $i$ and $j$. The first term in this expansion corresponds to the explicitly integrated elastic force, while the second term describes the damping of the spring, fixed at $\kappa_{i,j}\Delta t$, to ensure stability in this semi-implicit discretization.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\subsubsection{Integration}
+Given the expansion in Eq.~\eqref{eq:spring_semi_implicit}, we can write the internal force vector as
+\begin{equation}
+    \boldsymbol{S}^{n+1} = \hat{\boldsymbol{S}}^{n} + \Delta t \boldsymbol{C}^{n} \boldsymbol{V}^{n+1}\,,
+\end{equation}
+where $\hat{\boldsymbol{S}}^{n}$ is the elastic term at $t=n$, and the connectivity matrix $\boldsymbol{C}^{n}\in\mathbb{R}^{3N\times3N}$ is composed of block matrices $\boldsymbol{c}^{n}\in\mathbb{R}^{3\times3}$, computed as
+\begin{equation}
+\boldsymbol{c}^{n}_{ij} = 
+\begin{cases} 
+      \kappa_{i,j} \boldsymbol{D}^{n}_{i,j}\,, & j\in\mathcal{N}(i)\,, \\
+      -\sum_{j\in\mathcal{N}(i)} \kappa_{i,j} \boldsymbol{D}^{n}_{i,j}\,, & i=j\,, \\
+      \boldsymbol{0}\in\mathbb{R}^{3\times3}\,, & \text{else}\,. 
+   \end{cases}
+\end{equation}
+Note that, since our rigid-body ghost configuration is one-way coupled with the real particles, we can include the ghost interaction directly in the elastic term $\hat{\boldsymbol{S}}^{n}$, as well as by adding the velocity term separated as the external interaction $\kappa_{\tau} \Delta t \boldsymbol{D}^{n}_{g,i}\boldsymbol{w}^{n+1}_{i}$, and the damping $-\kappa_{\tau} \boldsymbol{D}^{n}_{g,i}\boldsymbol{v}^{n+1}_{i}$, where $\kappa_{\tau}$ is a dummy index for the \emph{integrity} $\kappa_{I}$ and \emph{angular} $\kappa_{\alpha}$ spring constants, and the ghost direction matrix $\boldsymbol{D}^{n}_{g,i}$ is defined as
+\begin{equation}
+    \boldsymbol{D}^{n}_{g,i} = 
+    \begin{cases}
+        \left(\hat{\boldsymbol{d}}_{g,i}\right)^\mathsf{T}\hat{\boldsymbol{d}}_{g,i} & \|\boldsymbol{x}^{n}_{i} - \boldsymbol{y}^{n}_{i}\| \neq 0\,, \\
+        \boldsymbol{0}\in\mathbb{R}^{3\times3} & \text{else}\,.
+    \end{cases}
+\end{equation}
+This separation of ghost terms allows to compute first the ghost rigid-body dynamics and then update the real strand dynamics using an $N\times N$ matrix, as opposed to an $(2N-1)\times (2N-1)$ matrix in a two-way coupled system. Combining all the interaction terms, we can express the implicit Euler step $\mathcal{E}$ as
+\begin{align}
+    \left(\boldsymbol{I}+\Delta t \boldsymbol{M}^{-1} \boldsymbol{G} - \Delta t^{2} \boldsymbol{M}^{-1}\boldsymbol{C}^{n}\right) \boldsymbol{V}^{n+1} &=\\ \boldsymbol{V}^{n} + \Delta t \boldsymbol{M}^{-1}\left(\boldsymbol{F}^{n} + \hat{\boldsymbol{S}}^{n}\right)\nonumber\,.
+\end{align}
+\subsection{Hair Interactions}
+\label{sec:hair-hair}
+%Self interactions are crucial to provide realism in hair and garment simulation. There are multiple approaches for handling complex interactions, such as the adaptive non-linearity treatment of \cite{kaufman2014adaptive}, and the skinning formulation presented in \cite{chai2016adaptive}. Note that these techniques are tailored for specific strand models (DER and reduced hair models, respectively). 
+We implement a two-stage hybrid Eulerian/Lagrangian approach, resembling that of \cite{mcadams2009detail}. In the first stage, we rasterize hair segments into a dynamic background Eulerian volume that moves rigidly with the mesh (as opposed to the static volume formulation of McAdams \etal \cite{mcadams2009detail}), and solve the equivalent fluid system using a FLIP/PIC scheme. Then, we transfer the resulting velocity back to the particles, effectively preconditioning the velocity vector, and resolve detailed Lagrangian collisions in a second stage. 
+%\yi{Yi: talk about why the gsplats on hair approach is not an ideal solution for collision handling.}
+%\subsection{Volumetric Rigging}
+%\label{sec:volumetric_rigging}
+%As noted in \cite{choe2005simulating}, one of the most expensive sub-routines in hair and garment simulation is collision handling. In particular, most approaches compute the SDF associated to external objects in a per frame basis, which makes it unfeasible to use resolutions finer than $64^{3}$ for interactive applications.
+%\begin{figure*}
+%    \includegraphics[width=\textwidth, keepaspectratio]{figures/sdf_pasive_active_vs.png}
+%    \caption{Schematic diagram showing different techniques for handling dynamic transformations $T$ of meshes and their precomputed SDFs $S$: (a) In a passive transformation approach, $S$ stays constant, and $S(\boldsymbol{x}^{'})$ is computed via the inverse transformation $T^{-1}$, (b) in an active context, the whole field $S$ is transformed along the mesh, and its values are acceded directly, (c) our approach is an active transformation of $S$ using volumetric rigging over the entire 3D field.}
+%    \label{fig:sdf_pasive_active_vs}
+%\end{figure*}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\subsection{Hair-Solid Collisions}
+\label{sec:hair-solid}
+The last step of an iteration corresponds to final velocity and position corrections to account for solid collision response. Having a pre-computed SDF $\sigma_{\text{head}} : \mathcal{R}^{3}\to\mathcal{R}$ of the head, with an associated velocity field $\boldsymbol{v}_{\text{head}} : \mathcal{R}^{3}\to\mathcal{R}^{3}$, we first check for particles that will be updated into an invalid position $\sigma_{\text{head}}(\boldsymbol{x}+\Delta t \boldsymbol{v})<0$. For these cases, we first update the velocity by
+\begin{equation*}
+    \boldsymbol{v}^{'} = \boldsymbol{v}_{\text{head}} + \mathsf{max}\left(0, 1-\mu \frac{\|\boldsymbol{v}_{N} - \boldsymbol{v}_{\text{head}_{N}}\|}{\|\boldsymbol{v}_{T} - \boldsymbol{v}_{\text{head}_{T}}\|} \right)\left(\boldsymbol{v}_{T}-\boldsymbol{v}_{\text{head}_{T}}\right)\,,
+\end{equation*}
+where $\boldsymbol{v}_{\text{head}}=\boldsymbol{v}_{\text{head}}(\boldsymbol{x}+\Delta t \boldsymbol{v})$, and the sub-indices $N$ and $T$ denote the normal and tangential components of velocities when projected on the level-set normal $\nabla \sigma_{\text{head}}(\boldsymbol{x}+\Delta t \boldsymbol{v})$. When the targeted positions of particles are still inside of the head, we pushed them further in a second stage by setting
+\begin{equation}
+    \boldsymbol{x}^{'} = \boldsymbol{x}+\left(\frac{\nabla \sigma_{\text{head}}}{\|\nabla \sigma_{\text{head}}\|} \sigma_{\text{head}}\right) \left(\boldsymbol{x} + \Delta t \boldsymbol{v}^{'}\right)\,.
+\end{equation}

@@ -1,0 +1,1696 @@
+{
+ "plan": {
+  "slug": "hair-cards",
+  "title": "Procedural hair cards in Three.js",
+  "version": "2026-12-22.1",
+  "master_document": ".plan/hair-cards/BRIEF.md",
+  "objective": "Build a parametric hair-card generator that grows guide curves on a bald head, turns them into textured ribbon cards and shows both stages and the finished hair live in the browser, with results similar to the reference video."
+ },
+ "requirements": [
+  {
+   "id": "R01",
+   "text": "`hair.html` loads a bald head mesh and shows it.",
+   "source": "§B1",
+   "priority": "must"
+  },
+  {
+   "id": "R02",
+   "text": "One hairline function defines the scalp region on the head, and every root lies inside it.",
+   "source": "§B1, §A1",
+   "priority": "must"
+  },
+  {
+   "id": "R03",
+   "text": "Roots are scattered by a Poisson-disk or a jittered-grid distribution, chosen in the config, with density control.",
+   "source": "§B2, §A1",
+   "priority": "must"
+  },
+  {
+   "id": "R04",
+   "text": "Guides come from one plain config object with style, length, density, curl, wave, clumpSize, gravity and randomness, and each of them changes the result.",
+   "source": "§B2, §A2",
+   "priority": "must"
+  },
+  {
+   "id": "R05",
+   "text": "The `ponytail` preset grows guides from the scalp to a tie and on into a hanging tail.",
+   "source": "§B2, §V",
+   "priority": "must"
+  },
+  {
+   "id": "R06",
+   "text": "The `short-curly` and `afro-fade` presets generate their hairstyles.",
+   "source": "§B2, §V",
+   "priority": "must"
+  },
+  {
+   "id": "R07",
+   "text": "The `wavy-bob` preset generates its hairstyle.",
+   "source": "§B2, §V",
+   "priority": "must"
+  },
+  {
+   "id": "R08",
+   "text": "`style: \"custom\"` generates hair from a layer list in the config, without code changes.",
+   "source": "§B2",
+   "priority": "must"
+  },
+  {
+   "id": "R09",
+   "text": "Each card is a ribbon extruded along a guide, with uv U = length 0 to 1 and V = width 0 to 1.",
+   "source": "§B3, §A3",
+   "priority": "must"
+  },
+  {
+   "id": "R10",
+   "text": "Cards support width taper, optional twist and orientation control.",
+   "source": "§B3, §A3",
+   "priority": "must"
+  },
+  {
+   "id": "R11",
+   "text": "Cards get more cross-sections where the guide bends more.",
+   "source": "§B3, §A3",
+   "priority": "must"
+  },
+  {
+   "id": "R12",
+   "text": "`curves` mode shows coloured guide lines.",
+   "source": "§B4",
+   "priority": "must"
+  },
+  {
+   "id": "R13",
+   "text": "`solid` mode shows untextured cards in bright colours that separate layers and clusters.",
+   "source": "§B4, §V",
+   "priority": "must"
+  },
+  {
+   "id": "R14",
+   "text": "`textured` mode shows the final alpha-cutout hair.",
+   "source": "§B4",
+   "priority": "must"
+  },
+  {
+   "id": "R15",
+   "text": "The modes can be toggled at run time.",
+   "source": "§B4",
+   "priority": "must"
+  },
+  {
+   "id": "R16",
+   "text": "Hair uses a custom ShaderMaterial with alpha test and alphaToCoverage that writes depth.",
+   "source": "§B5, §A4",
+   "priority": "must"
+  },
+  {
+   "id": "R17",
+   "text": "The hair material has an anisotropic highlight.",
+   "source": "§B5, §A4",
+   "priority": "must"
+  },
+  {
+   "id": "R18",
+   "text": "The hair material has a root-to-tip colour gradient.",
+   "source": "§B5, §A4",
+   "priority": "must"
+  },
+  {
+   "id": "R19",
+   "text": "The hair material takes an atlas image (colour and alpha, plus an optional normal map) from a URL.",
+   "source": "§B5, §A4, §G4",
+   "priority": "must"
+  },
+  {
+   "id": "R20",
+   "text": "When no atlas image is available, a procedural generator supplies an equivalent texture.",
+   "source": "§B5",
+   "priority": "must"
+  },
+  {
+   "id": "R21",
+   "text": "`generateHair(styleConfig)` rebuilds guides, cards and stats in one call.",
+   "source": "§B6",
+   "priority": "must"
+  },
+  {
+   "id": "R22",
+   "text": "A rebuild at default density takes at most 150 ms for every preset on the development machine.",
+   "source": "§B6",
+   "priority": "must"
+  },
+  {
+   "id": "R23",
+   "text": "The page has orbit controls.",
+   "source": "§B7",
+   "priority": "must"
+  },
+  {
+   "id": "R24",
+   "text": "The page has a lighting rig with key, fill, rim and ambient light and a shadow-casting key.",
+   "source": "§B7",
+   "priority": "must"
+  },
+  {
+   "id": "R25",
+   "text": "A lil-gui panel changes every config parameter live.",
+   "source": "§B7",
+   "priority": "must"
+  },
+  {
+   "id": "R26",
+   "text": "`src/hair` imports only `three` and `three/addons/*` and builds unchanged in a fresh Vite project with npm three.",
+   "source": "§B8",
+   "priority": "must"
+  },
+  {
+   "id": "R27",
+   "text": "Hair is BufferGeometry and the frame loop allocates nothing.",
+   "source": "§B8",
+   "priority": "must"
+  },
+  {
+   "id": "R28",
+   "text": "Sparse secondary strands (flyaways, wisps) accompany the main hair.",
+   "source": "§A2, §V",
+   "priority": "should"
+  },
+  {
+   "id": "R29",
+   "text": "A hair cap under the cards keeps bare scalp from showing between them.",
+   "source": "§A3",
+   "priority": "should"
+  },
+  {
+   "id": "R30",
+   "text": "Three levels of detail (hero, mid, far) switch by camera distance.",
+   "source": "§A6, §G5",
+   "priority": "should"
+  },
+  {
+   "id": "R31",
+   "text": "A three-panel view shows Curves, Solid and Textured with one synchronised camera and turntable.",
+   "source": "§V",
+   "priority": "should"
+  },
+  {
+   "id": "R32",
+   "text": "Optional procedural sway moves the tips and leaves the roots fixed.",
+   "source": "§A5",
+   "priority": "could"
+  },
+  {
+   "id": "R33",
+   "text": "The current hairstyle exports as a GLB with cards and materials.",
+   "source": "§A7",
+   "priority": "could"
+  }
+ ],
+ "waves": [
+  {
+   "id": 0,
+   "focus": "Engine access and stage",
+   "gate": "hair.html shows the clay bust from four sides in dev, and the production build contains both pages"
+  },
+  {
+   "id": 1,
+   "focus": "Scalp and roots",
+   "gate": "both root distributions cover the scalp evenly and stop at the hairline"
+  },
+  {
+   "id": 2,
+   "focus": "Ponytail guides",
+   "gate": "curves mode shows the ponytail of §V (V1a to V1c) and generateHair rebuilds it"
+  },
+  {
+   "id": 3,
+   "focus": "Cards",
+   "gate": "solid mode shows the ponytail as clean, lit, coloured ribbons"
+  },
+  {
+   "id": 4,
+   "focus": "Material",
+   "gate": "the ponytail is fully textured and shows V1a to V1d. No other style starts before this holds"
+  },
+  {
+   "id": 5,
+   "focus": "Viewer and fallback texture",
+   "gate": "the three-panel view and the GUI work, and the page works without any atlas image"
+  },
+  {
+   "id": 6,
+   "focus": "Remaining styles",
+   "gate": "short-curly, afro-fade, wavy-bob and a custom style render textured with their §V features"
+  },
+  {
+   "id": 7,
+   "focus": "Budgets and extras",
+   "gate": "every preset meets the rebuild, triangle and allocation budgets; sway and GLB export work"
+  },
+  {
+   "id": 8,
+   "focus": "Drop-in and acceptance",
+   "gate": "src/hair builds and renders in a fresh Vite project with npm three"
+  }
+ ],
+ "modules": [
+  {
+   "id": "00a",
+   "slug": "engine-and-stage",
+   "title": "Import aliases, page and lit stage with the bald bust",
+   "kind": "foundation",
+   "master_sections": [
+    "§B1",
+    "§B7",
+    "§B8"
+   ],
+   "wave": 0,
+   "complexity": "M",
+   "requirements": [
+    "R01",
+    "R23",
+    "R24"
+   ],
+   "goal": "`hair.html` opens a lit studio stage with the bundled bald bust, and code in `src/hair` can import from `three` and `three/addons/*`.",
+   "deliverables": [
+    "src/three.module.js",
+    "hair.html",
+    "src/hair/main.js (stage and page contract)",
+    "src/hair/head.js (loadHead)"
+   ],
+   "write_set": [
+    "vite.config.js",
+    "src/three.module.js",
+    "src/jsm/loaders/GLTFLoader.js",
+    "hair.html",
+    "src/hair/main.js",
+    "src/hair/head.js"
+   ],
+   "non_goals": [
+    "Changing index.html or src/main.js",
+    "Scalp region and roots (01a)",
+    "GUI and panels (07a)"
+   ],
+   "skip_stages": {
+    "A": "aliases, page contract, lighting rig and head source are settled in DESIGN.md at plan time"
+   },
+   "stages": {
+    "B": {
+     "phases": [
+      {
+       "title": "Page and engine",
+       "tasks": [
+        {
+         "text": "Create src/three.module.js (named re-exports of the vendored engine), replace resolve.alias in vite.config.js with the ordered array from DESIGN.md, and add hair.html with src/hair/main.js to the build inputs",
+         "verify": "`npx vite build --outDir \"$OUT/dist\" --emptyOutDir` exits 0 and lists both index.html and hair.html",
+         "requirements": [
+          "R01"
+         ]
+        },
+        {
+         "text": "Add the 11 missing imports to src/jsm/loaders/GLTFLoader.js",
+         "verify": "the import loop in DESIGN.md prints no MISSING line",
+         "requirements": [
+          "R01"
+         ]
+        },
+        {
+         "text": "Load the `Head` node of public/HairSilmulation.gltf in src/hair/head.js as one clay mesh with its transform baked in",
+         "verify": "`shot 'hair.html' --assert '(b => Math.abs(b.max.y - 19.56) < 0.1 && Math.abs(b.min.y + 19.56) < 0.1)(__hair.head.geometry.boundingBox)'` exits 0",
+         "requirements": [
+          "R01"
+         ]
+        },
+        {
+         "text": "Build the stage in src/hair/main.js: opaque antialiased renderer, camera, OrbitControls, vignette backdrop, key, fill, rim and hemisphere lights, shadows from the key",
+         "verify": "`shot 'hair.html' --assert '__hair.renderer.getContext().getParameter(0x80A9) >= 4 && __hair.scene.getObjectsByProperty(\"isLight\", true).length >= 4 && __hair.controls.enabled'` exits 0",
+         "requirements": [
+          "R23",
+          "R24"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Contract",
+       "tasks": [
+        {
+         "text": "Implement the page contract from DESIGN.md: window.__ready, window.__hair, URL parameters and setView(name)",
+         "verify": "`shot 'hair.html' \"$OUT/bust.png\" --views front,left,back,right` saves four PNGs of the bust seen from those sides, readable in every one, on a dark vignette",
+         "requirements": [
+          "R01",
+          "R23",
+          "R24"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "The bald bust is visible and lit from front, left, back and right",
+     "requirements": [
+      "R01",
+      "R24"
+     ],
+     "verified_by": "00a.C.P1.T1"
+    },
+    {
+     "text": "Dragging orbits the camera around the head",
+     "requirements": [
+      "R23"
+     ],
+     "verified_by": "00a.C.P1.T1"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "The alias for `three` also catches `three/addons/...`",
+     "response": "Use regular expressions in the order given in DESIGN.md"
+    }
+   ]
+  },
+  {
+   "id": "01a",
+   "slug": "scalp-and-roots",
+   "title": "Scalp region and root scattering",
+   "kind": "feature",
+   "master_sections": [
+    "§B1",
+    "§B2",
+    "§A1"
+   ],
+   "wave": 1,
+   "complexity": "M",
+   "depends_on": [
+    "00a"
+   ],
+   "dependency_reasons": {
+    "00a": "uses the bust mesh and the page contract"
+   },
+   "requirements": [
+    "R02",
+    "R03"
+   ],
+   "goal": "Fast lookups for the head surface and the hairline, and evenly scattered, seeded roots inside it.",
+   "deliverables": [
+    "src/hair/head.js (createHeadField)",
+    "src/hair/roots.js (scatterRoots)",
+    "src/hair/check.js (runnable self-check)"
+   ],
+   "write_set": [
+    "src/hair/head.js",
+    "src/hair/roots.js",
+    "src/hair/check.js",
+    "src/hair/main.js"
+   ],
+   "non_goals": [
+    "Guide growth (02a)",
+    "The visible hair cap (05a)",
+    "Hairline painting tools"
+   ],
+   "stages": {
+    "A": {
+     "phases": [
+      {
+       "title": "Hairline",
+       "tasks": [
+        {
+         "text": "Choose the hairline angle at evenly spaced azimuths from front to nape on the bust and record them in DESIGN.md",
+         "verify": "DESIGN.md 'Hairline' lists one angle per azimuth from 0 to 180 degrees, and those are the defaults in src/hair/head.js once it exists",
+         "requirements": [
+          "R02"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "B": {
+     "phases": [
+      {
+       "title": "Field and roots",
+       "tasks": [
+        {
+         "text": "Implement createHeadField(mesh, options) in src/hair/head.js with radius, normal and hairline lookups",
+         "verify": "`shot 'hair.html' --assert '__hair.check(\"field\").then(f => f.length === 0)'` exits 0 (lookup within 0.1 cm of every scalp vertex)",
+         "requirements": [
+          "R02"
+         ]
+        },
+        {
+         "text": "Implement scatterRoots(field, options) in src/hair/roots.js with modes `poisson` and `jittered`, seeded",
+         "verify": "`shot 'hair.html' --assert '__hair.check(\"roots\").then(f => f.length === 0)'` exits 0 (all roots inside the hairline, Poisson spacing kept, count within 25% of density times area, same seed gives same roots)",
+         "requirements": [
+          "R03"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Show",
+       "tasks": [
+        {
+         "text": "Draw a 1 cm stub at every root (placeholder until 02a) and look at both distributions",
+         "verify": "`shot 'hair.html?roots=poisson' \"$OUT/p.png\" --views front,left,back` and the same with `roots=jittered` show stubs covering the scalp evenly and leaving face, ears and neck bare",
+         "requirements": [
+          "R02",
+          "R03"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "No root lies outside the hairline and none sits on the face, an ear or the neck",
+     "requirements": [
+      "R02"
+     ],
+     "verified_by": "01a.C.P1.T1"
+    },
+    {
+     "text": "Both distributions are selectable and look even",
+     "requirements": [
+      "R03"
+     ],
+     "verified_by": "01a.C.P1.T1"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "The hairline looks wrong around the ears",
+     "response": "Add azimuths to the table; keep one function of azimuth"
+    }
+   ]
+  },
+  {
+   "id": "02a",
+   "slug": "ponytail-guides",
+   "title": "Style config, guide growth and the ponytail in curves mode",
+   "kind": "feature",
+   "master_sections": [
+    "§B2",
+    "§B4",
+    "§B6",
+    "§A2",
+    "§G2"
+   ],
+   "wave": 2,
+   "complexity": "L",
+   "depends_on": [
+    "01a"
+   ],
+   "dependency_reasons": {
+    "01a": "grows from its roots and collides with its head field"
+   },
+   "requirements": [
+    "R04",
+    "R05",
+    "R12",
+    "R21",
+    "R28"
+   ],
+   "goal": "`generateHair(styleConfig)` turns a config into guide curves, and the ponytail reads correctly as lines.",
+   "deliverables": [
+    "src/hair/styles.js (presets, resolveStyle)",
+    "src/hair/guides.js (growGuides)",
+    "src/hair/index.js (createHairSystem, generateHair, curves mode)"
+   ],
+   "write_set": [
+    "src/hair/styles.js",
+    "src/hair/guides.js",
+    "src/hair/index.js",
+    "src/hair/check.js",
+    "src/hair/main.js"
+   ],
+   "non_goals": [
+    "Other presets (02b, 02c)",
+    "Cards (03a)"
+   ],
+   "stages": {
+    "A": {
+     "phases": [
+      {
+       "title": "Measure",
+       "tasks": [
+        {
+         "text": "Measure the ponytail in §V (tie, tail length and bulge, waves, hairline band, wisps) and complete the layer table in DESIGN.md",
+         "verify": "DESIGN.md 'Ponytail layers' has rows hairline, scalp, tail and wisps with region, path, length, density and colours",
+         "requirements": [
+          "R05"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "B": {
+     "phases": [
+      {
+       "title": "Guides",
+       "tasks": [
+        {
+         "text": "Write the ponytail preset and resolveStyle(config) in src/hair/styles.js, with the flat parameters scaling the layers",
+         "verify": "`shot 'hair.html' --assert '__hair.resolveStyle({ style: \"ponytail\", length: 80 }).layers.find(l => l.name === \"tail\").length === 80'` exits 0",
+         "requirements": [
+          "R04",
+          "R05"
+         ]
+        },
+        {
+         "text": "Implement growGuides() in src/hair/guides.js: the gather, tail and fall paths, then wave and curl, clumping and push-out from the head",
+         "verify": "`shot 'hair.html?style=ponytail' --assert '__hair.check().then(f => f.length === 0)'` exits 0 (no NaN, no sample more than 0.2 cm inside the head, same seed gives same guides)",
+         "requirements": [
+          "R04",
+          "R05",
+          "R28"
+         ]
+        },
+        {
+         "text": "Create createHairSystem() in src/hair/index.js with generateHair(styleConfig), stats and curves mode",
+         "verify": "`shot 'hair.html' --assert '__hair.generateHair({ style: \"ponytail\" }).guides > 500 && __hair.system.curves.visible'` exits 0 with `mode=curves` in the URL",
+         "requirements": [
+          "R12",
+          "R21"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Make check() prove that each of the seven flat parameters changes the guides",
+         "verify": "`shot 'hair.html?style=ponytail' --assert '__hair.check().then(f => f.length === 0)'` exits 0 and check.js loops over length, density, curl, wave, clumpSize, gravity and randomness",
+         "requirements": [
+          "R04"
+         ]
+        },
+        {
+         "text": "Tune the guides against §V",
+         "verify": "`shot 'hair.html?style=ponytail&mode=curves' \"$OUT/pony.png\" --views left,back` shows V1a, V1b and V1c next to the video frames at 0.5 s and 3 s",
+         "requirements": [
+          "R05",
+          "R12",
+          "R28"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "Each of the seven flat parameters changes the generated guides",
+     "requirements": [
+      "R04"
+     ],
+     "verified_by": "02a.C.P1.T1"
+    },
+    {
+     "text": "The curves view shows swept scalp hair, a hanging wavy tail and loose wisps",
+     "requirements": [
+      "R05",
+      "R12",
+      "R28"
+     ],
+     "verified_by": "02a.C.P1.T2"
+    },
+    {
+     "text": "generateHair returns stats after rebuilding everything",
+     "requirements": [
+      "R21"
+     ],
+     "verified_by": "02a.C.P1.T1"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "Swept strands cut through the skull or balloon off it",
+     "response": "Interpolate direction and radius separately over the head field; never lerp positions"
+    }
+   ]
+  },
+  {
+   "id": "03a",
+   "slug": "card-geometry",
+   "title": "Guides to ribbon cards and solid mode",
+   "kind": "feature",
+   "master_sections": [
+    "§B3",
+    "§B4",
+    "§A3",
+    "§G3"
+   ],
+   "wave": 3,
+   "complexity": "M",
+   "depends_on": [
+    "02a"
+   ],
+   "dependency_reasons": {
+    "02a": "extrudes its guides"
+   },
+   "requirements": [
+    "R09",
+    "R10",
+    "R11",
+    "R13"
+   ],
+   "goal": "Every guide becomes a clean ribbon in one BufferGeometry, shown lit and coloured in solid mode.",
+   "deliverables": [
+    "src/hair/cards.js (buildCards)",
+    "solid mode in src/hair/index.js"
+   ],
+   "write_set": [
+    "src/hair/cards.js",
+    "src/hair/index.js",
+    "src/hair/guides.js",
+    "src/hair/styles.js",
+    "src/hair/check.js",
+    "src/hair/main.js"
+   ],
+   "non_goals": [
+    "Atlas coordinates and hair shading (05a)",
+    "Levels of detail (06a)"
+   ],
+   "skip_stages": {
+    "A": "attribute layout, frame transport and subdivision rule are settled in DESIGN.md at plan time"
+   },
+   "stages": {
+    "B": {
+     "phases": [
+      {
+       "title": "Ribbons",
+       "tasks": [
+        {
+         "text": "Implement buildCards(blocks, options) in src/hair/cards.js: frames carried from the root normal, uv, taper, twist, roll and per-card colour",
+         "verify": "`shot 'hair.html?style=ponytail' --assert '__hair.check().then(f => f.length === 0)'` exits 0 with card checks added (uv spans 0 to 1 on every card, no zero-length normal, taper respected)",
+         "requirements": [
+          "R09",
+          "R10"
+         ]
+        },
+        {
+         "text": "Choose cross-sections by accumulated turning angle",
+         "verify": "`check()` includes a straight and a curled test guide and fails unless the curled one gets more sections; it returns no failures",
+         "requirements": [
+          "R11"
+         ]
+        },
+        {
+         "text": "Add solid mode: lit, double-sided, vertex colours from the layer palette picked by cluster",
+         "verify": "`shot 'hair.html?style=ponytail&mode=solid' --assert '__hair.system.solid.visible && !__hair.system.curves.visible'` exits 0",
+         "requirements": [
+          "R13"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Fix orientation and widths against §V",
+         "verify": "`shot 'hair.html?style=ponytail&mode=solid' \"$OUT/solid.png\" --views left,back` shows ribbons lying flat on the scalp, no flipped or pinched cards, and colours that separate hairline, scalp, tail and wisps as at 0.5 s",
+         "requirements": [
+          "R09",
+          "R10",
+          "R13"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "Cards lie along the guides without flips or pinches, coloured by layer and cluster",
+     "requirements": [
+      "R09",
+      "R10",
+      "R13"
+     ],
+     "verified_by": "03a.C.P1.T1"
+    },
+    {
+     "text": "A curled guide gets more cross-sections than a straight one of the same length",
+     "requirements": [
+      "R11"
+     ],
+     "verified_by": "03a.B.P1.T2"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "The width axis is undefined where the strand is parallel to the outward normal",
+     "response": "Carry the previous frame forward and only pull it towards the normal"
+    }
+   ]
+  },
+  {
+   "id": "05a",
+   "slug": "hair-material",
+   "title": "Atlas, hair shader, cap and the finished ponytail",
+   "kind": "slice",
+   "master_sections": [
+    "§B5",
+    "§B4",
+    "§A4",
+    "§G4"
+   ],
+   "wave": 4,
+   "complexity": "L",
+   "depends_on": [
+    "03a"
+   ],
+   "dependency_reasons": {
+    "03a": "shades its cards"
+   },
+   "requirements": [
+    "R14",
+    "R16",
+    "R17",
+    "R18",
+    "R19",
+    "R29"
+   ],
+   "goal": "The ponytail is finished end to end in textured mode. This is the quality gate for the whole plan.",
+   "deliverables": [
+    "src/hair/atlas.js (tile table, loadAtlas)",
+    "src/hair/material.js (hair ShaderMaterial, depth material, cap material)",
+    "textured mode in src/hair/index.js"
+   ],
+   "write_set": [
+    "src/hair/atlas.js",
+    "src/hair/material.js",
+    "src/hair/index.js",
+    "src/hair/cards.js",
+    "src/hair/guides.js",
+    "src/hair/styles.js",
+    "src/hair/check.js",
+    "src/hair/main.js"
+   ],
+   "non_goals": [
+    "Procedural fallback (05b)",
+    "Other styles",
+    "Strand-level transparency sorting"
+   ],
+   "stages": {
+    "A": {
+     "phases": [
+      {
+       "title": "Tiles",
+       "tasks": [
+        {
+         "text": "Assign atlas tiles and a card width to every ponytail layer in DESIGN.md, using the measured tile table",
+         "verify": "DESIGN.md 'Layer tiles' names at least one tile for each ponytail layer",
+         "requirements": [
+          "R19"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "B": {
+     "phases": [
+      {
+       "title": "Shading",
+       "tasks": [
+        {
+         "text": "Write the tile table and loadAtlas(url, normalUrl) in src/hair/atlas.js and bake atlas coordinates into uv1 in cards.js",
+         "verify": "`shot 'hair.html?style=ponytail' --assert '__hair.check().then(f => f.length === 0)'` exits 0 with a check that every uv1 lies inside its card's tile",
+         "requirements": [
+          "R19"
+         ]
+        },
+        {
+         "text": "Write the hair ShaderMaterial in src/hair/material.js on three's light loop: alpha test with alphaToCoverage, root-to-tip gradient, two-lobe anisotropic highlight, normal map and occlusion",
+         "verify": "`shot 'hair.html?style=ponytail&mode=textured' --assert '(m => m.isShaderMaterial && m.alphaToCoverage && !m.transparent && m.depthWrite && m.uniforms.alphaTest.value > 0)(__hair.system.hairMaterial)'` exits 0",
+         "requirements": [
+          "R16",
+          "R17",
+          "R18"
+         ]
+        },
+        {
+         "text": "Add the hair cap mesh and alpha-tested hair shadows",
+         "verify": "`shot 'hair.html?style=ponytail&mode=textured' \"$OUT/cap.png\" --views left,back,front` shows no clay inside the hairline, a soft hairline edge and hair shadows on the bust",
+         "requirements": [
+          "R29"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Quality gate",
+       "tasks": [
+        {
+         "text": "Tune the textured ponytail against §V",
+         "verify": "`shot 'hair.html?style=ponytail&mode=textured' \"$OUT/tex.png\" --views left,back,right` shows V1a, V1b, V1c and V1d next to the video frames at 9, 11 and 13 s",
+         "requirements": [
+          "R14",
+          "R17",
+          "R18"
+         ]
+        },
+        {
+         "text": "Keep hair dense when it is small on screen",
+         "verify": "`shot 'hair.html?style=ponytail&mode=textured&zoom=0.3' \"$OUT/far.png\" --views left` shows a tail that is still solid, not see-through",
+         "requirements": [
+          "R14",
+          "R16"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "The textured ponytail shows V1a to V1d",
+     "requirements": [
+      "R14",
+      "R17",
+      "R18",
+      "R29"
+     ],
+     "verified_by": "05a.C.P1.T1"
+    },
+    {
+     "text": "Hair keeps its density at 0.3 zoom",
+     "requirements": [
+      "R16"
+     ],
+     "verified_by": "05a.C.P1.T2"
+    },
+    {
+     "text": "The atlas comes from image URLs",
+     "requirements": [
+      "R19"
+     ],
+     "verified_by": "05a.C.P1.T1"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "Hair looks flat",
+     "response": "Bend normals outward, darken by depth inside the hair, then tune the highlight; do not add cards first"
+    },
+    {
+     "blocker": "Edges shimmer or look noisy",
+     "response": "Check that the canvas is opaque and multisampled before touching the shader"
+    }
+   ]
+  },
+  {
+   "id": "07a",
+   "slug": "viewer-ui",
+   "title": "Three-panel viewer, mode toggle and GUI",
+   "kind": "feature",
+   "master_sections": [
+    "§B4",
+    "§B7",
+    "§V"
+   ],
+   "wave": 5,
+   "complexity": "M",
+   "depends_on": [
+    "05a"
+   ],
+   "dependency_reasons": {
+    "05a": "needs all three modes"
+   },
+   "requirements": [
+    "R15",
+    "R25",
+    "R31"
+   ],
+   "goal": "The page presents the generator like the video and exposes every parameter live.",
+   "deliverables": [
+    "src/hair/gui.js",
+    "panels mode, captions and turntable in src/hair/main.js and hair.html"
+   ],
+   "write_set": [
+    "src/hair/gui.js",
+    "src/hair/main.js",
+    "src/hair/index.js",
+    "hair.html"
+   ],
+   "non_goals": [
+    "Saving or sharing presets",
+    "Mobile layout beyond not breaking"
+   ],
+   "skip_stages": {
+    "A": "layout is given by §V and the controls by §B2"
+   },
+   "stages": {
+    "B": {
+     "phases": [
+      {
+       "title": "Viewer",
+       "tasks": [
+        {
+         "text": "Add panels mode: three scissored viewports with captions and dividers, one camera, optional turntable",
+         "verify": "`shot 'hair.html?style=ponytail&mode=panels' \"$OUT/panels.png\" --views left` shows Curves, Solid and Textured side by side from the same angle with captions, as at 0.5 s",
+         "requirements": [
+          "R31"
+         ]
+        },
+        {
+         "text": "Build the lil-gui panel in src/hair/gui.js: style, mode, the seven flat parameters, root distribution, seed, colours, turntable and stats",
+         "verify": "`shot 'hair.html' --assert '[\"style\",\"mode\",\"length\",\"density\",\"curl\",\"wave\",\"clumpSize\",\"gravity\",\"randomness\",\"roots\",\"seed\"].every(k => __hair.gui.controllersRecursive().some(c => c.property === k))'` exits 0",
+         "requirements": [
+          "R15",
+          "R25"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Prove that the controls act live",
+         "verify": "`shot 'hair.html?style=ponytail' --assert '(() => { const c = k => __hair.gui.controllersRecursive().find(c => c.property === k); const a = __hair.system.stats.guides; c(\"density\").setValue(c(\"density\").getValue() * 1.5); const b = __hair.system.stats.guides; c(\"mode\").setValue(\"solid\"); return b > a && __hair.system.solid.visible })()'` exits 0",
+         "requirements": [
+          "R15",
+          "R25"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "Three synchronised captioned panels match the layout of the video",
+     "requirements": [
+      "R31"
+     ],
+     "verified_by": "07a.B.P1.T1"
+    },
+    {
+     "text": "Changing a slider rebuilds the hair and changing the mode switches the view",
+     "requirements": [
+      "R15",
+      "R25"
+     ],
+     "verified_by": "07a.C.P1.T1"
+    }
+   ],
+   "serialize_with": [
+    "05b",
+    "02b",
+    "02c",
+    "06a",
+    "09a"
+   ]
+  },
+  {
+   "id": "05b",
+   "slug": "procedural-atlas",
+   "title": "Procedural fallback atlas",
+   "kind": "feature",
+   "master_sections": [
+    "§B5"
+   ],
+   "wave": 5,
+   "complexity": "S",
+   "depends_on": [
+    "05a"
+   ],
+   "dependency_reasons": {
+    "05a": "fills the same tile table"
+   },
+   "requirements": [
+    "R20"
+   ],
+   "goal": "Hair renders without any image file.",
+   "deliverables": [
+    "src/hair/atlas.js (makeAtlas)"
+   ],
+   "write_set": [
+    "src/hair/atlas.js",
+    "src/hair/main.js",
+    "src/hair/index.js"
+   ],
+   "non_goals": [
+    "Matching the bundled atlas strand for strand"
+   ],
+   "skip_stages": {
+    "A": "the tile table from 05a is the whole interface"
+   },
+   "stages": {
+    "B": {
+     "phases": [
+      {
+       "title": "Generator",
+       "tasks": [
+        {
+         "text": "Implement makeAtlas(seed) in src/hair/atlas.js: draw colour, alpha and normal strands into the tile table's rectangles on canvases",
+         "verify": "`shot 'hair.html?style=ponytail&mode=textured&atlas=procedural' \"$OUT/proc.png\" --views left` shows strands with soft tips and no solid rectangles",
+         "requirements": [
+          "R20"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Fallback",
+       "tasks": [
+        {
+         "text": "Fall back to makeAtlas when the atlas URL fails or is empty",
+         "verify": "`shot 'hair.html?style=ponytail&atlas=/missing.png' --assert '__hair.system.stats.atlas === \"procedural\"'` exits 0",
+         "requirements": [
+          "R20"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "A missing atlas image still gives textured hair",
+     "requirements": [
+      "R20"
+     ],
+     "verified_by": "05b.C.P1.T1"
+    }
+   ],
+   "serialize_with": [
+    "02b",
+    "02c",
+    "06a",
+    "09a"
+   ]
+  },
+  {
+   "id": "02b",
+   "slug": "curly-and-fade",
+   "title": "short-curly and afro-fade presets",
+   "kind": "feature",
+   "master_sections": [
+    "§B2",
+    "§V"
+   ],
+   "wave": 6,
+   "complexity": "M",
+   "depends_on": [
+    "05a"
+   ],
+   "dependency_reasons": {
+    "05a": "tuned in textured mode, after the quality gate"
+   },
+   "requirements": [
+    "R06"
+   ],
+   "goal": "Two short styles built from a coil layer and a fade layer.",
+   "deliverables": [
+    "short-curly and afro-fade presets in src/hair/styles.js"
+   ],
+   "write_set": [
+    "src/hair/styles.js",
+    "src/hair/guides.js",
+    "src/hair/cards.js",
+    "src/hair/material.js",
+    "src/hair/index.js",
+    "src/hair/check.js"
+   ],
+   "non_goals": [
+    "Beard or eyebrows"
+   ],
+   "stages": {
+    "A": {
+     "phases": [
+      {
+       "title": "Measure",
+       "tasks": [
+        {
+         "text": "Measure the coil and fade layers in §V (16 to 30 s) and complete the layer table in DESIGN.md",
+         "verify": "DESIGN.md 'Layers' has rows for coils and fade with region, length, curl radius, pitch, width and tiles",
+         "requirements": [
+          "R06"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "B": {
+     "phases": [
+      {
+       "title": "Presets",
+       "tasks": [
+        {
+         "text": "Add the short-curly preset: coils over the whole scalp",
+         "verify": "`shot 'hair.html?style=short-curly' --assert '__hair.check().then(f => f.length === 0)'` exits 0, and its PNG in solid mode shows curled ribbons",
+         "requirements": [
+          "R06"
+         ]
+        },
+        {
+         "text": "Add the afro-fade preset: coils on top, short straight fade below that thins out towards the neck",
+         "verify": "`shot 'hair.html?style=afro-fade' --assert '__hair.check().then(f => f.length === 0)'` exits 0",
+         "requirements": [
+          "R06"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Tune both presets against §V",
+         "verify": "`shot 'hair.html?style=afro-fade&mode=textured' \"$OUT/fade.png\" --views left,back` shows V2a and V2b next to the video frames at 25 and 27 s; short-curly shows V2a all over",
+         "requirements": [
+          "R06"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "afro-fade shows V2a and V2b; short-curly shows V2a over the whole scalp",
+     "requirements": [
+      "R06"
+     ],
+     "verified_by": "02b.C.P1.T1"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "Coils need too many triangles",
+     "response": "Shorten the hair and widen the cards before raising the budget"
+    }
+   ],
+   "serialize_with": [
+    "02c",
+    "09a"
+   ]
+  },
+  {
+   "id": "02c",
+   "slug": "wavy-bob-and-custom",
+   "title": "wavy-bob preset and custom styles",
+   "kind": "feature",
+   "master_sections": [
+    "§B2",
+    "§V"
+   ],
+   "wave": 6,
+   "complexity": "M",
+   "depends_on": [
+    "05a"
+   ],
+   "dependency_reasons": {
+    "05a": "tuned in textured mode, after the quality gate"
+   },
+   "requirements": [
+    "R07",
+    "R08"
+   ],
+   "goal": "The layered wavy bob, plus styles supplied as data by the caller.",
+   "deliverables": [
+    "wavy-bob preset",
+    "custom style support with clear errors"
+   ],
+   "write_set": [
+    "src/hair/styles.js",
+    "src/hair/guides.js",
+    "src/hair/cards.js",
+    "src/hair/material.js",
+    "src/hair/index.js",
+    "src/hair/check.js"
+   ],
+   "non_goals": [
+    "Collision with shoulders for long loose hair"
+   ],
+   "stages": {
+    "A": {
+     "phases": [
+      {
+       "title": "Measure",
+       "tasks": [
+        {
+         "text": "Measure the bob in §V (30 to 46 s) and complete the layer table in DESIGN.md",
+         "verify": "DESIGN.md 'Layers' has rows under, main, top and fringe with region, length, lift, swirl, width and tiles",
+         "requirements": [
+          "R07"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "B": {
+     "phases": [
+      {
+       "title": "Preset and custom",
+       "tasks": [
+        {
+         "text": "Add the wavy-bob preset: under, main and top layers plus a fringe, with swirling flow",
+         "verify": "`shot 'hair.html?style=wavy-bob' --assert '__hair.check().then(f => f.length === 0)'` exits 0",
+         "requirements": [
+          "R07"
+         ]
+        },
+        {
+         "text": "Accept `style: \"custom\"` with a `layers` array and reject unknown styles, paths and tiles with an error that names the bad value",
+         "verify": "`shot 'hair.html' --assert '__hair.check(\"custom\").then(f => f.length === 0)'` exits 0 (a two-layer custom style generates guides; an unknown style, path and tile each throw an error naming it)",
+         "requirements": [
+          "R08"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Tune the bob against §V",
+         "verify": "`shot 'hair.html?style=wavy-bob&mode=textured' \"$OUT/bob.png\" --views left,back,front` shows V3a, V3b, V3c and V3d next to the video frames at 39, 41 and 45 s",
+         "requirements": [
+          "R07"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "wavy-bob shows V3a to V3d",
+     "requirements": [
+      "R07"
+     ],
+     "verified_by": "02c.C.P1.T1"
+    },
+    {
+     "text": "A custom layer list generates hair; a bad one fails with a named error",
+     "requirements": [
+      "R08"
+     ],
+     "verified_by": "02c.B.P1.T2"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "The bob looks like a smooth helmet",
+     "response": "Raise swirl and per-clump variation before adding cards"
+    }
+   ],
+   "serialize_with": [
+    "09a"
+   ]
+  },
+  {
+   "id": "06a",
+   "slug": "lod-and-performance",
+   "title": "Levels of detail, buffer reuse and budgets",
+   "kind": "feature",
+   "master_sections": [
+    "§B6",
+    "§B8",
+    "§A6",
+    "§G5"
+   ],
+   "wave": 7,
+   "complexity": "M",
+   "depends_on": [
+    "02b",
+    "02c"
+   ],
+   "dependency_reasons": {
+    "02b": "budgets cover its presets",
+    "02c": "budgets cover its preset"
+   },
+   "requirements": [
+    "R22",
+    "R27",
+    "R30"
+   ],
+   "goal": "Every preset rebuilds fast, stays inside its triangle budget and costs nothing extra per frame.",
+   "deliverables": [
+    "three card geometries under a three.js LOD object",
+    "buffer reuse in cards.js and index.js"
+   ],
+   "write_set": [
+    "src/hair/cards.js",
+    "src/hair/index.js",
+    "src/hair/guides.js",
+    "src/hair/roots.js",
+    "src/hair/styles.js",
+    "src/hair/main.js",
+    "src/hair/check.js",
+    "src/hair/gui.js"
+   ],
+   "non_goals": [
+    "Impostors",
+    "KTX2 texture compression",
+    "Worker threads"
+   ],
+   "skip_stages": {
+    "A": "the LOD method and the budgets are settled in DESIGN.md at plan time"
+   },
+   "stages": {
+    "B": {
+     "phases": [
+      {
+       "title": "Detail and reuse",
+       "tasks": [
+        {
+         "text": "Build hero, mid and far cards from the same guides and switch them with THREE.LOD",
+         "verify": "`shot 'hair.html?style=ponytail' --assert '(t => t[1] <= t[0] * 0.5 && t[2] <= t[0] * 0.2)(__hair.system.stats.lodTriangles)'` exits 0",
+         "requirements": [
+          "R30"
+         ]
+        },
+        {
+         "text": "Reuse typed arrays and geometries across rebuilds",
+         "verify": "`shot 'hair.html' --assert '(() => { const n = () => __hair.renderer.info.memory.geometries; __hair.render(); const a = n(); for (let i = 0; i < 20; i++) { __hair.generateHair({ style: \"ponytail\", length: 30 + i }); __hair.render() } return n() === a })()'` exits 0",
+         "requirements": [
+          "R22",
+          "R27"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Budgets",
+       "tasks": [
+        {
+         "text": "Bring every preset inside the rebuild and triangle budgets",
+         "verify": "the budget command in DESIGN.md prints, for all four presets, a median rebuild of at most 150 ms and at most 60000 hero triangles",
+         "requirements": [
+          "R22"
+         ]
+        },
+        {
+         "text": "Prove that the frame loop does not allocate",
+         "verify": "the idle-heap command in DESIGN.md prints growth below 2 MB over 300 frames",
+         "requirements": [
+          "R27"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "All four presets rebuild in at most 150 ms (median of 10) with at most 60000 hero triangles",
+     "requirements": [
+      "R22"
+     ],
+     "verified_by": "06a.C.P1.T1"
+    },
+    {
+     "text": "300 idle frames grow the heap by less than 2 MB and 20 rebuilds leak no geometry",
+     "requirements": [
+      "R27"
+     ],
+     "verified_by": "06a.C.P1.T2"
+    },
+    {
+     "text": "Mid detail has at most half and far detail at most a fifth of the hero triangles",
+     "requirements": [
+      "R30"
+     ],
+     "verified_by": "06a.B.P1.T1"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "A preset misses 150 ms",
+     "response": "Profile first; the usual cause is per-sample object allocation or a quadratic clump search"
+    }
+   ],
+   "serialize_with": [
+    "09a"
+   ]
+  },
+  {
+   "id": "09a",
+   "slug": "sway-and-export",
+   "title": "Procedural sway and GLB export",
+   "kind": "feature",
+   "master_sections": [
+    "§A5",
+    "§A7"
+   ],
+   "wave": 7,
+   "complexity": "S",
+   "depends_on": [
+    "05a"
+   ],
+   "dependency_reasons": {
+    "05a": "extends its material and uses uv1 for export"
+   },
+   "requirements": [
+    "R32",
+    "R33"
+   ],
+   "goal": "Hair can move gently and can leave the page as a GLB for a game engine.",
+   "deliverables": [
+    "wind uniform in src/hair/material.js",
+    "src/hair/export.js (exportHair)"
+   ],
+   "write_set": [
+    "src/hair/material.js",
+    "src/hair/export.js",
+    "src/hair/index.js",
+    "src/hair/gui.js",
+    "src/hair/main.js",
+    "src/three.module.js"
+   ],
+   "non_goals": [
+    "Spring bones and skinning",
+    "Exporting the custom shader"
+   ],
+   "skip_stages": {
+    "A": "both are one function each, specified in DESIGN.md at plan time"
+   },
+   "stages": {
+    "B": {
+     "phases": [
+      {
+       "title": "Extras",
+       "tasks": [
+        {
+         "text": "Add sway to the hair and depth vertex shaders, weighted by the square of the length coordinate, off by default",
+         "verify": "`shot 'hair.html?style=ponytail' --assert '__hair.check(\"sway\").then(f => f.length === 0)'` exits 0 (frames differ with wind on and are identical with wind off)",
+         "requirements": [
+          "R32"
+         ]
+        },
+        {
+         "text": "Implement exportHair(system) in src/hair/export.js with standard materials and add a GUI button",
+         "verify": "`shot 'hair.html?style=ponytail' --assert '__hair.check(\"export\").then(f => f.length === 0)'` exits 0 (the GLB loads back with the same triangle count and an alpha-masked atlas)",
+         "requirements": [
+          "R33"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Look at both results",
+         "verify": "a PNG with `wind=1` shows a bent tail with roots in place, and the exported GLB opened through GLTFLoader renders recognisable hair",
+         "requirements": [
+          "R32",
+          "R33"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "With wind on, tips move and roots stay",
+     "requirements": [
+      "R32"
+     ],
+     "verified_by": "09a.C.P1.T1"
+    },
+    {
+     "text": "The exported GLB loads back with the same cards and an alpha-masked atlas",
+     "requirements": [
+      "R33"
+     ],
+     "verified_by": "09a.B.P1.T2"
+    }
+   ]
+  },
+  {
+   "id": "08a",
+   "slug": "drop-in",
+   "title": "Drop-in proof and whole-plan acceptance",
+   "kind": "validation",
+   "master_sections": [
+    "§B8"
+   ],
+   "wave": 8,
+   "complexity": "S",
+   "depends_on": [
+    "05b",
+    "06a",
+    "07a",
+    "09a"
+   ],
+   "dependency_reasons": {
+    "05b": "the example runs without an atlas image",
+    "06a": "final buffers and LOD",
+    "07a": "final page",
+    "09a": "final public functions"
+   },
+   "requirements": [
+    "R26"
+   ],
+   "goal": "`src/hair` works in someone else's Vite project, and the finished page passes every check.",
+   "deliverables": [
+    "src/hair/README.md"
+   ],
+   "write_set": [
+    "src/hair/",
+    "src/three.module.js",
+    "hair.html"
+   ],
+   "non_goals": [
+    "Publishing a package",
+    "Deploying the site"
+   ],
+   "skip_stages": {
+    "A": "validation only"
+   },
+   "stages": {
+    "B": {
+     "phases": [
+      {
+       "title": "Usage",
+       "tasks": [
+        {
+         "text": "Write src/hair/README.md: a complete minimal example, the config reference and the public functions",
+         "verify": "src/hair/README.md contains one runnable example that uses createHairSystem and generateHair",
+         "requirements": [
+          "R26"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Copy src/hair into a fresh Vite project with the latest npm three and run the README example",
+         "verify": "in that project `npx vite build` exits 0, and `shot http://localhost:<port>/ \"$OUT/dropin.png\"` shows the ponytail",
+         "requirements": [
+          "R26"
+         ]
+        },
+        {
+         "text": "Run every check on the finished page",
+         "verify": "`check()` returns no failures for all four presets, the production build exits 0, `git diff --stat -- src/main.js index.html` is empty, and no file in src/hair imports from `@/`",
+         "requirements": [
+          "R26"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "src/hair builds and renders in a fresh Vite project against npm three, unmodified",
+     "requirements": [
+      "R26"
+     ],
+     "verified_by": "08a.C.P1.T1"
+    },
+    {
+     "text": "The original page is untouched and every self-check passes for every preset",
+     "requirements": [
+      "R26"
+     ],
+     "verified_by": "08a.C.P1.T2"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "Latest three has moved shader chunks or shadow code since r175",
+     "response": "Plug into three's light loop and depth material instead of copying their code; fix in src/hair, not in the engine"
+    }
+   ]
+  }
+ ]
+}

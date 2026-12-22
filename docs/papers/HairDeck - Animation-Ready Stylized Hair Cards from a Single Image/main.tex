@@ -1,0 +1,42 @@
+\pdfoutput=1
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[OT1]{fontenc}
+\usepackage[pagenumbers]{cvpr}
+\usepackage{cuted}
+\usepackage{multirow}
+\usepackage{makecell}
+\newcommand{\method}{HairDeck\xspace}
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\usepackage[pagebackref,breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+
+\title{HairDeck: Animation-Ready Stylized Hair Cards from a Single Image}
+\author{
+Yuze He$^{1,*}$ \quad Yixiang Wei$^{1,*}$ \quad Wang Zhao$^{1}$ \quad Chuhao Chen$^{2}$ \quad Yanning Zhou$^{3,\dagger}$ \quad Yong-Jin Liu$^{1,\dagger}$\\[4pt]
+$^{1}$Tsinghua University \quad $^{2}$Carnegie Mellon University \quad $^{3}$The Chinese University of Hong Kong
+}
+
+\begin{document}
+\maketitle
+\begingroup
+\renewcommand{\thefootnote}{\fnsymbol{footnote}}
+\footnotetext[1]{Equal contribution.}
+\footnotetext[2]{Corresponding authors.}
+\endgroup
+\input{fig/teaser}
+\input{sec/0_abstract}
+\input{sec/1_intro}
+\input{sec/2_related}
+\input{sec/3_method}
+\input{sec/4_experiments}
+\input{sec/5_conclusion}
+{
+    \small
+    \bibliographystyle{ieeenat_fullname}
+    \bibliography{main}
+}
+
+\clearpage
+\appendix
+\input{sec/appendix}
+
+\end{document}

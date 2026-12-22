@@ -1,0 +1,117 @@
+%!TEX root = main.tex
+%\section{Results}
+\section{Experiments}
+\label{sec:results}
+Our numerical procedure, including matrix decomposition and time integration scheme, is detailed in supplementary material. We present a variety of results simulated with our C++/CUDA framework, implemented as described in the previous section.
+% Table \ref{tab:sim_data} provides an overview of the different experiments presented throughout this section, including the values of relevant parameters. The computation times listed in Table~\ref{tab:sim_data} are measured on an up-to-date desktop computer running our simulation framework on a NVIDIA GeForce GTX 3080 Ti GPU. Unless otherwise mentioned, the assets we used were generated using the parametric hair model of \cite{he2025perm}. We will make our source code publicly available upon acceptance.
+\begin{table}[ht]
+\centering
+\caption{Overview of the relevant parameters used in the scenes presented in this paper. Time $T$ is listed in ms. Unless otherwise mentioned, identical parameter values of $[\kappa_{L}] = 10^{6} \si{\,N\,m^{-1}}$, $[\kappa_{I}] = 10^{2} \si{\,N\,m^{-1}}$, $[\kappa_{\alpha}] = 10^{2} \si{\,N\,\text{rad}^{-1}}$ are used in all simulations. We used a grid resolution of $128^{3}$ for Eulerian computations. Peak GB for our largest asset was 0.58.}
+\label{tab:sim_data}
+% \vspace{-2mm}			
+\scalebox{0.94}{\begin{tabular}{clcccccc}
+\toprule
+\textbf{Fig.} &  \textbf{Scene} & \textbf{\# Strands} & \textbf{\# Particles} & $\boldsymbol{T}$\\
+\midrule
+\ref{fig:strand_comparison} &  Single Strand & $1$ & $30$ & $0.01$ \\
+\ref{fig:wisp_comparison} &  Wisp Comparison & $480$ & $14k$ & $0.02$ \\
+\ref{fig:wig_simulation} &  Wig & $ 10,422$ & $214k$ & $1.9$\\
+\ref{fig:hands_comparison} & Hand Interaction & $15,000$ & $450k$ & $15.2$ \\
+\ref{fig:hollow_sphere_comparison} & Hollow Sphere & $10,298$ & $308k$ & $1.8$ \\
+\ref{fig:teaser} &  Wind & $14,718$ & $294k$ & $14.9$ \\
+\ref{fig:teaser} &  Asymmetric Style & $7,528$  & $150k$ & $6.4$ \\
+\ref{fig:long_beard} & Beard & $1,100$ & $22k$ & $0.03$ \\
+\ref{fig:roller_coaster} & Roller-Coaster & $7,500$ & $225k$ & $7.4$ \\
+\ref{fig:geometry_vs_physics} &  Digital Grooming & $7,905$ & $166k$ & $6.2$ \\
+\bottomrule
+\end{tabular}}
+% \vspace{-4mm}
+\end{table}
+
+Table \ref{tab:sim_data} provides an overview of the different experiments presented throughout this section, including the values of relevant parameters. The computation times listed in Table~\ref{tab:sim_data} are measured on an up-to-date desktop computer running our simulation framework on a NVIDIA GeForce GTX 3080 Ti GPU. Unless otherwise mentioned, the assets we used were generated using the parametric hair model of \cite{he2025perm}.
+\subsection{Ablation Studies}
+We first study the impact of the biphasic interaction terms in our augmented mass-spring formulation.
+\subsubsection{Global Features}
+In Figure~\ref{fig:strand_comparison}, we present the results for a single strand simulated with $\kappa_{\alpha} = 0$ N$\text{rad}^{-1}$ in AMS, alongside simulations using MS with increasing spring tensions. Despite the local tensions being orders of magnitude higher in MS, the strand loses its shape at initialization, and, for even greater tensions, the system becomes unstable. In contrast, the \emph{integrity} tension $T_{I}$ in our formulation effectively prevents the loss of global features by directly coupling the dynamic particles to the ghost rest configuration.
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\linewidth, keepaspectratio]{figures/single_strand_comparison.png}
+    \caption{Simulated rest-shape of a single strand using our model and MS. Starting from a given configuration, our method preserves the global features by setting $\kappa_{L} = 10^{7}$ N${\text{m}^{-1}}$, $\kappa_{\alpha} = 0$ N${\text{rad}^{-1}}$, and $\kappa_{I} = 10^{2}$ N${\text{m}^{-1}}$, while in MS, the shape is not maintained even as $\kappa_{L}$ increases, eventually leading to instability.}
+    \label{fig:strand_comparison}
+\end{figure}
+\subsubsection{System Stability}
+In Figure~\ref{fig:wisp_comparison}, we assess the impact of the \emph{angular} tension $T_{\alpha}$ in AMS by simulating a wisp of hair with our framework using $\kappa_{L} = 10^{6}$ N$\text{m}^{-1}$, $\kappa_{I} = 0$ N$\text{m}^{-1}$, and decreasing values of $\kappa_{\alpha}$. The additional degree of freedom introduced by the \emph{angular} term in our formulation enhances the stability of the system, allowing for the use of lower spring tensions and, consequently, higher time step sizes. This improvement enables real-time execution without compromising stability.
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\linewidth, keepaspectratio]{figures/wisp_divergence.png}
+    \caption{Wisp simulation generated using our framework, showing progressively decreasing values of the \emph{angular} coupling. As $\kappa_{\alpha}$ decreases, the simulation becomes increasingly unstable, ultimately collapsing at $\kappa_{\alpha} = 0$, where our system is equivalent to MS.}
+    \label{fig:wisp_comparison}
+    \vspace{-0.5cm}
+\end{figure}
+\subsubsection{Simulation Fidelity}
+To compare the simulation fidelity with the advanced hybrid Cosserat-MPM model~\cite{hsu2023sag}, we use the same real-world captured Wig model~\cite{luo2013structure} and set up a similar wind condition, running on comparable hardware, since the original paper has not released its code. As shown in Figure~\ref{fig:wig_simulation}, \cite{hsu2023sag} simulates $1024$ hair strands with a reported simulation time of $1.2$ ms per frame, while our approach requires only $0.04$ ms for the same number of strands. For higher fidelity, we increase the number of simulated strands to $10,422$ (full asset), with a per-frame time of just $1.9$ ms. Additionally, while \cite{hsu2023sag} requires specific optimizations during initialization to alleviate sagging artifacts, our approach eliminates the need for such initialization while effectively preventing sagging.
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\linewidth, keepaspectratio]{figures/wig_comparison.png}
+    \caption{Qualitative comparison of the \emph{Curly-wig} experiment. Top is our simulation results. Bottom is the figure from Hsu.\etal~\cite{hsu2023sag}. }
+    \label{fig:wig_simulation}
+\end{figure}
+\subsection{Complex Dynamics}
+We also evaluate the performance of our framework in more complex dynamic settings.
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\linewidth, keepaspectratio]{figures/hands_comparison.png}
+    \caption{Hair-hand interaction simulated with our framework using 15k strands (left) and 128 guides with LHS interpolation (right). Unlike interpolation-based methods, our approach handles dense, contact-rich scenarios in real-time without artifacts.}
+    \label{fig:hands_comparison}
+\end{figure}
+\begin{figure*}[ht]
+    \centering
+    \includegraphics[width=\textwidth, keepaspectratio]{figures/hollow_sphere_comparison_zoom.png}
+    \caption{Simulation of hair interacting with a hollow sphere, using $128$ guiding strands (left) with interpolation based on the neural approach from \cite{shen2023ct2hair} (middle), and $10,298$ fully simulated strands with AMS (right). The neural method increases the hair count without considering the updated rest pose of the head or the introduction of new geometry in the scene (the sphere), resulting in interpolation artifacts and object penetration. In contrast, our framework accurately models the complex interaction between hair and additional geometry, increasing the fidelity throughout the simulation.}
+    \label{fig:hollow_sphere_comparison}
+\end{figure*}
+\subsubsection{Object Interaction}
+In order to manage the intensive computations required for complex hair models, in previous works, strand interpolation is often applied to a limited set of guide strands. However, this approach can lead to artifacts, particularly in scenarios involving intricate object interactions. Figure~\ref{fig:hands_comparison} illustrates this effect with hair-hand interaction, where we use $15k$ fully simulated strands alongside Linear Hair Skinning (LHS) interpolation over $2048$ guiding strands. We further investigate hair-solid interaction in Figure~\ref{fig:hollow_sphere_comparison}, using $10,298$ fully simulated strands and a neural interpolation model based on CT2Hair~\cite{shen2023ct2hair}. Unlike traditional methods, neural-driven approaches depend heavily on the training dataset and are constrained by its domain, often resulting in artifacts when handling new objects or unexpected motions. Additionally, these models require significant training effort, limiting flexibility in complex, dynamic environments.
+\subsubsection{Non-Standard Settings}
+Since MS lacks a mechanism for maintaining global structure, strands lose their intended shape across different lengths, leading to uniform behavior regardless of strand length. In contrast, the biphasic interaction in AMS enhances simulation fidelity by accounting for these variations. This advantage is especially evident in the simulation of non-standard hairstyles, as shown in Figure~\ref{fig:teaser}, middle, where we model an asymmetric style. In MS, the shorter portion of the style behaves like fur, whereas our AMS approach captures the distinct dynamics of each section, as demonstrated in the supplemental material. Another significant application is facial hair simulation. As shown in Figure~\ref{fig:long_beard}, where we simulate a beard using both MS and AMS, the initial shape of the beard is lost in MS. In contrast, our scheme preserves the overall shape and character of facial hair, while producing vivid dynamics.
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\columnwidth, keepaspectratio]{figures/long_beard.png}
+    \caption{Time evolution (from left to right) of facial hair simulated using MS (top) and AMS (bottom). Our augmented formulation introduces key interactions that preserve the intended structure of facial hair throughout the simulation, while in MS, strands lose their overall form at initialization.}
+    \label{fig:long_beard}
+\end{figure}
+\subsubsection{Extreme Forces}
+Figure~\ref{fig:roller_coaster} illustrates the progressive hair shape change when strands are subjected to the intense acceleration of a roller-coaster. Our scheme is able to hold the initial hairstyle before intense motion as well as to capture the after-ride hair scramble since we explicitly parametrize non-Hookean responses on the \emph{integrity} coupling of the biphasic interaction. Moreover, our framework captures the distinct dynamical responses of varied hairstyles, such as short, long, and curly.
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth, keepaspectratio]{figures/roller_styles.png}
+    \caption{\fin{Time evolution (from left to right) of hair undergoing \emph{roller-coaster} dynamics simulated with our framework, shown across different styles: long (top), short (middle), and curly (bottom). The non-linear response in the biphasic interaction enables us to capture the progressive loss of global hair features when strands are subjected to intense deformation.}}
+    \label{fig:roller_coaster}
+\end{figure*}
+\subsection{Applications}
+\subsubsection{Digital Grooming}
+Inspired by Daviet \etal~\cite{daviet2023interactive}, we explore the editing and interaction capabilities of our model by enabling diverse user inputs to transform existing hair assets into new configurations. This is illustrated in Figure~\ref{fig:geometry_vs_physics}, where we use an input (left) to compare purely geometrical trimming (center) to our dynamic simulation-based approach (right). Purely geometric approaches lack the flexibility to realistically respond to conditions like wind or complex interactions among hair strands and with external objects. %In contrast, our real-time framework enables strand-level editing of dense hair that incorporates these essential dynamic effects, thus allowing a wider variety of realistic hairstyles to be generated from a single setup. %Corresponding videos can be found in supplemental materials.
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\columnwidth, keepaspectratio]{figures/geometry_vs_physics_1_crop.png}
+    \caption{Starting from an initial input (left), we demonstrate purely geometrical trimming (center) versus our dynamic simulation-based trimming (right) where the hair shape changes due to the volume and length change, mimicking real-world effects.}
+    \label{fig:geometry_vs_physics}
+\end{figure}
+%\subsubsection{Hair Capture}
+%Capturing and reconstructing hair from real data is, in general, a difficult task due to the high level of deformability, complex volumetric structure, and high number of strands that are present in different hairstyles. Additionally, while advancements have been made in terms of capture robustness \cite{hu2014robust} and determining physical parameters for simulation \cite{hu2017simulation}, ensuring temporal coherence and plausible dynamical behaviour of hair constitutes another challenge. In this context, we combine our real-time simulation method with a state-of-the-art hair and body capture scheme to produce digital avatars enabled with hair dynamics and temporal hair coherence. Specifically, we use the framework of \cite{zhou2018hairnet} to generate 3D body meshes from a video input, as well as the correspondent hair asset for the first mesh in the sequence. Next, we stream this data into our scheme to reproduce a digital version of the video, as demonstrated in Figure~\ref{fig:interview}.
+%\begin{figure}
+%    \centering
+%    \includegraphics[width=\columnwidth, keepaspectratio]{figures/kate_interview.png}
+%    \caption{Streaming 3D mesh and hair geometries from the deep learning-based method of \cite{zhou2018hairnet} into our real-time simulation framework enables us to produce digital avatars enabled with hair dynamics.}
+%    \label{fig:interview}
+%\end{figure}
+\subsubsection{Facial Tracking Integration}
+We integrate facial tracking with our framework to enable digital avatars to respond dynamically to user motion, enhancing realism and interactivity. Our approach employs a video-based facial tracking system \cite{deng2019retinaface} to extract real-time head motion, which is used to drive the simulated hair. The resulting avatars exhibit temporally coherent and physically plausible behavior, as demonstrated in Figure~\ref{fig:facial_tracking_time}. Please refer to the supplemental video for a real-time demonstration.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\columnwidth, keepaspectratio]{figures/tracking_time.png}
+\caption{Time evolution (from top to bottom) demonstrating the temporally coherent hair motion of a virtual avatar, driven by video-based facial tracking \cite{deng2019retinaface}. The user controls the avatar (left) via video input (right).}
+\label{fig:facial_tracking_time}
+\vspace{-0.6cm}
+\end{figure}

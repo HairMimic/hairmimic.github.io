@@ -1,0 +1,386 @@
+// Guide curves: one centre line per card, grown from a root.
+//
+// growGuides() returns a block, the only thing the rest of the generator needs to know about hair:
+//   count, samples         guides in the block and points per guide
+//   position, normal       samples * count points; the normal points away from the head (or out of the tail)
+//   facing                 only for coils: where the flat side of a card points, which is out of the coil
+//   clump                  per guide, the guide at the centre of its clump
+//   id                     identity per guide, for every later random choice
+import { Color, MathUtils, Vector3 } from "three"
+import { hash, scatterRoots } from "./roots.js"
+
+const { clamp, lerp, smoothstep } = MathUtils
+const TAU = Math.PI * 2
+const SCALP_AREA = 550 // square centimetres of hair that a tail gathers
+const SKIN = 0.06 // cm that hair keeps from the surface
+
+/** The ways a guide can grow. */
+export const PATHS = { fall, gather, tail, wrap }
+
+/** Grows all guides of one resolved layer. */
+export function growGuides(layer, field, style) {
+	const path = PATHS[layer.path]
+	const atTie = layer.path === "tail" || layer.path === "wrap"
+	const roots = atTie
+		? tieRoots(Math.round(layer.density * SCALP_AREA), style.seed)
+		: scatterRoots(field, { density: layer.density, mode: style.roots, seed: style.seed, region: layer.region, thin: layer.thin })
+	const { count, id } = roots
+	const { samples } = layer
+	const block = {
+		layer,
+		count,
+		samples,
+		id,
+		position: new Float32Array(count * samples * 3),
+		normal: new Float32Array(count * samples * 3),
+		clump: new Uint16Array(count),
+	}
+	const grow = path(layer, field, style, block)
+	for (let g = 0; g < count; g++) grow(g, roots)
+	if (layer.cut > -Infinity) trim(block, field.center.y + layer.cut)
+	gatherClumps(block, layer)
+	bend(block, layer)
+	settle(block, field)
+	return block
+}
+
+const color = new Color()
+
+/** Debug colour of one guide: one of its layer's colours, picked by clump and slightly varied. Reuses one object. */
+export function debugColor(block, g) {
+	const { colors } = block.layer
+	return color.set(colors[Math.floor(hash(block.id[block.clump[g]], 31) * colors.length)]).multiplyScalar(0.85 + 0.35 * hash(block.id[g], 30))
+}
+
+const [p, q, n, t, side, target, from, to, normal, previous] = Array.from({ length: 10 }, () => new Vector3())
+
+// ---- paths: each returns a function that writes the centre line and outward normals of guide g ----
+
+/** Along the scalp to the tie. Direction and height are interpolated apart, so hair hugs any skull. */
+function gather(layer, field, style, block) {
+	const { samples } = layer
+	const tie = new Vector3(...style.tie.position)
+	const axis = new Vector3(...style.tie.direction).normalize()
+
+	return (g, roots) => {
+		const random = layer.randomness
+		p.fromArray(roots.position, g * 3)
+		// Strands arrive on a ring around the tie, on the side they come from.
+		q.subVectors(p, tie)
+			.projectOnPlane(axis)
+			.setLength(style.tie.radius * lerp(0.5, 1, hash(block.id[g], 1)))
+		from.copy(p).sub(field.center)
+		to.copy(tie).add(q).sub(field.center)
+		const rootHeight = from.length() - field.radius(from.x, from.y, from.z)
+		const tieHeight = to.length() - field.radius(to.x, to.y, to.z)
+		const lift = layer.lift * lerp(1, lerp(0.4, 1.8, hash(block.id[g], 2)), Math.min(random * 2, 1))
+		const sag = (hash(block.id[g], 3) - 0.35) * random * 0.35
+		from.normalize()
+		to.normalize()
+		const angle = Math.acos(clamp(from.dot(to), -1, 1))
+		const length = layer.length * lerp(1, 0.5 + hash(block.id[g], 4), Math.min(random, 1))
+		const reach = Math.min(1, length / (angle * 10 + 0.01))
+		const sin = Math.sin(angle) || 1
+
+		for (let j = 0; j < samples; j++) {
+			const u = (j / (samples - 1)) * reach
+			n.set(0, 0, 0)
+				.addScaledVector(from, Math.sin((1 - u) * angle) / sin)
+				.addScaledVector(to, Math.sin(u * angle) / sin)
+			n.y -= sag * Math.sin(Math.PI * u)
+			n.normalize()
+			const rise = lerp(rootHeight, lift, 1 - Math.exp(-7 * u))
+			const height = lerp(rise, tieHeight, smoothstep(u, 0.7, 1))
+			p.copy(n)
+				.multiplyScalar(field.radius(n.x, n.y, n.z) + height)
+				.add(field.center)
+			write(block, g, j, p, n)
+		}
+	}
+}
+
+/** Out of the tie, over and down. All guides share one centre line and keep their place in its cross-section. */
+function tail(layer, field, style, block) {
+	const { samples } = layer
+	const { position, direction, radius, bulge } = style.tie
+	const step = layer.length / (samples - 1)
+
+	// The centre line stays in the vertical plane through the tie's direction, so `across` is constant.
+	const [dx, dy, dz] = direction
+	const heading = new Vector3(dx, 0, dz)
+	if (heading.lengthSq() < 1e-6) heading.set(0, 0, -1)
+	heading.normalize()
+	const across = new Vector3(-heading.z, 0, heading.x)
+	const up = new Vector3()
+	const start = Math.atan2(dy, Math.hypot(dx, dz))
+	const line = new Float32Array(samples * 3)
+	p.fromArray(position)
+	for (let j = 0; j < samples; j++) {
+		p.toArray(line, j * 3)
+		p.addScaledVector(slope(j + 0.5), step)
+	}
+
+	// Direction of the centre line after j steps: gravity turns it from the tie's direction to straight down.
+	function slope(j) {
+		const angle = lerp(-Math.PI / 2, start, Math.exp((-j * step * layer.gravity) / 3.8))
+		return t.copy(heading).multiplyScalar(Math.cos(angle)).setY(Math.sin(angle))
+	}
+
+	return (g, roots) => {
+		const place = roots.position[g * 3] // 0 = core, 1 = surface
+		const turn = roots.position[g * 3 + 1]
+		const length = 1 - Math.min(layer.randomness * (0.3 + 1.5 * place * place) * hash(block.id[g], 1), 0.7) // the core is longest: pointed tail
+		const loose = 1 + layer.randomness * (hash(block.id[g], 2) - 0.4)
+		for (let j = 0; j < samples; j++) {
+			const u = (j / (samples - 1)) * length
+			const at = u * (samples - 1)
+			const i = Math.min(Math.floor(at), samples - 2)
+			for (let a = 0; a < 3; a++) p.setComponent(a, lerp(line[i * 3 + a], line[i * 3 + 3 + a], at - i))
+			up.crossVectors(across, slope(at))
+			const spread = layer.spread * lerp(radius, bulge * loose, smoothstep(u, 0, 0.3)) * lerp(1, 0.35, smoothstep(u, 0.55, 1))
+			n.copy(across).multiplyScalar(Math.cos(turn)).addScaledVector(up, Math.sin(turn))
+			p.addScaledVector(n, place * spread)
+			write(block, g, j, p, n)
+		}
+	}
+}
+
+/** Around the tie: a band of hair that hides where everything meets. */
+function wrap(layer, field, style, block) {
+	const { samples } = layer
+	const axis = new Vector3(...style.tie.direction).normalize()
+	const across = new Vector3(axis.z, 0, -axis.x)
+	if (across.lengthSq() < 1e-6) across.set(1, 0, 0)
+	across.normalize()
+	const up = new Vector3().crossVectors(across, axis)
+	return (g, roots) => {
+		const along = (roots.position[g * 3] - 0.5) * 2 * layer.lift
+		const radius = style.tie.radius * lerp(1.1, 1.3, hash(block.id[g], 1))
+		for (let j = 0; j < samples; j++) {
+			const turn = roots.position[g * 3 + 1] + (j / (samples - 1)) * TAU
+			n.copy(across).multiplyScalar(Math.cos(turn)).addScaledVector(up, Math.sin(turn))
+			p.fromArray(style.tie.position).addScaledVector(axis, along).addScaledVector(n, radius)
+			write(block, g, j, p, n)
+		}
+	}
+}
+
+/** Roots at the tie instead of on the scalp: evenly over a disc, as (distance from the core 0 to 1, angle). */
+function tieRoots(count, seed) {
+	const roots = { count, position: new Float32Array(count * 3), id: new Uint32Array(count) }
+	for (let i = 0; i < count; i++) {
+		roots.id[i] = i + seed * 7919
+		roots.position[i * 3] = Math.sqrt(hash(roots.id[i], 20))
+		roots.position[i * 3 + 1] = hash(roots.id[i], 21) * TAU
+	}
+	return roots
+}
+
+/** Step by step from the root: away from the crown over the scalp, then down. */
+function fall(layer, field, style, block) {
+	const { samples } = layer
+	const crown = new Vector3()
+	const phase = style.seed * 1.7
+
+	return (g, roots) => {
+		const id = block.id[g]
+		const thinned = layer.thin ? lerp(0.35, 1, smoothstep(roots.inside[g], 0, layer.thin)) : 1
+		const length = layer.length * thinned * lerp(1, 0.45 + 0.7 * hash(id, 1), Math.min(layer.randomness, 1))
+		const lift = layer.lift * lerp(1, lerp(0.5, 1.4, hash(id, 2)), Math.min(layer.randomness, 1))
+		const step = length / (samples - 1)
+		const turn = 1 - Math.exp(-step / layer.stiffness)
+		p.fromArray(roots.position, g * 3)
+		n.fromArray(roots.normal, g * 3)
+		// Every hair parts at its own point near the crown, and the closer it grows to it, the more these points scatter: hair
+		// then crosses over the crown. Parting at one point would leave a bald star there.
+		const parting = Math.min(layer.randomness, 1) * 0.9 + 0.7 * smoothstep(n.dot(field.crown), 0.86, 1)
+		crown
+			.set(hash(id, 13) - 0.5, hash(id, 14) - 0.5, hash(id, 15) - 0.5)
+			.multiplyScalar(parting)
+			.add(field.crown)
+			.normalize()
+		flow(target)
+		target.x += (hash(id, 3) - 0.5) * layer.randomness
+		target.y += (hash(id, 4) - 0.5) * layer.randomness
+		target.z += (hash(id, 5) - 0.5) * layer.randomness
+		t.copy(target)
+			.multiplyScalar(1 - layer.stand)
+			.addScaledVector(n, layer.stand)
+			.normalize()
+
+		for (let j = 0; j < samples; j++) {
+			write(block, g, j, p, n)
+			previous.copy(p)
+			p.addScaledVector(t, step)
+			const height = lift * (1 - Math.exp((-4 * (j + 1)) / samples))
+			pushOut(p, field, height)
+			n.subVectors(p, field.center)
+			if (layer.hug) {
+				// Pull hair that floats off back in, but only down to a ball: a full hairstyle does not follow the neck.
+				const above = n.length() - Math.max(field.radius(n.x, n.y, n.z) + height, layer.ball)
+				if (above > 0) p.addScaledVector(n, (-above * layer.hug) / n.length())
+			}
+			n.normalize()
+			t.subVectors(p, previous).normalize()
+			t.lerp(flow(target), turn).normalize()
+		}
+	}
+
+	// Where hair wants to go at p: over the scalp away from the crown, down and `sweep` back, wandering by `swirl`.
+	function flow(out) {
+		out.copy(crown).addScaledVector(n, -crown.dot(n)).negate()
+		out.divideScalar(Math.max(out.length(), 0.2))
+		out.y -= layer.gravity * 0.8
+		out.z -= layer.sweep
+		if (layer.swirl) {
+			const k = TAU / layer.swirlSize
+			const wander = Math.sin(p.x * k + 1.9 * Math.sin(p.y * k * 0.8 + phase)) + Math.sin(p.z * k * 0.9 + 1.7 * Math.sin(p.x * k * 0.85 - phase))
+			const whorl = 1.6 * smoothstep(crown.dot(n), 0.8, 1) // hair turns around the crown instead of radiating from it
+			out.applyAxisAngle(n, (wander + whorl) * layer.swirl)
+		}
+		return out.normalize()
+	}
+}
+
+function write(block, g, j, point, normal) {
+	const o = (g * block.samples + j) * 3
+	point.toArray(block.position, o)
+	normal.toArray(block.normal, o)
+}
+
+// ---- steps shared by all paths ----
+
+/** Cuts hair off at a height, a little ragged, and spreads the remaining length over all samples again. */
+function trim(block, height) {
+	const { count, samples, id, layer } = block
+	const line = new Float32Array(samples * 3)
+	for (let g = 0; g < count; g++) {
+		const level = height + (hash(id[g], 12) - 0.5) * layer.randomness * 5
+		const start = g * samples * 3
+		const last = (samples - 1) * 3
+		let end = 0
+		while (end < last && (block.position[start + end + 1] > level || end < last * 0.12)) end += 3
+		if (end === last) continue
+		for (const array of [block.position, block.normal]) {
+			line.set(array.subarray(start, start + samples * 3))
+			for (let j = 1; j < samples; j++) {
+				const at = ((j / (samples - 1)) * end) / 3
+				const i = Math.min(Math.floor(at), samples - 2)
+				for (let a = 0; a < 3; a++) array[start + j * 3 + a] = lerp(line[i * 3 + a], line[i * 3 + 3 + a], at - i)
+			}
+		}
+	}
+}
+
+/**
+ * Groups guides around evenly spread centres and pulls each towards its centre, more so towards the tip.
+ *
+ * ponytail: compares every guide with every centre; fine up to a few hundred clumps, use a hash grid as in roots.js for
+ * more.
+ */
+function gatherClumps(block, layer) {
+	const { count, samples, position, clump, id } = block
+	const key = Math.round((samples - 1) * 0.35) // compare guides where they have spread out
+	const centres = []
+	const limit = layer.clumpSize * layer.clumpSize
+	for (let g = 0; g < count; g++) {
+		const o = (g * samples + key) * 3
+		let best = Infinity
+		for (let c = 0; c < centres.length; c++) {
+			const k = (centres[c] * samples + key) * 3 // same point on the centre guide
+			const d = (position[k] - position[o]) ** 2 + (position[k + 1] - position[o + 1]) ** 2 + (position[k + 2] - position[o + 2]) ** 2
+			if (d < best) {
+				best = d
+				clump[g] = centres[c]
+			}
+		}
+		if (best <= limit) continue
+		clump[g] = g
+		centres.push(g)
+	}
+	if (!layer.clump) return
+	for (let g = 0; g < count; g++) {
+		const centre = clump[g]
+		if (centre === g) continue
+		const pull = layer.clump * lerp(0.6, 1, hash(id[g], 6))
+		for (let j = 1; j < samples; j++) {
+			const amount = pull * (j / (samples - 1)) ** 1.3
+			for (let a = 0; a < 3; a++) {
+				const o = (g * samples + j) * 3 + a
+				position[o] += (position[(centre * samples + j) * 3 + a] - position[o]) * amount
+			}
+		}
+	}
+}
+
+/** Adds waves and coils around the centre line. Guides of one clump move together. */
+function bend(block, layer) {
+	const { wave, curl, waveLength, pitch, randomness } = layer
+	if (!wave && !curl) return
+	const { count, samples, position, clump, id } = block
+	const line = new Float32Array(samples * 3)
+	const coiled = Math.min(1, (TAU * curl) / pitch) // slope of the coil: 0 = a gentle wave, 1 = a corkscrew
+	if (coiled > 0.4) block.facing = block.normal.slice()
+	for (let g = 0; g < count; g++) {
+		const start = g * samples * 3
+		line.set(position.subarray(start, start + samples * 3))
+		const shared = id[clump[g]]
+		const wavePhase = hash(shared, 7) * 1.8 + (hash(id[g], 8) - 0.5) * randomness * 2.5
+		const curlPhase = hash(shared, 9) * TAU + (hash(id[g], 10) - 0.5) * randomness * 4
+		const size = lerp(1, 0.6 + 0.8 * hash(id[g], 11), Math.min(randomness * 2, 1))
+		let travelled = 0
+		for (let j = 1; j < samples; j++) {
+			const o = j * 3
+			const u = j / (samples - 1)
+			travelled += Math.hypot(line[o] - line[o - 3], line[o + 1] - line[o - 2], line[o + 2] - line[o - 1])
+			const next = Math.min(j + 1, samples - 1) * 3
+			t.set(line[next] - line[o - 3], line[next + 1] - line[o - 2], line[next + 2] - line[o - 1]).normalize()
+			n.fromArray(block.normal, start + o)
+			side.crossVectors(t, n)
+			if (side.lengthSq() < 1e-6) continue
+			side.normalize()
+			n.crossVectors(side, t)
+			const a = (travelled / waveLength) * TAU + wavePhase
+			const b = (travelled / pitch) * TAU + curlPhase
+			const w = wave * size * smoothstep(u, layer.waveStart, layer.waveStart + 0.45)
+			const c = curl * size * smoothstep(u, 0, 0.2)
+			const sideways = w * Math.sin(a) + c * Math.cos(b)
+			const outwards = w * 0.35 * Math.cos(a) + c * Math.sin(b)
+			position[start + o] += side.x * sideways + n.x * outwards
+			position[start + o + 1] += side.y * sideways + n.y * outwards
+			position[start + o + 2] += side.z * sideways + n.z * outwards
+			if (block.facing)
+				target
+					.fromArray(block.normal, start + o)
+					.multiplyScalar(1 - coiled)
+					.addScaledVector(side, Math.cos(b))
+					.addScaledVector(n, Math.sin(b))
+					.normalize()
+					.toArray(block.facing, start + o)
+		}
+	}
+}
+
+/** Pushes every point that ended up inside the head back out. */
+function settle(block, field) {
+	for (let o = 0; o < block.position.length; o += 3) {
+		p.fromArray(block.position, o)
+		if (pushOut(p, field, SKIN)) p.toArray(block.position, o)
+	}
+}
+
+/**
+ * Lifts a point to at least `height` above the surface. Moves along the surface normal, not away from the centre:
+ * where the surface runs steeply (neck to shoulder) the latter would drag hair far along it.
+ */
+function pushOut(point, field, height) {
+	for (let i = 0; i < 12; i++) {
+		q.subVectors(point, field.center)
+		const surface = field.radius(q.x, q.y, q.z)
+		const distance = q.length()
+		if (!surface || distance >= surface + height - 1e-3) return i > 0
+		field.normal(q.x, q.y, q.z, normal)
+		point.addScaledVector(normal, (surface + height - distance) * Math.max(normal.dot(q) / distance, 0.15))
+	}
+	return true
+}

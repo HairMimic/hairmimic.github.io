@@ -13,9 +13,13 @@ export default defineConfig({
 		open: true,
 	},
 	resolve: {
-		alias: {
-			"@": path.resolve(__dirname, "src"),
-		},
+		// `three` and its addons resolve to the engine in src/, so src/hair also runs on the npm package. Order matters.
+		alias: [
+			{ find: "@", replacement: path.resolve(__dirname, "src") },
+			{ find: "three/addons/libs/lil-gui.module.min.js", replacement: path.resolve(__dirname, "src/gui/GUI.js") },
+			{ find: /^three\/addons\//, replacement: path.resolve(__dirname, "src/jsm") + "/" },
+			{ find: /^three$/, replacement: path.resolve(__dirname, "src/three.module.js") },
+		],
 	},
 	// optimizeDeps: {
 	// 	// 	// exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util'],
@@ -31,6 +35,7 @@ export default defineConfig({
 		rollupOptions: {
 			input: {
 				main: resolve(__dirname, "index.html"),
+				hair: resolve(__dirname, "hair.html"),
 			},
 		},
 		assetsDir: "assets",

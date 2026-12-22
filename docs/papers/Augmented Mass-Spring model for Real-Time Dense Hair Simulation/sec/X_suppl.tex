@@ -1,0 +1,135 @@
+\clearpage
+\appendix
+\setcounter{page}{1}
+\setcounter{figure}{0}
+\setcounter{equation}{0}
+\maketitlesupplementary
+
+\section{Biphasic Interaction}
+\label{sec:biphasic_interaction}
+Despite various optimizations, DER-based methods remain computationally intensive when simulating strand dynamics, making them challenging to apply in complex interactive scenarios involving intricate hairstyles. Consequently, we focused on addressing the two primary limitations of the more efficient MS method: stability and the loss of global shape during initialization.
+
+Based on the detailed study of Selle \etal~\cite{selle2008mass}, stability issues in MS arise from collapsed tetrahedra formed by springs between consecutive strand particles. Because of this, our approach introduces an angular interaction with the ghost rest-shape configuration, which prevents tetrahedron collapse by maintaining an augmented stable structure based on the connections between ghost and real particles, as shown in Figure~\ref{fig:tetrahedron}.
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\linewidth, keepaspectratio]{figures/tetrahedra.pdf}
+    \caption{Schematic representation of the tetrahedra formed between consecutive real particles (left), and the additional real-ghost interaction in our formulation (right). The \emph{angular} one-way force enhances stability by preventing tetrahedron collapse when particles deviate from their original dihedral angles.}
+    \label{fig:tetrahedron}
+\end{figure}
+
+Despite the enhanced numerical stability, the use of very stiff springs remains necessary to preserve global features, which, in practice, reintroduces instabilities unless extremely small time step sizes are employed. This constraint limits the feasibility of real-time applications. Moreover, while edge, bending, torsion, and \emph{angular} interactions maintain local shape fidelity, they fail to encode the global hair structure. To address these challenges, we encode the global features of the hair through the \emph{integrity} interaction with the rest shape, which establishes a relationship between each particle and its corresponding ghost based on the total displacement of the strand. This mechanism introduces an additional force that mitigates sagging and preserves the global shape, independently of the particle count in the discretization, by counteracting the weight of consecutive particles.
+
+It is important to note that the two couplings we introduce for the biphasic interaction function as force perturbations to prevent tetrahedral collapse and encode global features. However, there is a potential risk that these additional forces may interfere with the fidelity of the dynamics. To mitigate this, we typically set the biphasic coupling constants several orders of magnitude lower than those of the traditional local springs, ensuring that the necessary perturbations are introduced to enhance the MS model while preserving dynamic accuracy.
+\section{Numerical Integration}
+Our integration procedure, summarized in Algorithm 1, updates the particle dynamics on each iteration.
+\begin{algorithm}[ht]
+\SetAlgoLined
+\LinesNumbered
+\KwIn{Current hair strands and mesh.}
+\KwOut{Updated particles/mesh.}
+\textbf{Procedure:}\\
+|\,\,Compute $\Delta t^{'} = \nicefrac{\Delta t}{M}$\,.\\
+|\,\,Define $\boldsymbol{X}^{n+1}_{0} = \boldsymbol{X}^{n}$\,.\\
+|\,\,Define $\boldsymbol{V}^{n+1}_{0} = \boldsymbol{V}^{n}$\,.\\
+\,\,\,\textbf{for} $i=1; \, i\leq M$ \textbf{do}\\
+\,\,\,\,\,\,\,\,|\,\,Compute the intra-particle and biphasic interaction\\ 
+\,\,\,\,\,\,\,\,\,\,\,terms, as described in Section \ref{sec:linearization}\,.\\
+\,\,\,\,\,\,\,\,|\,\,Solve the implicit Euler step for velocity update\\
+\,\,\,\,\,\,\,\,\,\,\,given by $\boldsymbol{V}^{n+1}_{i} = \mathcal{E}\,.\left(\boldsymbol{X}^{n+1}_{i-1}, \boldsymbol{V}^{n+1}_{i-1}, \boldsymbol{F}^{n}, \Delta t^{'}\right)$\\
+\,\,\,\,\,\,\,\,|\,\,Update Position $\,\boldsymbol{X}^{n+1}_{i} = \boldsymbol{X}^{n+1}_{i-1} + \Delta t ^{'} \boldsymbol{V}^{n+1}_{i}$\,.\\
+\,\,\,\textbf{end}\\
+|\,\,Apply inextensibility constraints to modify $\boldsymbol{V}^{n+1}_{M}$ and $\boldsymbol{X}^{n+1}_{M}$\,.\\
+|\,\,Rasterize velocities into dynamic background volume. \\
+|\,\,Solve equivalent system through FLIP/PIC routine. \\
+|\,\,Transfer velocity back to particles and resolve detailed collisions. \\
+|\,\,Resolve hair-solid collisions as described in Section~\ref{sec:hair-solid}\,.
+\caption{Time integration procedure of our framework.}
+\label{al:main_algorithm}
+\end{algorithm}
+
+First, we embed the head mesh $S$ (or other solid meshes in the scene) within two 3D volumes $\Omega_{\text{Int},\text{SDF}}\in\mathbb{R}^{3}$ which we use for hair-hair interactions and SDF computation, respectively. Depending on the specific use of altitude springs and ghost configuration, the mass-spring model of Selle \etal \cite{selle2008mass} forms a banded matrix with seven to nine non-zero entries per particle, which represent the local connectivity of the system. Since we do not use two-way coupled ghosts or altitude springs, the resulting numerical system in our framework is strictly heptadiagional, which means the LU decomposition can be solved exactly using only two iterations, in a similar fashion as the solvers used in \cite{jiang2020real} and \cite{wang2019redmax}.  In general, the implicit system for a strand will have the form $\boldsymbol{A}\boldsymbol{V} = \boldsymbol{b}$, where the biphasic interaction is incorporated into $\boldsymbol{b}$, and, considering the edge, bending, and torsional degrees of freedom, the only non-zero elements in row $i$ are those at $j = i-3,\dots,i+3$. In turn , we can write the system as
+\begin{align*}
+    \boldsymbol{A}_{i,j}&=\begin{cases}
+    -\Delta t^{2}M^{-1}_{i} \kappa_{i,j} \boldsymbol{D}_{i,j}\,, & |i-j|\leq3\,, \\
+    \boldsymbol{0}\,, & \text{otherwise\,.}
+    \end{cases} \\
+    \boldsymbol{A}_{i,i}&=\left(1+\Delta t \boldsymbol{M}_{i}^{-1}\boldsymbol{G}_{i}\right)\boldsymbol{I} + \sum\limits_{k\in \mathcal{N}(i)} \Delta t ^{2} \boldsymbol{M}_{i}\kappa_{i,k} \boldsymbol{D}_{i,k}\,.\\
+    \boldsymbol{b}_{i} &= \boldsymbol{V}^{n}_{i} + \Delta t \boldsymbol{M}^{-1}_{i}\left(\boldsymbol{F}^{n}+\hat{\boldsymbol{S}}^{n}\right)\,.
+\end{align*}
+This represents a linear equation in $\mathbb{R}^{3}$ and can be solved using a single forward and backward pair of sweeps. The first sweep corresponds to the decomposition $\boldsymbol{A}=\boldsymbol{L}\boldsymbol{U}$, where the strict band size of $\boldsymbol{A}$ implies that $\boldsymbol{L}_{i,j}=\boldsymbol{U}_{i,j}=\boldsymbol{0}$ for $i-j<3$ and $j-i>3$, respectively. For the other entries in the decomposition, we first do the forward sweep to compute
+\begin{align*}
+    \boldsymbol{L}_{i,j} &= \boldsymbol{A}_{i,j}-\sum\limits_{k=\mathsf{max}{(1,i-3)}}^{j-1} \boldsymbol{L}_{i,k}\boldsymbol{U}_{k,j}\,, \\
+    \boldsymbol{V}^{'}_{i} &= \left(L_{i,i}\right)^{-1} \left[\boldsymbol{b}_{i}-\sum\limits_{j=\mathsf{max}{(0,i-3)}}^{i-1} \boldsymbol{L}_{i,j} \boldsymbol{v}^{'}_{j}\right]\,,
+\end{align*}
+with the intermediate vector $\boldsymbol{V}^{'} = \boldsymbol{L}^{-1}\boldsymbol{b}$. Next, the backward sweep yields
+\begin{align*}
+    \boldsymbol{U}_{i,j} &= \left(L_{i,i}\right)^{-1} \left[\boldsymbol{A}_{i,j}-\sum\limits_{k=\mathsf{max}{(1,j-3)}}^{i-1} \boldsymbol{L}_{i,k} \boldsymbol{U}_{k,j}\right]\,,\\
+        \boldsymbol{V}_{i} &= \boldsymbol{V}^{'}_{i}-\sum\limits_{j=i+1}^{\min{(i+3,N)}} \boldsymbol{U}_{i,j}\boldsymbol{V}_{j}\,,
+\end{align*}
+where the final vector $\boldsymbol{V}$ is given by the relation $\boldsymbol{U}\boldsymbol{V} = \boldsymbol{V}^{'}$.
+%and satisfies the original equation since
+%\begin{equation}
+%    \boldsymbol{A}\boldsymbol{V} = \boldsymbol{L}\left(\boldsymbol{U}\boldsymbol{V}\right) = \boldsymbol{L}\boldsymbol{V}^{'} = \boldsymbol{L} \left(\boldsymbol{L}^{-1} \boldsymbol{b}\right) = \boldsymbol{b}\,.
+%\end{equation}
+\paragraph{Non-Hookean Effects}
+ In order to simulate the progressive loss of hair shape features under extreme forces, we introduce non-linear tension responses in AMS by parametrizing an elongation curve for the \emph{integrity} tension $T_{I}$ which accounts for non-Hookean behavior, as demonstrated in Figure~\ref{fig:non_hookean}.
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\linewidth, keepaspectratio]{figures/non_hookean_plot.pdf}
+    \caption{Parametrization plot for incorporating non-Hookean responses in the $T_{I}$ term of the biphasic coupling.}
+    \label{fig:non_hookean}
+    \vspace{-5mm}
+\end{figure}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Integrity Preprocessing}
+\label{sec:integrity_preprocessing}
+Although our system effectively preserves global hair features, it still exhibits minor sagging effects during initialization. To mitigate this, we apply a technique similar to the \emph{gravity pre-loading} method proposed by \cite{iben2019holding}, adapted to the specific interactions relevant to our model. First we note that, at initialization, all the strand springs as well as biphasic terms are at equilibrium, so the only force acting on each particle is due to its own weight $\boldsymbol{w} = m\boldsymbol{g}$. Because of this, the initial sag stops until all the spring forces reach a new equilibrium with the total hair weight. Moreover, all of the internal Dofs and the angular interaction are given by the input configuration and then evolve dynamically. However, we can pre-process the \emph{integrity} coupling of the interaction $T_{I}$ in terms of the ghost configuration to achieve an equilibrium.
+
+Specifically, we consider each particle $i$ with position $\boldsymbol{x}_{i}$ and its corresponding ghost at position $\boldsymbol{y}_{i}  = \boldsymbol{x}_{i} + \Delta \boldsymbol{r}_{i}$, where $\Delta \boldsymbol{r}_{i}$ is the vector joining both particles. Originally, $\Delta \boldsymbol{r}_{i} = 0$ at initialization. However, we pre-process this value to account for sagging by setting
+\begin{equation}
+    \boldsymbol{T}_{I} - \boldsymbol{w}_{i} = \boldsymbol{0}\,.
+\end{equation}
+Developing this equation we get
+\begin{equation}
+    \kappa_{I} d(\boldsymbol{x}_{i}, \boldsymbol{y}_{i}) \hat{\boldsymbol{r}}_{i} - \boldsymbol{w}_{i} = \kappa_{I} \|\Delta\boldsymbol{r}_{i}\| \hat{\boldsymbol{r}}_{i} - \boldsymbol{w}_{i} = \boldsymbol{0}\,.
+\end{equation}
+Solving this equation element-wise we finally get
+\begin{equation}
+    \Delta \boldsymbol{r}_{i} = \frac{m}{\kappa_{I}} \boldsymbol{g}\,.
+\end{equation}
+Translating the initial position of ghost particles to $\boldsymbol{y}_{i}$ = $\boldsymbol{x}_{i}+\Delta\boldsymbol{r}_{i}$ enables us to eliminate sagging at initialization.
+\section{Procedural Growth}
+\label{sec:procedural_growth}
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\columnwidth, keepaspectratio]{figures/parameter_exploration_tau_h.png}
+    \caption{Parameter space exploration showing the impact of increasing values of helix radius $p_{h}$ and step size $p_{\tau}$ in our procedural hair growth module. We can control the \emph{curliness} and length of generated hair with these two parameters.}
+    \label{fig:parameter_exploration}
+\end{figure}
+% \vspace{-10cm}
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\columnwidth, keepaspectratio]{figures/parameter_exploration_tau_gamma.png}
+    \caption{Parameter space exploration showing the impact of increasing values of the gravity influence parameter $p_{\gamma}$ and step size $p_{\tau}$ in our procedural hair growth module. We can control the hair deviation in the $y$ direction using different values for $p_{\gamma}$.}
+    \label{fig:parameter_exploration_2}
+\end{figure}
+
+We use an heuristic approach for hair growth that is divided into two stages. First, given a pre-selected set of triangles in the mesh, we sample $p_{n}$ random root positions per triangle. Then, we compute the initial strand direction $\boldsymbol{p}^{0}_{\text{dir}}$ on each position by weighting the per-vertex normal vectors of the root using its barycentric coordinates, and adding a noise vector with entries from the distribution $\mathcal{U}(-1,1)$. During a second stage, we add sequential vertices to the strand, starting from the root. Specifically, we compute
+\begin{equation}
+    \boldsymbol{p}^{{i}^{'}}_{\text{dir}} = \boldsymbol{p}^{i-1}_{\text{dir}} + \boldsymbol{p}^{i-1}_{\text{grav}}\,\mathsf{max}\left(p_{\Gamma}, 1-\|\boldsymbol{p}^{i-1}_{\text{dir}}\cdot (0,1,0)\|\right)\,,
+\end{equation}
+where $p_{\Gamma}$ fixes the maximum particle deviation, and the procedural vector $\boldsymbol{p}^{i}_{\text{grav}}$ accounts for strand changes in the vertical direction, and is defined as
+\begin{equation}
+    \boldsymbol{p}^{i}_{\text{grav}} = (0,-ip_{\gamma}, 0)\,,
+\end{equation}
+with gravity influence parameter $p_{\gamma}$. Then, to incorporate curls into our procedural growth module, we perform an additional update step
+\begin{equation}
+    \boldsymbol{p}^{i}_{\text{dir}} = \boldsymbol{p}^{{i}^{'}}_{\text{dir}} + p_{\Omega} \left( \boldsymbol{p}^{{i}^{'}}_{\text{dir}}-\boldsymbol{H}^{i}\right)\,,
+\end{equation}
+with spiral impact factor $p_{\Omega}$, and helix vector $\boldsymbol{H}^{i}$ described by
+\begin{equation}
+    \boldsymbol{H}^{i} = \left((p_{h} \mathsf{cos}{\left(ip_{\text{freq}}\right)},1, p_{h} \mathsf{sin}{\left(ip_{\text{freq}} \right)}\right)\,,
+\end{equation}
+with helix radius $p_{h}$. We demonstrate the generation capabilities of our procedural growth scheme by performing two parameter space explorations, as shown in Figures~\ref{fig:parameter_exploration} and \ref{fig:parameter_exploration_2}. In both cases, we set $p_{\Gamma}=0.2$, $p_{\text{freq}}=1$, and $p_{\Omega}=0.017$.

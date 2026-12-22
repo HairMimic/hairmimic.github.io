@@ -1,0 +1,889 @@
+{
+  "modules": {
+    "00a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "aliases, page contract, lighting rig and head source are settled in DESIGN.md at plan time"
+        },
+        "B": {
+          "status": "done",
+          "reason": "all build tasks verified",
+          "evidence": "",
+          "at": "2026-12-22T11:29:33+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "bust lit from four sides, both pages build",
+          "evidence": "",
+          "at": "2026-12-22T11:29:33+00:00"
+        }
+      },
+      "tasks": {
+        "00a.B.P1.T1": {
+          "status": "done",
+          "reason": "barrel, ordered aliases, hair.html; build lists index.html and hair.html",
+          "evidence": "",
+          "at": "2026-12-22T11:29:33+00:00"
+        },
+        "00a.B.P1.T2": {
+          "status": "done",
+          "reason": "11 imports added; import loop prints nothing",
+          "evidence": "",
+          "at": "2026-12-22T11:29:33+00:00"
+        },
+        "00a.B.P1.T3": {
+          "status": "done",
+          "reason": "loadHead merges and bakes Head; bounds y -19.56..19.56",
+          "evidence": "",
+          "at": "2026-12-22T11:29:33+00:00"
+        },
+        "00a.B.P1.T4": {
+          "status": "done",
+          "reason": "opaque 4x MSAA stage, OrbitControls, key/fill/rim/hemisphere, key shadow",
+          "evidence": "",
+          "at": "2026-12-22T11:29:33+00:00"
+        },
+        "00a.C.P1.T1": {
+          "status": "done",
+          "reason": "four views saved and readable; pointer drag moves the camera",
+          "evidence": "",
+          "at": "2026-12-22T11:29:33+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-22T11:23:58+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T11:29:33+00:00",
+          "reason": "Stage B Build complete: all build tasks verified",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T11:29:33+00:00",
+          "reason": "Stage C Integrate complete: bust lit from four sides, both pages build",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "01a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "done",
+          "reason": "hairline settled",
+          "evidence": "",
+          "at": "2026-12-22T11:32:07+00:00"
+        },
+        "B": {
+          "status": "done",
+          "reason": "field and roots checks pass",
+          "evidence": "",
+          "at": "2026-12-22T11:32:07+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "scalp region and both distributions confirmed on renders",
+          "evidence": "",
+          "at": "2026-12-22T11:32:07+00:00"
+        }
+      },
+      "tasks": {
+        "01a.A.P1.T1": {
+          "status": "done",
+          "reason": "17 hairline angles measured on bust landmarks, recorded and used as HAIRLINE",
+          "evidence": "",
+          "at": "2026-12-22T11:32:07+00:00"
+        },
+        "01a.B.P1.T1": {
+          "status": "done",
+          "reason": "createHeadField; check(field) passes, lookup within 0.1 cm",
+          "evidence": "",
+          "at": "2026-12-22T11:32:07+00:00"
+        },
+        "01a.B.P1.T2": {
+          "status": "done",
+          "reason": "scatterRoots poisson and jittered; check(roots) passes, 1-10 ms",
+          "evidence": "",
+          "at": "2026-12-22T11:32:07+00:00"
+        },
+        "01a.C.P1.T1": {
+          "status": "done",
+          "reason": "stubs even in both modes; face, ears and neck bare",
+          "evidence": "",
+          "at": "2026-12-22T11:32:07+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "IN_PROGRESS",
+          "at": "2026-12-22T11:32:07+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "IN_PROGRESS",
+          "to": "DESIGNED",
+          "at": "2026-12-22T11:32:07+00:00",
+          "reason": "Stage A Design complete: hairline settled",
+          "evidence": ""
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T11:32:07+00:00",
+          "reason": "Stage B Build complete: field and roots checks pass",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T11:32:07+00:00",
+          "reason": "Stage C Integrate complete: scalp region and both distributions confirmed on renders",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "02a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "done",
+          "reason": "layer table complete",
+          "evidence": "",
+          "at": "2026-12-22T11:34:09+00:00"
+        },
+        "B": {
+          "status": "done",
+          "reason": "guides grow and render",
+          "evidence": "",
+          "at": "2026-12-22T11:36:27+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "ponytail reads correctly as curves",
+          "evidence": "",
+          "at": "2026-12-22T11:36:27+00:00"
+        }
+      },
+      "tasks": {
+        "02a.A.P1.T1": {
+          "status": "done",
+          "reason": "five layers, tie and tail shape measured on frames 0.5 and 2.5 s",
+          "evidence": "",
+          "at": "2026-12-22T11:34:09+00:00"
+        },
+        "02a.B.P1.T1": {
+          "status": "done",
+          "reason": "ponytail preset and resolveStyle; tail length follows config",
+          "evidence": "",
+          "at": "2026-12-22T11:36:27+00:00"
+        },
+        "02a.B.P1.T2": {
+          "status": "done",
+          "reason": "gather, tail, fall paths plus clumps, waves, push-out; check() clean",
+          "evidence": "",
+          "at": "2026-12-22T11:36:27+00:00"
+        },
+        "02a.B.P1.T3": {
+          "status": "done",
+          "reason": "createHairSystem.generateHair with stats; 1481 guides in 48 ms",
+          "evidence": "",
+          "at": "2026-12-22T11:36:27+00:00"
+        },
+        "02a.C.P1.T1": {
+          "status": "done",
+          "reason": "check part parameters loops over all seven flat parameters",
+          "evidence": "",
+          "at": "2026-12-22T11:36:27+00:00"
+        },
+        "02a.C.P1.T2": {
+          "status": "done",
+          "reason": "V1a V1b V1c visible next to frames 0.5 and 2.5 s",
+          "evidence": "",
+          "at": "2026-12-22T11:36:27+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "IN_PROGRESS",
+          "at": "2026-12-22T11:34:09+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "IN_PROGRESS",
+          "to": "DESIGNED",
+          "at": "2026-12-22T11:34:09+00:00",
+          "reason": "Stage A Design complete: layer table complete",
+          "evidence": ""
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T11:36:27+00:00",
+          "reason": "Stage B Build complete: guides grow and render",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T11:36:27+00:00",
+          "reason": "Stage C Integrate complete: ponytail reads correctly as curves",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "03a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "attribute layout, frame transport and subdivision rule are settled in DESIGN.md at plan time"
+        },
+        "B": {
+          "status": "done",
+          "reason": "ribbons, subdivision and solid mode verified",
+          "evidence": "",
+          "at": "2026-12-22T11:38:00+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "solid ponytail matches the reference structure",
+          "evidence": "",
+          "at": "2026-12-22T11:38:00+00:00"
+        }
+      },
+      "tasks": {
+        "03a.B.P1.T1": {
+          "status": "done",
+          "reason": "buildCards with carried frames, uv, taper, twist, roll, colours; card checks pass",
+          "evidence": "",
+          "at": "2026-12-22T11:38:00+00:00"
+        },
+        "03a.B.P1.T2": {
+          "status": "done",
+          "reason": "sections by accumulated turning; curled test guide gets over 3x the spans of a straight one",
+          "evidence": "",
+          "at": "2026-12-22T11:38:00+00:00"
+        },
+        "03a.B.P1.T3": {
+          "status": "done",
+          "reason": "solid mode: lit vertex-coloured standard material",
+          "evidence": "",
+          "at": "2026-12-22T11:38:00+00:00"
+        },
+        "03a.C.P1.T1": {
+          "status": "done",
+          "reason": "ribbons flat, no flips, layers separated by colour next to frame 0.5 s",
+          "evidence": "",
+          "at": "2026-12-22T11:38:00+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-22T11:23:58+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T11:38:00+00:00",
+          "reason": "Stage B Build complete: ribbons, subdivision and solid mode verified",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T11:38:00+00:00",
+          "reason": "Stage C Integrate complete: solid ponytail matches the reference structure",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "05a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "done",
+          "reason": "tile table complete",
+          "evidence": "",
+          "at": "2026-12-22T11:45:52+00:00"
+        },
+        "B": {
+          "status": "done",
+          "reason": "material, cap and shadows verified",
+          "evidence": "",
+          "at": "2026-12-22T11:45:53+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "quality gate passed",
+          "evidence": "",
+          "at": "2026-12-22T11:45:53+00:00"
+        }
+      },
+      "tasks": {
+        "05a.A.P1.T1": {
+          "status": "done",
+          "reason": "tiles and widths per ponytail layer recorded",
+          "evidence": "",
+          "at": "2026-12-22T11:45:52+00:00"
+        },
+        "05a.B.P1.T1": {
+          "status": "done",
+          "reason": "TILES, loadAtlas, uv1 baked; check confirms every uv1 inside its tile",
+          "evidence": "",
+          "at": "2026-12-22T11:45:53+00:00"
+        },
+        "05a.B.P1.T2": {
+          "status": "done",
+          "reason": "ShaderMaterial on the light loop: A2C, gradient, two lobes, normal map, occlusion; assert passes",
+          "evidence": "",
+          "at": "2026-12-22T11:45:53+00:00"
+        },
+        "05a.B.P1.T3": {
+          "status": "done",
+          "reason": "cap mesh and atlas-shaped shadows; no clay inside the hairline from left, back, front",
+          "evidence": "",
+          "at": "2026-12-22T11:45:53+00:00"
+        },
+        "05a.C.P1.T1": {
+          "status": "done",
+          "reason": "V1a V1b V1c V1d visible next to frames 9, 11, 13 s",
+          "evidence": "",
+          "at": "2026-12-22T11:45:53+00:00"
+        },
+        "05a.C.P1.T2": {
+          "status": "done",
+          "reason": "tail stays solid at 0.3 zoom",
+          "evidence": "",
+          "at": "2026-12-22T11:45:53+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "IN_PROGRESS",
+          "at": "2026-12-22T11:45:52+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "IN_PROGRESS",
+          "to": "DESIGNED",
+          "at": "2026-12-22T11:45:52+00:00",
+          "reason": "Stage A Design complete: tile table complete",
+          "evidence": ""
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T11:45:53+00:00",
+          "reason": "Stage B Build complete: material, cap and shadows verified",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T11:45:53+00:00",
+          "reason": "Stage C Integrate complete: quality gate passed",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "07a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "layout is given by §V and the controls by §B2"
+        },
+        "B": {
+          "status": "done",
+          "reason": "viewer and GUI verified",
+          "evidence": "",
+          "at": "2026-12-22T11:48:17+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "viewer matches the video layout and acts live",
+          "evidence": "",
+          "at": "2026-12-22T11:48:17+00:00"
+        }
+      },
+      "tasks": {
+        "07a.B.P1.T1": {
+          "status": "done",
+          "reason": "panels mode with captions, dividers, shared camera and turntable; matches frame 0.5 s",
+          "evidence": "",
+          "at": "2026-12-22T11:48:17+00:00"
+        },
+        "07a.B.P1.T2": {
+          "status": "done",
+          "reason": "lil-gui column with all parameters; assert passes",
+          "evidence": "",
+          "at": "2026-12-22T11:48:17+00:00"
+        },
+        "07a.C.P1.T1": {
+          "status": "done",
+          "reason": "density slider rebuilds, mode control switches; assert passes",
+          "evidence": "",
+          "at": "2026-12-22T11:48:17+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-22T11:23:58+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T11:48:17+00:00",
+          "reason": "Stage B Build complete: viewer and GUI verified",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T11:48:17+00:00",
+          "reason": "Stage C Integrate complete: viewer matches the video layout and acts live",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "05b": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "the tile table from 05a is the whole interface"
+        },
+        "B": {
+          "status": "done",
+          "reason": "procedural atlas verified on the ponytail",
+          "evidence": "",
+          "at": "2026-12-22T11:49:56+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "fallback works without page errors",
+          "evidence": "",
+          "at": "2026-12-22T11:49:56+00:00"
+        }
+      },
+      "tasks": {
+        "05b.B.P1.T1": {
+          "status": "done",
+          "reason": "makeAtlas draws colour, alpha and normals into TILES; ponytail textured without images",
+          "evidence": "",
+          "at": "2026-12-22T11:49:56+00:00"
+        },
+        "05b.C.P1.T1": {
+          "status": "done",
+          "reason": "missing URL falls back; stats.atlas is procedural",
+          "evidence": "",
+          "at": "2026-12-22T11:49:56+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-22T11:23:58+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T11:49:56+00:00",
+          "reason": "Stage B Build complete: procedural atlas verified on the ponytail",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T11:49:56+00:00",
+          "reason": "Stage C Integrate complete: fallback works without page errors",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "02b": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "done",
+          "reason": "layer table complete",
+          "evidence": "",
+          "at": "2026-12-22T11:53:25+00:00"
+        },
+        "B": {
+          "status": "done",
+          "reason": "both presets generate, 53k and 58k triangles",
+          "evidence": "",
+          "at": "2026-12-22T11:53:26+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "both curly styles match",
+          "evidence": "",
+          "at": "2026-12-22T11:53:26+00:00"
+        }
+      },
+      "tasks": {
+        "02b.A.P1.T1": {
+          "status": "done",
+          "reason": "coil and fade layers measured on frames 17 and 25 s",
+          "evidence": "",
+          "at": "2026-12-22T11:53:25+00:00"
+        },
+        "02b.B.P1.T1": {
+          "status": "done",
+          "reason": "short-curly preset; check clean, curled ribbons in solid mode",
+          "evidence": "",
+          "at": "2026-12-22T11:53:25+00:00"
+        },
+        "02b.B.P1.T2": {
+          "status": "done",
+          "reason": "afro-fade preset with side and nape fade; check clean",
+          "evidence": "",
+          "at": "2026-12-22T11:53:26+00:00"
+        },
+        "02b.C.P1.T1": {
+          "status": "done",
+          "reason": "V2a (curls 2.1 to 2.5 cm deep, broken silhouette) and V2b visible next to frames 17 and 25 s",
+          "evidence": "",
+          "at": "2026-12-22T11:53:26+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "IN_PROGRESS",
+          "at": "2026-12-22T11:53:25+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "IN_PROGRESS",
+          "to": "DESIGNED",
+          "at": "2026-12-22T11:53:25+00:00",
+          "reason": "Stage A Design complete: layer table complete",
+          "evidence": ""
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T11:53:26+00:00",
+          "reason": "Stage B Build complete: both presets generate, 53k and 58k triangles",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T11:53:26+00:00",
+          "reason": "Stage C Integrate complete: both curly styles match",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "02c": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "done",
+          "reason": "layer table complete",
+          "evidence": "",
+          "at": "2026-12-22T11:59:56+00:00"
+        },
+        "B": {
+          "status": "done",
+          "reason": "preset and custom support verified",
+          "evidence": "",
+          "at": "2026-12-22T11:59:56+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "bob matches the reference features",
+          "evidence": "",
+          "at": "2026-12-22T11:59:56+00:00"
+        }
+      },
+      "tasks": {
+        "02c.A.P1.T1": {
+          "status": "done",
+          "reason": "bob layers, volume, cut line and colour measured on four frames",
+          "evidence": "",
+          "at": "2026-12-22T11:59:56+00:00"
+        },
+        "02c.B.P1.T1": {
+          "status": "done",
+          "reason": "wavy-bob preset; check clean, 59.7k triangles",
+          "evidence": "",
+          "at": "2026-12-22T11:59:56+00:00"
+        },
+        "02c.B.P1.T2": {
+          "status": "done",
+          "reason": "custom layers from JSON; bad style, path, tile, field and missing layers each reported by name",
+          "evidence": "",
+          "at": "2026-12-22T11:59:56+00:00"
+        },
+        "02c.C.P1.T1": {
+          "status": "done",
+          "reason": "V3a (3.5 cm off the scalp) V3b V3c V3d visible next to frames 39, 41, 45 s; colour within 6 levels",
+          "evidence": "",
+          "at": "2026-12-22T11:59:56+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "IN_PROGRESS",
+          "at": "2026-12-22T11:59:56+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "IN_PROGRESS",
+          "to": "DESIGNED",
+          "at": "2026-12-22T11:59:56+00:00",
+          "reason": "Stage A Design complete: layer table complete",
+          "evidence": ""
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T11:59:56+00:00",
+          "reason": "Stage B Build complete: preset and custom support verified",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T11:59:56+00:00",
+          "reason": "Stage C Integrate complete: bob matches the reference features",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "06a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "the LOD method and the budgets are settled in DESIGN.md at plan time"
+        },
+        "B": {
+          "status": "done",
+          "reason": "detail levels and reuse verified",
+          "evidence": "",
+          "at": "2026-12-22T12:03:03+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "all budgets hold",
+          "evidence": "",
+          "at": "2026-12-22T12:04:11+00:00"
+        }
+      },
+      "tasks": {
+        "06a.B.P1.T1": {
+          "status": "done",
+          "reason": "hero, mid, far under THREE.LOD; 100/30/7 percent on the ponytail; levels switch at 190 and 340 cm",
+          "evidence": "",
+          "at": "2026-12-22T12:03:03+00:00"
+        },
+        "06a.B.P1.T2": {
+          "status": "done",
+          "reason": "reserve() keeps arrays; geometry count constant over 20 rebuilds",
+          "evidence": "",
+          "at": "2026-12-22T12:03:03+00:00"
+        },
+        "06a.C.P1.T1": {
+          "status": "done",
+          "reason": "median rebuild 33 to 59 ms and at most 59712 hero triangles for all presets",
+          "evidence": "",
+          "at": "2026-12-22T12:04:11+00:00"
+        },
+        "06a.C.P1.T2": {
+          "status": "done",
+          "reason": "heap growth below 2 MB over 300 frames; page code allocates nothing, three.js about 13 KB per frame",
+          "evidence": "",
+          "at": "2026-12-22T12:04:11+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-22T11:23:58+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T12:03:03+00:00",
+          "reason": "Stage B Build complete: detail levels and reuse verified",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T12:04:11+00:00",
+          "reason": "Stage C Integrate complete: all budgets hold",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "09a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "both are one function each, specified in DESIGN.md at plan time"
+        },
+        "B": {
+          "status": "done",
+          "reason": "sway and export verified",
+          "evidence": "",
+          "at": "2026-12-22T12:07:05+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "both extras confirmed on renders",
+          "evidence": "",
+          "at": "2026-12-22T12:07:06+00:00"
+        }
+      },
+      "tasks": {
+        "09a.B.P1.T1": {
+          "status": "done",
+          "reason": "sway in card and shadow shaders; check(sway) passes, tied hair and roots fixed",
+          "evidence": "",
+          "at": "2026-12-22T12:07:05+00:00"
+        },
+        "09a.B.P1.T2": {
+          "status": "done",
+          "reason": "exportHair and GUI button; check(export) passes, same triangle count comes back",
+          "evidence": "",
+          "at": "2026-12-22T12:07:05+00:00"
+        },
+        "09a.C.P1.T1": {
+          "status": "done",
+          "reason": "wind=6 bends the tail with an unchanged scalp; GLB reloads as recognisable hair for ponytail and bob",
+          "evidence": "",
+          "at": "2026-12-22T12:07:05+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-22T11:23:58+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T12:07:05+00:00",
+          "reason": "Stage B Build complete: sway and export verified",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T12:07:06+00:00",
+          "reason": "Stage C Integrate complete: both extras confirmed on renders",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "08a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "validation only"
+        },
+        "B": {
+          "status": "done",
+          "reason": "usage documented",
+          "evidence": "",
+          "at": "2026-12-22T12:12:49+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "whole plan accepted",
+          "evidence": "",
+          "at": "2026-12-22T12:12:49+00:00"
+        }
+      },
+      "tasks": {
+        "08a.B.P1.T1": {
+          "status": "done",
+          "reason": "README with a runnable example, config, functions, other heads, limits",
+          "evidence": "",
+          "at": "2026-12-22T12:12:49+00:00"
+        },
+        "08a.C.P1.T1": {
+          "status": "done",
+          "reason": "README example verbatim plus the whole page with all checks on npm three 0.188.0 and vite 8.4.5",
+          "evidence": "",
+          "at": "2026-12-22T12:12:49+00:00"
+        },
+        "08a.C.P1.T2": {
+          "status": "done",
+          "reason": "checks clean for all presets, build exits 0 and passes checks when served, original page untouched, no @/ imports",
+          "evidence": "",
+          "at": "2026-12-22T12:12:49+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-22T11:23:58+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T12:12:49+00:00",
+          "reason": "Stage B Build complete: usage documented",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T12:12:49+00:00",
+          "reason": "Stage C Integrate complete: whole plan accepted",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    }
+  }
+}

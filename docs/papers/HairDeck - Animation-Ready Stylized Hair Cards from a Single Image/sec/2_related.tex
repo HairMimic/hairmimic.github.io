@@ -1,0 +1,38 @@
+\section{Related Work}
+\label{sec:related}
+
+\input{fig/pipeline}
+
+\paragraph{Strand-based hair modeling.}
+Hair reconstruction methods can recover strands from multi-view images or videos~\cite{nam2019strand,rosu2022neuralstrands,sklyarova2023neural,wu2024monohair,takimoto2024dr,luo2024gaussianhair,zakharov2024human} and from single images~\cite{wu2022neuralhdhair,zheng2023hairstep,zheng2024unified,sklyarova2025im2haircut}.
+Generative models synthesize strands from latent codes~\cite{zhou2023groomgen,he2024perm}, text~\cite{sklyarova2023haar} and images~\cite{rosu2025difflocks}.
+Recent ones accept stylized or anime images~\cite{long2025tangled,luo2026hairgpt,shen2026hairlrm,wang2026hairflow}, but their output is still strands, the representation of realistic hair.
+The stylized hair we generate uses cards instead.
+
+\paragraph{Hair cards.}
+Real-time engines render realistic hair with textured strips~\cite{koh2001simple}, the alpha-textured hair cards whose texture stands in for many strands.
+Zheng~\etal~\cite{zheng2025auto} and Strands2Cards~\cite{tojo2025strands2cards} convert strand grooms into such cards, HairLRM~\cite{shen2026hairlrm} applies the former to its generated strands, CGHair~\cite{luo2026cghair} reconstructs card-based hair from multi-view images, Lee~\etal~\cite{lee2025generating} inpaint strips from the sparse strands of a single portrait with a diffusion model on the scalp UV map, HairCS~\cite{lu2026haircs} turns cards back into strands, and production tools ship card generators for grooms~\cite{uehaircard,houdinihaircard}.
+Stylized hair uses a different card, whose geometry is the visible hair.
+CHARM~\cite{he2025charm} introduced the generation of such cards with a control-point representation, a dataset of anime hairstyles (the benchmark we use) and an autoregressive transformer that emits the control points of a hairstyle one at a time.
+We add the cross-section type and the root normal to its description of a card and change the unit of generation.
+
+\paragraph{Stylized 3D characters.}
+Image-based methods for anime characters reconstruct stylized heads~\cite{chen2023panic} or full characters~\cite{peng2024charactergen,wang2024nova}, and others separate the body, clothing and hair into components~\cite{he2024stdgen,he2026stdgenpp,qian2026animeready}.
+In all of them the hair is a continuous surface, fused with the character or as a separate component, rather than a set of cards.
+Earlier work modeled anime and cartoon hair from sketches, skeletons or parametric clumps~\cite{mao2004sketch,sakai2013skeleton,yamamoto2017npr} or as 2.5D layers~\cite{yeh20142}.
+
+\paragraph{Structured and set generation.}
+Native 3D generators encode shapes as latent sets~\cite{zhang20233dshape2vecset,zhao2023michelangelo,zhang2024clay,chen2025dora} or structured latents~\cite{xiang2024structured,xiang2026trellis2} and output a single surface.
+Assets built from discrete elements are mostly generated autoregressively: meshes as sequences of face or vertex tokens~\cite{siddiqui2024meshgpt,chen2024meshanythingv2,weng2024scaling,zhao2025deepmesh,hao2024meshtron}, ordered along triangle strips and UV charts in Strips as Tokens~\cite{xu2026sato}, and shapes as sequences of primitives~\cite{ye2025primitiveanything}.
+Other work generates the elements of an asset together.
+3DTopia-XL~\cite{chen20253dtopiaxl} gives each primitive one token and denoises the tokens with a diffusion transformer without positional encoding.
+StrokeFusion~\cite{zhou2026strokefusion} encodes each sketch stroke with a VAE and diffuses the unordered set of stroke latents with presence flags.
+DiffuScene~\cite{tang2024diffuscene}, SALAD~\cite{koo2023salad}, MeshFlow~\cite{sun2026meshflow}, BrepGen~\cite{xu2024brepgen} and PartCrafter~\cite{lin2025partcrafter} jointly generate the objects of a scene, part latents, the triangles of a mesh, the faces of CAD models and the parts of objects.
+We build on this set formulation and design it for hair cards: a card VAE turns each card into one token, the set is conditioned on a point cloud or a single image, and a second set of spring-bone chains is conditioned on the cards.
+On the same tokens, set generation is both more accurate and faster than autoregressive generation.
+
+\paragraph{Rigging and secondary motion.}
+Automatic rigging predicts a skeleton and skinning weights for a given mesh~\cite{xu2020rignet,song2025magicarticulate,liu2025riganything,guo2025makeitanimatable,song2025puppeteer,sun2026animator}.
+UniRig~\cite{zhang2025unirig} also predicts spring bones and their physical attributes on VRoid characters~\cite{vroidHub}, and DRiVE~\cite{sun2025drive} generates skeletons that include hair and skirt bones for anime characters represented as 3D Gaussians.
+Both rig an existing asset.
+We generate the spring-bone chains together with the hair they drive, conditioned on the generated cards, and simulate them with the spring-bone update of the VRM specification~\cite{vrmspec0,univrm}.

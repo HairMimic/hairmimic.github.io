@@ -1,0 +1,351 @@
+\documentclass[acmtog,authoryear]{acmart}
+\citestyle{acmauthoryear}
+\setcopyright{none}
+\settopmatter{printacmref=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\pagestyle{plain}
+
+\usepackage{graphicx} % Required for inserting images
+\usepackage{amsmath}
+\let\Bbbk\relax
+\usepackage{amssymb}
+\usepackage{color}
+\usepackage{enumerate}
+\usepackage{xr-hyper}
+\usepackage{natbib}
+\externaldocument{main}
+
+\newcommand{\SMT}[1]{\textcolor{red}{[SMT: #1]}}
+
+\title{Supplement to Orientation in Extended Position-Based Dynamics: Application to Rigid Bodies and Cosserat Rods}
+
+\author{Samuel Tobin}
+\orcid{0009-0004-7641-7643}
+\affiliation{%
+  \institution{University of Tennessee-Knoxville}
+  \city{Knoxville}
+  \state{TN}
+  \country{USA}
+}
+\email{stobin2@vols.utk.edu}
+
+\author{Caleb Rucker}
+\orcid{0000-0001-7181-1933}
+\affiliation{%
+  \institution{University of Tennessee-Knoxville}
+  \city{Knoxville}
+  \state{TN}
+  \country{USA}
+}
+\email{caleb.rucker@utk.edu}
+
+\begin{CCSXML}
+<ccs2012>
+   <concept>
+       <concept_id>10010147.10010371.10010352.10010379</concept_id>
+       <concept_desc>Computing methodologies~Physical simulation</concept_desc>
+       <concept_significance>500</concept_significance>
+       </concept>
+ </ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{Computing methodologies~Physical simulation}
+
+\keywords{rigid body, Cosserat rod, Lie theory}
+
+\begin{document}
+\maketitle
+
+In this supplement, we make detailed comparisons between constraints and gradients derived with our Lie-theoretic approach and the formulas presented in \cite{muller2020detailed}. Though \cite{muller2020detailed} do not present explicit constraint definitions, we can extract the effective constraint definition and constraint gradient from their provided XPBD update equations. From there, we compute the constraint gradient with our Lie theoretic approach and compare the gradient expressions. We rewrite the XPBD update formulas for XPBD with orientation derived in the main document:
+\begin{equation}
+    \Delta\lambda_j=\frac{-C_j(\boldsymbol{x}^k) - \tilde\alpha_j\lambda_{j}^k}{\nabla C_j(\boldsymbol{x}^k)\boldsymbol{\mathcal{M}}^{-1}\nabla C_j(\boldsymbol{x}^k)^\top + \tilde\alpha_j}
+\end{equation}
+\begin{equation}
+    \Delta \boldsymbol{x}^k = \boldsymbol{\mathcal{M}}^{-1} \nabla \mathbf{C}(\boldsymbol{x}^k)^\top \Delta \boldsymbol{\lambda}^k
+\end{equation}
+
+We use our joint frame notation from Section 5.2.1, namely that the joint frame on body 1 is defined by its position $\overline{\mathbf{p}}_1= \mathbf{p}_1 + \mathbf{R}_1 \mathbf{r}_1^\mathrm{J}$ and its orientation $\overline{\mathbf{R}}_1 = \mathbf{R}_1 \mathbf{R}_1^\mathrm{J}$, with analogous definitions for body 2.
+
+\section{Positional and Angular Constraint Comparison}
+\cite{muller2020detailed} define core projection operations that they use for all other rigid body constraints. These are (1) applying a positional correction between two points on separate rigid bodies and (2) applying an angular correction between two rigid bodies. For these operations, the update formulas that \cite{muller2020detailed} provide are equivalent to explicitly defining constraints. This is detailed below.  
+
+% For simple constraints that constrain either all positional or all angular degrees of freedom, the impulse-based formulas are equivalent to explicitly defining constraints and computing their gradients. We compare the two approaches for such constraints below.
+
+\subsection{Positional Correction}
+\label{sec:positional-constraint-comparison}
+\subsubsection{Impulse-Based Formulas}
+\label{sec:muller2020-positional-constraints}
+To constrain the positions of two joint frames to be co-located, we wish that the positional difference between the two joint frames $$\Delta \overline{\mathbf{p}} = \overline{\mathbf{p}}_1 - \overline{\mathbf{p}}_2 =\mathbf{p}_1 + \mathbf{R}_1 \mathbf{r}_1^\mathrm{J} - \mathbf{p}_2 - \mathbf{R}_2 \mathbf{r}_2^\mathrm{J}$$ is 0. 
+% The magnitude $||\Delta \mathbf{p}||$ acts as the constraint function.
+The generalized inverse inertia at each joint frame are
+\begin{equation}
+    \label{eq:muller2020-positional-inverse-inertia}
+    \begin{aligned}
+        w_1 &= \frac{1}{m_1} + \left(\mathbf{r}_1^\mathrm{J} \times (\mathbf{R}_1^\top \mathbf{n})\right)^\top \boldsymbol{\mathcal{I}}_1^{-1} \left(\mathbf{r}_1^\mathrm{J} \times (\mathbf{R}_1^\top \mathbf{n})\right) \\
+        w_2 &= \frac{1}{m_2} + \left(\mathbf{r}_2^\mathrm{J} \times (\mathbf{R}_2^\top \mathbf{n})\right)^\top \boldsymbol{\mathcal{I}}_2^{-1} \left(\mathbf{r}_2^\mathrm{J} \times (\mathbf{R}_2^\top \mathbf{n})\right)
+    \end{aligned}
+\end{equation}
+where $\mathbf{n} = \Delta \overline{\mathbf{p}} / ||\Delta \overline{\mathbf{p}}||$ is the direction of the positional difference, expressed in the global frame, and $\boldsymbol{\mathcal{I}}_1$ and $\boldsymbol{\mathcal{I}}_2$ are the body-frame rotational inertia tensors for body $1$ and body $2$, respectively. Then, the scalar XPBD Lagrange multiplier update for this constraint is
+\begin{equation}
+    \label{eq:muller2020-positional-xpbd-lambda-update}
+    \begin{aligned}
+    \Delta \lambda &= \frac{-||\Delta \overline{\mathbf{p}}|| - \tilde{\alpha} \lambda}{w_1 + w_2 + \tilde{\alpha}} \\
+    \lambda &= \lambda + \Delta \lambda
+    \end{aligned}
+\end{equation}
+% Note how \eqref{eq:muller2020-positional-xpbd-lambda-update} has the exact same form as \eqref{eq:single-constraint-lambda-update}, but the denominator $\nabla \mathbf{C} \boldsymbol{\mathcal{M}}^{-1} \nabla \mathbf{C}^\top + \tilde{\alpha}$ has been replaced by $w_1 + w_2 + \tilde{\alpha}$. Essentially, the constraint gradient and inverse inertia have been lumped into $w_1$ and $w_2$. 
+Then, the position and orientation update is:
+\begin{equation}
+    \label{eq:muller2020-positional-xpbd-position-update}
+    \begin{aligned}
+        \mathbf{p}_1 &= \mathbf{p}_1 + \Delta\lambda \mathbf{n} / m_1 \\
+        \mathbf{p}_2 &= \mathbf{p}_2 - \Delta\lambda \mathbf{n} / m_2 \\
+        \mathbf{R}_1 &= \mathbf{R}_1 \boxplus \left[\boldsymbol{\mathcal{I}}_1^{-1}\left(\mathbf{r}_1^\mathrm{J} \times (\mathbf{R}_1^\top \mathbf{n}) \right) \Delta \lambda \right] \\
+        \mathbf{R}_2 &= \mathbf{R}_2 \boxplus \left[-\boldsymbol{\mathcal{I}}_2^{-1}\left(\mathbf{r}_2^\mathrm{J} \times (\mathbf{R}_2^\top \mathbf{n}) \right) \Delta \lambda \right]
+    \end{aligned}
+\end{equation}
+For notational consistency, we have replaced the linearized quaternion update formulas used in \cite{muller2020detailed} with $SO(3)$ updates using the $\boxplus$ operator. Also, since $\boldsymbol{\mathcal{I}}_1$ and $\boldsymbol{\mathcal{I}}_2$ are expressed in their respective body frames, $\mathbf{n}$ must also be transformed into the appropriate body frame. 
+% The formulas above are equivalent to those presented in \cite{muller2020detailed}.
+
+By inspection of \eqref{eq:muller2020-positional-xpbd-lambda-update}, we can see that the effective constraint function is:
+\begin{equation}
+\label{eq:muller2020-positional-constraint}
+    C_\mathrm{pos} = ||\Delta \overline{\mathbf{p}}||
+\end{equation}
+and from \eqref{eq:muller2020-positional-xpbd-position-update} we can see that the effective constraint gradients are:
+\begin{equation}
+\label{eq:muller2020-positional-constraint-gradients}
+\begin{aligned}
+    \frac{\partial C_\mathrm{pos}}{\partial\mathbf{p}_1} &= \mathbf{n}^\top, \ \  && \mathcal{D}_{\mathbf{R}_1} C_\mathrm{pos} = \left( \mathbf{r}_1^\mathrm{J} \times (\mathbf{R}_1^\top \mathbf{n}) \right)^\top \\
+    \frac{\partial C_\mathrm{pos}}{\partial\mathbf{p}_2} &= -\mathbf{n}^\top, \ \ && \mathcal{D}_{\mathbf{R}_2} C_\mathrm{pos} = \left(\mathbf{r}_2^\mathrm{J} \times (\mathbf{R}_2^\top \mathbf{n}) \right)^\top
+\end{aligned}
+\end{equation}
+
+\subsubsection{Explicit Constraint-Based Formulas}
+% The constraint function that is being used in the update above is:
+% \begin{equation}
+%     \label{eq:1D-positional-constraint}
+%     C_\mathrm{pos}= ||\Delta \mathbf{p}|| = || \mathbf{p}_1+\mathbf{R}_1\mathbf{r}_1 - \mathbf{p}_2 - \mathbf{R}_2\mathbf{r}_2 ||
+% \end{equation}
+We can differentiate \eqref{eq:muller2020-positional-constraint} using our Lie-theoretic approach, obtaining:
+\begin{equation}
+\label{eq:1D-positional-constraint-gradients}
+\begin{aligned}
+    \frac{\partial C_\mathrm{pos}}{\partial\mathbf{p}_1} &= \mathbf{n}^\top, \ \  && \mathcal{D}_{\mathbf{R}_1} C_\mathrm{pos} = -\mathbf{n}^\top \mathbf{R}_1  \widehat{\mathbf{r}}_1 \\
+    \frac{\partial C_\mathrm{pos}}{\partial\mathbf{p}_2} &= -\mathbf{n}^\top, \ \ && \mathcal{D}_{\mathbf{R}_2} C_\mathrm{pos} =\mathbf{n}^\top \mathbf{R}_2 \widehat{\mathbf{r}}_2
+\end{aligned}
+\end{equation}
+which exactly match the gradients in \eqref{eq:muller2020-positional-constraint-gradients}. Therefore, the XPBD updates in \cite{muller2020detailed} are correct.
+% where $\mathbf{n}=\Delta \mathbf{p} / ||\Delta \mathbf{p}||$ is the direction of the positional difference. Very clearly we can see the parallels between the constraint gradients in \eqref{eq:1D-positional-constraint-gradients} and the generalized inverse inertias in \eqref{eq:muller2020-positional-inverse-inertia}. In fact, the product $\nabla \mathbf{C} \boldsymbol{\mathcal{M}}^{-1} \nabla \mathbf{C}^\top$ for this constraint is exactly equal to $w_1 + w_2$, meaning that the Lagrange multiplier updates are exactly the same between the two approaches. Additionally, the resulting position updates from \eqref{eq:position-orientation-position-update} and \eqref{eq:position-orientation-application-of-update} are exactly the same as the update equations in \eqref{eq:muller2020-positional-xpbd-position-update}, so the dyanmics are exactly the same between the two approaches.
+
+\subsection{Angular Correction}
+\label{sec:angular-constraint-comparison}
+\subsubsection{Impulse-Based Formulas}
+\label{sec:muller2020-angular-constraints}
+Now, we wish to constrain the relative orientation between two bodies to be 0. The angular difference is the rotation vector defined by $(\mathbf{R}_1 \boxminus \mathbf{R}_2) = \Delta \boldsymbol{\theta} \in \mathbb{R}^3$. The magnitude $||\Delta \boldsymbol{\theta}||$ is the rotation angle and the direction $\mathbf{n}=\Delta \boldsymbol{\theta} / ||\Delta \boldsymbol{\theta}||$ is the rotation axis, expressed in the local frame\footnote{Note that in \cite{muller2020detailed}, the rotation vector is represented in the \textit{global} frame, and computed with the global analog of the $\boxminus$ operator: $\log(\mathbf{R}_1 \mathbf{R}_2^\top) ^\vee$. The global direction is transformed to the body frame by pre-multiplying by the appropriate body rotation matrix transposed, which is equivalent to the direction of $\mathbf{R}_1 \boxminus \mathbf{R}_2$. We have opted to use the body rotation vector when presenting the equations of \cite{muller2020detailed} because it aligns better with the conventions used in this paper.}. The generalized inverse inertias for the rotational update are:
+\begin{equation}
+    \label{eq:muller2020-angular-inverse-inertia}
+    \begin{aligned}
+    w_1 &= \mathbf{n}^\top \boldsymbol{\mathcal{I}}_1^{-1} \mathbf{n} \\
+    w_2 &=\mathbf{n}^\top \boldsymbol{\mathcal{I}}_2^{-1} \mathbf{n}
+    \end{aligned}
+\end{equation}
+The scalar XPBD Lagrange multiplier update is:
+\begin{equation}
+    \label{eq:muller2020-angular-xpbd-lambda-update}
+    \begin{aligned}
+    \Delta \lambda &= \frac{-||\Delta \boldsymbol{\theta}|| - \tilde{\alpha} \lambda}{w_1 + w_2 + \tilde{\alpha}} \\
+    \lambda &= \lambda + \Delta \lambda
+    \end{aligned}
+\end{equation}
+and the orientation update is:
+% Again, the constraint gradient and inverse inertia have been lumped into $w_i$ and $w_j$. The angular constraint does not affect the positions, so only the orientation is updated:
+\begin{equation}
+    \label{eq:muller2020-angular-xpbd-orientation-update}
+    \begin{aligned}
+        \mathbf{R}_1 &= \mathbf{R}_1 \boxplus \left[\Delta \lambda \cdot \boldsymbol{\mathcal{I}}_1^{-1}\mathbf{n}  \right] \\
+        \mathbf{R}_2 &= \mathbf{R}_2 \boxplus \left[-\Delta \lambda \cdot \boldsymbol{\mathcal{I}}_2^{-1}\mathbf{n} \right]
+    \end{aligned}
+\end{equation}
+where again $SO(3)$ updates using the $\boxplus$ operator are used in place of the linearized quaternion updates used in \cite{muller2020detailed}.
+
+By inspection of \eqref{eq:muller2020-angular-xpbd-lambda-update}, we see that the constraint function is the rotation angle:
+\begin{equation}
+\label{eq:muller2020-angular-constraint}
+    C_\mathrm{ang} = || \Delta \boldsymbol{\theta} ||
+\end{equation}, and from \eqref{eq:muller2020-angular-xpbd-orientation-update} the constraint gradients are:
+\begin{equation}
+\label{eq:muller2020-angular-constraint-gradients}
+ \mathcal{D}_{\mathbf{R}_1} C_\mathrm{ang} = \mathbf{n}^\top \ \ \ \ \ \ \ \ \  \mathcal{D}_{\mathbf{R}_2} C_\mathrm{ang} = -\mathbf{n}^\top 
+\end{equation}
+
+\subsubsection{Explicit Constraint-Based Formulas}
+Differentiating \eqref{eq:muller2020-angular-constraint} using our Lie-theoretic approach we obtain:
+\begin{equation}
+\begin{aligned}
+    \mathcal{D}_{\mathbf{R}_1} C_\mathrm{ang} &= \frac{\partial ||\boldsymbol{\theta} ||}{\partial \boldsymbol{\theta}} \cdot \mathcal{D}_{\mathbf{R}_1} \boldsymbol{\theta} \\
+    &= \mathbf{n}^\top \cdot \boldsymbol{\Gamma}^{-1}( \boldsymbol{\theta}) \\
+    &= \mathbf{n}^\top \\
+    \mathcal{D}_{\mathbf{R}_2} C_\mathrm{ang} &= \frac{\partial ||\boldsymbol{\theta} ||}{\partial \boldsymbol{\theta}} \cdot \mathcal{D}_{\mathbf{R}_2} \boldsymbol{\theta} \\
+    &= \mathbf{n}^\top \cdot -\boldsymbol{\Gamma}^{-1}( \boldsymbol{\theta})^\top \\
+    &= -\mathbf{n}^\top
+\end{aligned}
+\end{equation}
+where the identity $\boldsymbol{\Gamma}^{-1}(\boldsymbol{\theta}) \boldsymbol{\theta} = \boldsymbol{\theta}$ was used to simplify. The result is exactly that of \eqref{eq:muller2020-angular-constraint-gradients}.
+
+\section{Joint Constraint Comparison}
+Here, we compare the two approaches for rigid body joint constraints. As before, we extract the effective constraint definition from the XPBD update provided in \cite{muller2020detailed} and use our Lie theory approach to derive its gradient. To align with \cite{muller2020detailed}, we split each joint constraint into a positional projection and rotational projection.
+
+\subsection{Fixed Joint}
+A fixed joint constrains both the position and orientation of the two joint frames to be exactly aligned. The positional part of the constraint is given by \eqref{eq:muller2020-positional-constraint}, and as shown in Section \ref{sec:positional-constraint-comparison}, the impulse-based gradients and constraint-based gradients agree. The rotational part of the constraint is slightly different than \eqref{eq:muller2020-angular-constraint}, since a constant rotational joint frame offset needs to be included. Therefore, are angular correction vector is now $\Delta \overline{\boldsymbol{\theta}} = \overline{\mathbf{R}}_1 \boxminus \overline{\mathbf{R}}_2$, so the constraint is:
+\begin{equation}
+\label{eq:muller2020-fixed-angular-constraint}
+    C_\mathrm{fix,ang} = || \overline{\mathbf{R}}_1 \boxminus \overline{\mathbf{R}}_2 ||
+\end{equation}
+where $\overline{\mathbf{R}}_1 = \mathbf{R}_1 \mathbf{R}_1^\mathrm{J}$ and $\overline{\mathbf{R}}_2 = \mathbf{R}_2 \mathbf{R}_2^\mathrm{J}$. If we use the angular projection formulas from Section \ref{sec:angular-constraint-comparison}, we get:
+\begin{equation}
+\label{eq:muller2020-fixed-constraint-gradients}
+\mathcal{D}_{\mathbf{R}_1} C_\mathrm{fix,ang} = \overline{\mathbf{n}}^\top (\mathbf{R}_1^\mathrm{J})^\top \ \ \ \ \ \ \ \ \  \mathcal{D}_{\mathbf{R}_2} C_\mathrm{fix,ang} = -\overline{\mathbf{n}}^\top (\mathbf{R}_2^\mathrm{J})^\top
+\end{equation}
+where $\overline{\mathbf{n}}= \Delta \overline{\boldsymbol{\theta}} / ||\Delta \overline{\boldsymbol{\theta}}||$, and $\mathbf{R}_1^\mathrm{J}$ and $\mathbf{R}_2^\mathrm{J}$ are used to transform $\overline{\mathbf{n}}$ from the joint frame into the local frame of each body, per \cite{muller2020detailed}. However, differentiating \eqref{eq:muller2020-fixed-angular-constraint} with a Lie-theoretic approach yields:
+\begin{equation}
+\begin{aligned}
+    \mathcal{D}_{\mathbf{R}_1} C_\mathrm{fix,ang} &= \overline{\mathbf{n}}^\top \mathcal{D}_{\overline{\mathbf{R}}_1}(\overline{\mathbf{R}}_1 \boxminus \overline{\mathbf{R}}_2) \cdot \mathcal{D}_{\mathbf{R}_1}(\overline{\mathbf{R}}_1) \\
+    &= \overline{\mathbf{n}}^\top \boldsymbol{\Gamma}^{-1}(\overline{\mathbf{R}}_1 \boxminus \overline{\mathbf{R}}_2) (\mathbf{R}_1^\mathrm{J})^\top \\
+    &= \overline{\mathbf{n}}^\top (\mathbf{R}_1^\mathrm{J})^\top \\
+    \mathcal{D}_{\mathbf{R}_2} C_\mathrm{fix,ang} &= \overline{\mathbf{n}}^\top \mathcal{D}_{\overline{\mathbf{R}}_2}(\overline{\mathbf{R}}_1 \boxminus \overline{\mathbf{R}}_2) \cdot \mathcal{D}_{\mathbf{R}_2}(\overline{\mathbf{R}}_2) \\
+    &= -\overline{\mathbf{n}}^\top \boldsymbol{\Gamma}^{-1}(\overline{\mathbf{R}}_1 \boxminus \overline{\mathbf{R}}_2)^\top (\mathbf{R}_1^\mathrm{J})^\top \\
+    &= -\overline{\mathbf{n}}^\top (\mathbf{R}_2^\mathrm{J})^\top \\
+\end{aligned}
+\end{equation}
+The gradients between the two approaches match.
+% Differentiating through the joint frame orientation with the chain rule results in an extra factor not accounted for by \cite{muller2020detailed}. For any non-negligible joint frame rotational offset, this will cause the gradients to have the wrong direction. \textcolor{red}{actually...we need to project the normal into the body frame, so the $R_1^J$ factor would actually appear...change this section.}
+
+\subsection{Revolute Joint}
+\cite{muller2020detailed} compute the global angular correction for a revolute joint as $\Delta \boldsymbol{\theta}_g~=~(\overline{\mathbf{R}}_1 \mathbf{e}_3) \times (\overline{\mathbf{R}}_2 \mathbf{e}_3)$, and then use angular constraint projection formulas from Section \ref{sec:muller2020-angular-constraints} to compute the Lagrange multiplier update and orientation updates. The effective constraint function is therefore:
+\begin{equation}
+\label{eq:muller2020-revolute-angular-constraint}
+    C_\mathrm{rev,ang} = ||\Delta \boldsymbol{\theta}_g||
+\end{equation} with effective constraint gradients:
+\begin{equation}
+\label{eq:muller2020-revolute-angular-constraint-gradient}
+\mathcal{D}_{\mathbf{R}_1} C_\mathrm{rev,ang} = \mathbf{n}_g^\top \mathbf{R}_1 \ \ \ \ \ \ \ \ \  \mathcal{D}_{\mathbf{R}_2} C_\mathrm{fix,ang} = -\mathbf{n}_g^\top \mathbf{R}_2
+\end{equation}
+where $\mathbf{n}_g=\Delta \boldsymbol{\theta}_g / ||\Delta \boldsymbol{\theta}_g||$ and the body rotation matrices are used to transform the global normal into each body frame.
+% From the definitions in \eqref{eq:muller2020-angular-inverse-inertia} and \eqref{eq:muller2020-angular-xpbd-orientation-update}, the effective constraint gradient with respect to $\mathbf{R}_1$ is $\mathbf{n}_g^\top \mathbf{R}_1$ and the effective constraint gradient with respect to $\mathbf{R}_2$ is $-\mathbf{n}_g^\top \mathbf{R}_2$, where $\mathbf{n}_g=\Delta \boldsymbol{\theta}_g/||\Delta \boldsymbol{\theta}_g||$.
+
+We can derive the constraint gradient by differentiating \eqref{eq:muller2020-revolute-angular-constraint}. Let $\mathbf{v} = (\overline{\mathbf{R}}_1 \mathbf{e}_3) \times (\overline{\mathbf{R}}_2 \mathbf{e}_3)$ and denote the two joint axes $\mathbf{a}_1 = \overline{\mathbf{R}}_1 \mathbf{e}_3$ and $\mathbf{a}_2 = \overline{\mathbf{R}}_2 \mathbf{e}_3$. By the chain rule:
+\begin{equation}
+\begin{aligned}
+\mathcal{D}_{\mathbf{R}_1} C_\mathrm{rev} &= \frac{\partial ||\mathbf{v}||}{\partial \mathbf{v}} \cdot \frac{\partial \mathbf{v}}{\partial \mathbf{a}_1} \cdot \mathcal{D}_{\mathbf{R}_1} \mathbf{a}_1 \\
+    &= \frac{\mathbf{v}^\top}{||\mathbf{v}||} \cdot -\widehat{\mathbf{a}}_2 \cdot -\mathbf{R}_1 (\mathbf{R}_1^\mathrm{J} \mathbf{e}_3)^\wedge
+\end{aligned}
+\end{equation}
+Using the identity $\mathbf{R} \widehat{\mathbf{v}} = (\mathbf{R} \mathbf{v})^\wedge \mathbf{R}$:
+\begin{equation}
+    = \frac{\mathbf{v}^\top}{||\mathbf{v}||} \cdot \widehat{\mathbf{a}}_2 \cdot \widehat{\mathbf{a}}_1 \cdot \mathbf{R}_1
+\end{equation}
+Then, using the identity $\mathbf{a}_2 \times (\mathbf{a}_1 \times \mathbf{p}) = \mathbf{a}_1(\mathbf{a}_2^\top \mathbf{p}) - \mathbf{p}(\mathbf{a}_1^\top \mathbf{a}_2)$ for any vector $\mathbf{p} \in \mathbb{R}^3$, we see that:
+\begin{equation}
+    \frac{\mathbf{v}^\top}{||\mathbf{v}||} \widehat{\mathbf{a}}_2 \widehat{\mathbf{a}}_1 = \frac{\mathbf{v}^\top}{||\mathbf{v}||}(\mathbf{a}_1 \mathbf{a}_2^\top) - (\mathbf{a}_1^\top \mathbf{a}_2) \frac{\mathbf{v}^\top}{||\mathbf{v}||}
+\end{equation}
+and since $\mathbf{v} = \mathbf{a}_1 \times \mathbf{a}_2$, by definition of the cross product $\mathbf{v}^\top \mathbf{a}_1=0$, meaning:
+\begin{equation}
+    \frac{\mathbf{v}^\top}{||\mathbf{v}||} \widehat{\mathbf{a}}_2 \widehat{\mathbf{a}}_1 = -(\mathbf{a}_1^\top \mathbf{a}_2) \frac{\mathbf{v}^\top}{||\mathbf{v}||}
+\end{equation}
+% Since $\mathbf{a}_1$ and $\mathbf{a}_2$ are unit vectors:
+% \begin{equation}
+% \begin{aligned}
+%     ||\mathbf{a}_1 \times \mathbf{a}_2||^2 + (\mathbf{a}_1^\top \mathbf{a}_2)^2 = 1 \\
+%     \mathbf{a}_1^\top \mathbf{a}_2 = \sqrt{1 - ||\mathbf{a}_1 \times \mathbf{a}_2||^2}
+% \end{aligned}
+% \end{equation}
+Therefore we have that:
+\begin{equation}
+    \mathcal{D}_{\mathbf{R}_1} C_\mathrm{rev} = -\left( \mathbf{a}_1^\top \mathbf{a}_2 \right) \mathbf{n}_g^\top \mathbf{R}_1
+\end{equation}
+The process can be repeated straightforwardly with respect to $\mathbf{R}_2$ to derive:
+\begin{equation}
+    \mathcal{D}_{\mathbf{R}_2} C_\mathrm{rev} = \left( \mathbf{a}_1^\top \mathbf{a}_2 \right) \mathbf{n}_g^\top \mathbf{R}_2
+\end{equation}
+% Differentiating the constraint properly with respect to $\mathbf{R}_1$ and $\mathbf{R}_2$ results in the following correct gradients:
+% \begin{equation}
+% \begin{aligned}
+%     \frac{\partial ||\Delta \boldsymbol{\theta}_g||}{\partial \mathbf{R}_1} &= -(\mathbf{a}_1^\top \mathbf{a}_2) \mathbf{n}_g^\top \mathbf{R}_1 \\
+%     \frac{\partial ||\Delta \boldsymbol{\theta}_g||}{\partial \mathbf{R}_2} &= (\mathbf{a}_1^\top \mathbf{a}_2) \mathbf{n}_g^\top \mathbf{R}_2
+% \end{aligned}
+% \end{equation}
+% where $\mathbf{a}_1 = \overline{\mathbf{R}}_1 \mathbf{e}_3$ and $\mathbf{a}_2 = \overline{\mathbf{R}}_2 \mathbf{e}_3$ are the joint axes. 
+The extra factor $(\mathbf{a}_1^\top \mathbf{a}_2)$ becomes significant as $||\Delta \boldsymbol{\theta}_g||$ grows, that is, as the joint axes become increasingly misaligned. Practically speaking, this discrepancy will make little difference, as due to the XPBD algorithm and small time steps, the axes will almost always be well-aligned. However, note where the negative signs are; in the typical case where the angle between the two joint axes is in $[-\frac{\pi}{2}, \frac{\pi}{2}]$, the dot product $\mathbf{a}_1^\top \mathbf{a}_2 \geq 0$, and the gradient is in the direction exactly opposite what is proposed in \cite{muller2020detailed}.
+
+% This demonstrates that finding the proper constraint gradients is difficult without defining the constraint functions explicitly and taking proper derivatives to find the gradients.
+
+\subsection{Spherical Joint}
+A spherical joint constrains the positions of the two joint frames to be aligned, so from the equivalence shown in Section \ref{sec:positional-constraint-comparison}, the two approaches are equivalent for spherical joints.
+
+\subsection{Prismatic Joint}
+In \cite{muller2020detailed}, the global positional correction for a prismatic joint is found by subtracting the components of the positional difference\footnote{In \cite{muller2020detailed}, they write $\Delta\overline{\mathbf{p}}=(\overline{\mathbf{p}}_2 - \overline{\mathbf{p}}_1)$ for prismatic joints, but this would create a sign error, so we flip the order for consistency.} $\Delta \overline{\mathbf{p}}=(\overline{\mathbf{p}}_1 - \overline{\mathbf{p}}_2)$ that are in the direction of the joint axis (which we take as the local z-axis of body 1):
+\begin{equation}
+\label{eq:prismatic-global-position-correction}
+\begin{aligned}
+    \Delta \mathbf{x}_g &= \Delta \mathbf{p} - \overline{\mathbf{R}}_1 \mathbf{e}_3 \left( (\overline{\mathbf{p}}_2 - \overline{\mathbf{p}}_1)^\top (\overline{\mathbf{R}}_1 \mathbf{e}_3)\right) \\
+    &= \overline{\mathbf{R}}_1 \mathbf{e}_1 \left( \Delta \mathbf{p}^\top (\overline{\mathbf{R}}_1 \mathbf{e}_1)\right) + \overline{\mathbf{R}}_1 \mathbf{e}_2 \left( \Delta \mathbf{p}^\top (\overline{\mathbf{R}}_1 \mathbf{e}_2)\right) \\
+    &= \overline{\mathbf{R}}_1 \mathbf{S}_{12} \overline{\mathbf{R}}_1^\top \Delta \mathbf{p}
+\end{aligned}
+\end{equation}
+where $\mathbf{S}_{12}=\left[ \begin{smallmatrix}
+    1 & 0 & 0 \\ 0 & 1 & 0 \\ 0 & 0 & 0
+\end{smallmatrix} \right]$ is a $3\times3$ selection matrix that selects the first two rows of a vector or matrix, and zeroes the third.
+% The formula above is exactly the positional part of the prismatic joint constraint in \eqref{eq:rigid-body-prismatic-constraint}, expressed in the global frame. 
+Therefore, from \eqref{eq:muller2020-positional-xpbd-lambda-update}, the effective constraint is:
+\begin{equation}
+\label{eq:muller2020-prismatic-positional-constraint}
+C_\mathrm{pr,pos} = ||\Delta \mathbf{x}_g|| = ||\mathbf{S}_{12} \overline{\mathbf{R}}^\top \Delta \mathbf{p} ||
+\end{equation}
+Note that because rotations are length-preserving, we removed the $\overline{\mathbf{R}}_1$ from the left of $\Delta \mathbf{x}_g$ inside the norm.
+Substituting this positional correction into \eqref{eq:muller2020-positional-xpbd-position-update}, we can find the effective constraint gradient expressions used by \cite{muller2020detailed}:
+\begin{equation}
+\begin{aligned}
+    \frac{\partial C_\mathrm{pr,pos}}{\partial \mathbf{p}_1}  &= \frac{\Delta \mathbf{x}_g}{|| \Delta \mathbf{x}_g ||} \\
+    &= \mathbf{n}^\top \overline{\mathbf{R}}_1^\top \\
+    \frac{\partial C_\mathrm{pr,pos}}{\partial \mathbf{p}_2}  &= -\frac{\Delta \mathbf{x}_g}{|| \Delta \mathbf{x}_g ||} \\
+    &= -\mathbf{n}^\top \overline{\mathbf{R}}_1^\top \\
+\end{aligned}
+\end{equation}
+\begin{equation}
+\begin{aligned}
+\label{eq:muller2020-prismatic-positional-constraint-gradient-wrt-rotation}
+    \mathcal{D}_{\mathbf{R}_1} C_\mathrm{pr,pos} &= \left( \mathbf{r}_1^\mathrm{J} \times (\mathbf{R}_1^\top \frac{\Delta \mathbf{x}_g}{|| \Delta \mathbf{x}_g ||}) \right)^\top \\
+    &= \frac{1}{|| \Delta \mathbf{x}_g ||} \left( (\mathbf{r}_1^\mathrm{J})^\wedge \mathbf{R}_1^\top \overline{\mathbf{R}}_1 \mathbf{S}_{12} \overline{\mathbf{R}}_1^\top \Delta \overline{\mathbf{p}} \right)^\top \\
+    &= -\mathbf{n}^\top (\mathbf{R}_1^\mathrm{J})^\top (\mathbf{r}_1^\mathrm{J})^\wedge \\
+    \mathcal{D}_{\mathbf{R}_2} C_\mathrm{pr,pos} &= \left( \mathbf{r}_2^\mathrm{J} \times (\mathbf{R}_2^\top \frac{\Delta \mathbf{x}_g}{|| \Delta \mathbf{x}_g ||}) \right)^\top \\
+    &= \frac{1}{|| \Delta \mathbf{x}_g ||} \left( (\mathbf{r}_2^\mathrm{J})^\wedge \mathbf{R}_2^\top \overline{\mathbf{R}}_1 \mathbf{S}_{12} \overline{\mathbf{R}}_1^\top \Delta \overline{\mathbf{p}} \right)^\top \\
+    &= \mathbf{n}^\top \overline{\mathbf{R}}_1^\top \mathbf{R}_2 (\mathbf{r}_2^\mathrm{J})^\wedge
+\end{aligned}
+\end{equation}
+where $\mathbf{n} = (\mathbf{S}_{12} \overline{\mathbf{R}}_1^\top \Delta \overline{\mathbf{p}}) / ||\mathbf{S}_{12} \overline{\mathbf{R}}_1^\top \Delta \overline{\mathbf{p}}||$
+
+Differentiating \eqref{eq:muller2020-prismatic-positional-constraint} using the Lie-theoretic approach yields:
+\begin{equation}
+\begin{aligned}
+    \frac{\partial C_\mathrm{pr,pos}}{\partial \mathbf{p}_1}  &= \mathbf{n}^\top \mathbf{S}_{12} \overline{\mathbf{R}}_1^\top \frac{\partial \Delta \overline{\mathbf{p}}}{\partial\mathbf{p}_1} \\
+    &= \mathbf{n}^\top \overline{\mathbf{R}}_1^\top \\
+    \frac{\partial C_\mathrm{pr,pos}}{\partial \mathbf{p}_2}  &= \mathbf{n}^\top \mathbf{S}_{12} \overline{\mathbf{R}}_1^\top \frac{\partial \Delta \overline{\mathbf{p}}}{\partial\mathbf{p}_2} \\
+    &= -\mathbf{n}^\top \overline{\mathbf{R}}_1^\top \\
+\end{aligned}
+\end{equation}
+\begin{equation}
+\begin{aligned}
+    \mathcal{D}_{\mathbf{R}_1} C_\mathrm{pr} &= \mathbf{n}^\top \cdot \mathbf{S}_{12} \left[ \mathcal{D}_{\overline{\mathbf{R}}_1^\top}(\overline{\mathbf{R}}_1^\top \Delta \overline{\mathbf{p}}) \cdot \mathcal{D}_{\overline{\mathbf{R}}_1}(\overline{\mathbf{R}}_1^\top) \cdot \mathcal{D}_{\mathbf{R}_1}(\overline{\mathbf{R}}_1) + \overline{\mathbf{R}}_1^\top \mathcal{D}_{\mathbf{R}_1} (\Delta \overline{\mathbf{p}}) \right] \\
+    &= \mathbf{n}^\top \left[ (-\overline{\mathbf{R}}_1^\top (\Delta \overline{\mathbf{p}})^\wedge) \cdot (-\overline{\mathbf{R}}_1 (\mathbf{R}_1^\mathrm{J})^\top) + \overline{\mathbf{R}}_1^\top(-\mathbf{R}_1 (\mathbf{r}_1^\mathrm{J})^\wedge) \right] \\ 
+    &= \mathbf{n}^\top \left( \overline{\mathbf{R}}_1^\top (\Delta \overline{\mathbf{p}})^\wedge \mathbf{R}_1 - (\mathbf{R}_1^\mathrm{J})^\top (\mathbf{r}_1^\mathrm{J})^\wedge \right) \\
+    \mathcal{D}_{\mathbf{R}_2} C_\mathrm{pr} &= \mathbf{n}^\top \cdot \mathcal{D}_{\mathbf{R}_2} (\mathbf{S}_{12} \overline{\mathbf{R}}_1^\top \Delta \overline{\mathbf{p}}) \\
+    &= \mathbf{n}^\top\overline{\mathbf{R}}_1^\top \mathbf{R}_2 (\mathbf{r}_2^\mathrm{J})^\wedge 
+\end{aligned}
+\end{equation}
+where $\mathbf{n}^\top \mathbf{S}_{12} = \mathbf{n}^\top$ was used to simplify. The two approaches mostly agree, except for the $\mathbf{R}_1$ gradient, where the term in the parentheses $\overline{\mathbf{R}}_1^\top (\Delta \mathbf{p})^\wedge \mathbf{R}_1$ is missing from the corresponding gradient expression in \eqref{eq:muller2020-prismatic-positional-constraint-gradient-wrt-rotation}. This term arises from the dependence of the joint translation axis $\overline{\mathbf{R}}_1 \mathbf{e}_3$ on the body $1$ rotation $\mathbf{R}_1$. This is not accounted for in \cite{muller2020detailed}, and would be difficult to account for without explicitly defining the constraint function and taking proper derivatives.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{root}
+
+\end{document}

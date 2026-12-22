@@ -87,6 +87,7 @@ import { Interpolant } from "@/math/Interpolant.js"
 import {
 	ClampToEdgeWrapping,
 	DoubleSide,
+	FrontSide,
 	InterpolateDiscrete,
 	InterpolateLinear,
 	LinearFilter,
@@ -99,6 +100,8 @@ import {
 	NearestMipmapNearestFilter,
 	RepeatWrapping,
 	SRGBColorSpace,
+	TriangleFanDrawMode,
+	TriangleStripDrawMode,
 } from "@/constants.js"
 import { LoaderUtils } from "@/loaders/LoaderUtils.js"
 import { FileLoader } from "@/loaders/FileLoader.js"
@@ -122,6 +125,14 @@ import { Material } from "@/materials/Material.js"
 import { Texture } from "@/textures/Texture.js"
 import { MeshPhysicalMaterial } from "@/materials/MeshPhysicalMaterial.js"
 import { Vector2 } from "@/math/Vector2.js"
+import { MathUtils } from "@/math/MathUtils.js"
+import { TextureLoader } from "@/loaders/TextureLoader.js"
+import { Skeleton } from "@/objects/Skeleton.js"
+import { OrthographicCamera } from "@/cameras/OrthographicCamera.js"
+import { PerspectiveCamera } from "@/cameras/PerspectiveCamera.js"
+import { DirectionalLight } from "@/lights/DirectionalLight.js"
+import { PointLight } from "@/lights/PointLight.js"
+import { SpotLight } from "@/lights/SpotLight.js"
 
 class GLTFLoader extends Loader {
 	constructor(manager) {

@@ -1,0 +1,27 @@
+\begin{table}[t]
+\centering
+\caption{Width direction and shape of artist cards rebuilt from their control points, on CHARM's 100 test hairstyles: control points as placed by the artists or quantized by CHARM, the root direction from the first 3 points (their smallest principal axis, as in CHARM's templates) or from the original mesh, and CHARM's least squares, a Bishop frame or a constant direction along the card. Mean: orientation error as in \cref{tab:pc}; median: the same with the median over each hairstyle's cards; P2S: two-sided point-to-surface distance to the original card mesh, with CHARM's widths and thicknesses in every row so that only the width direction differs (card VAE: its own). Bold: best above the line.}
+\label{tab:supp_orient_gt}
+\footnotesize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Root direction & Along the card & Mean$\downarrow$ & Median$\downarrow$ & P2S ($10^{-3}$)$\downarrow$ \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Control points placed by the artists}} \\
+first 3 points & least squares & 24.7\textdegree & 19.7\textdegree & 1.39 \\
+first 3 points & Bishop & 16.3\textdegree & 9.4\textdegree & 1.24 \\
+original mesh & least squares & 19.3\textdegree & 16.9\textdegree & 1.36 \\
+original mesh & constant & 11.9\textdegree & 9.7\textdegree & 1.28 \\
+original mesh & Bishop & \textbf{7.5}\textdegree & \textbf{5.6}\textdegree & \textbf{1.10} \\
+\multicolumn{5}{@{}l}{\emph{Control points quantized by CHARM}} \\
+first 3 points & least squares & 40.6\textdegree & 37.4\textdegree & 2.20 \\
+first 3 points & Bishop & 35.3\textdegree & 30.7\textdegree & 2.39 \\
+original mesh & least squares & 19.6\textdegree & 17.2\textdegree & 1.43 \\
+original mesh & Bishop & 8.2\textdegree & 6.3\textdegree & 1.19 \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Card VAE reconstruction}} \\
+original mesh & Bishop & 8.3\textdegree & 6.5\textdegree & 1.29 \\
+\bottomrule
+\end{tabular}
+\end{table}

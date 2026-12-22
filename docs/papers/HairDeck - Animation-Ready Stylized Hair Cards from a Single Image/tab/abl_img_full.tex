@@ -1,0 +1,20 @@
+\begin{table*}[t]
+\centering
+\caption{Ablations of the image model on the 76 test characters. Front view: CD before alignment (CHARM's protocol, so it includes where the hair sits), overlap (IoU) of the reprojected hair with the input's hair, and aligned CD as in \cref{tab:img}. Restyled: the front views restyled as in \cref{fig:supp_style}, with aligned CD, root precision P and recall R as in \cref{sec:setup}, and cards per hairstyle (ground truth: 65.1). Style aug.: the synthetic style augmentation of \cref{sec:supp_impl}; without it, every sample gets only the light augmentation.
+Bold: best in each column with an arrow.}
+\label{tab:supp_abl_img}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+& \multicolumn{3}{c}{Front view} & \multicolumn{4}{c}{Restyled} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-8}
+Variant & CD$\downarrow$ & Overlap$\uparrow$ & Aligned CD$\downarrow$ & Aligned CD$\downarrow$ & P$\uparrow$ & R & Cards \\
+\midrule
+\method & 0.0136 & \textbf{0.829} & \textbf{0.0089} & 0.0096 & \textbf{0.849} & 0.833 & 68.9 \\
+\quad w/o head frame & 0.0189 & 0.798 & \textbf{0.0089} & \textbf{0.0095} & 0.736 & 0.756 & 69.8 \\
+\quad w/o restyled images & \textbf{0.0135} & 0.827 & 0.0090 & 0.0097 & 0.781 & 0.826 & 86.9 \\
+\quad w/o restyled images and style aug. & 0.0137 & 0.827 & 0.0091 & 0.0100 & 0.760 & 0.790 & 79.9 \\
+\bottomrule
+\end{tabular}
+\end{table*}

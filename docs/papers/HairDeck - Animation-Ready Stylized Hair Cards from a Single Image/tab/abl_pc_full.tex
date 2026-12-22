@@ -1,0 +1,29 @@
+\begin{table}[t]
+\centering
+\caption{All ablations on point clouds; each row changes one part of \method (rows of \cref{tab:abl_pc}: \cref{sec:ablations}; card tokens: \cref{sec:supp_orient}). CD and IoU on CHARM's ground truth and Orient. on the original meshes, as in \cref{tab:pc}; turn: the largest angle between consecutive segments of a card, median per hairstyle (artist cards: 14.1\textdegree).
+Root position inside the latent: the card VAE encodes absolute positions, and the token has no separate root position. Bold: best in each column with an arrow.}
+\label{tab:supp_abl_pc}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Variant & CD$\downarrow$ & IoU$\uparrow$ & Orient.$\downarrow$ & Turn \\
+\midrule
+\method & \textbf{0.0066} & \textbf{0.867} & 16.8\textdegree & 14.2\textdegree \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Card token}} \\
+\quad raw control points & 0.0068 & 0.856 & 17.1\textdegree & 21.9\textdegree \\
+\quad PCA, 64 coefficients & 0.0078 & 0.832 & 17.8\textdegree & 11.1\textdegree \\
+\quad VAE with index decoding & 0.0079 & 0.823 & 18.1\textdegree & 25.3\textdegree \\
+\quad latent $\mathbf{z} \in \mathbb{R}^{64}$ & 0.0071 & 0.843 & 17.2\textdegree & 13.4\textdegree \\
+\multicolumn{5}{@{}l}{\emph{Token composition}} \\
+\quad w/o root normal & 0.0070 & 0.850 & 26.4\textdegree & 13.9\textdegree \\
+\quad w/o existence (card-count head) & 0.0068 & 0.859 & \textbf{16.7}\textdegree & 14.5\textdegree \\
+\quad root position inside the latent & 0.0067 & 0.859 & 17.2\textdegree & 14.6\textdegree \\
+\multicolumn{5}{@{}l}{\emph{Data, encoder and size}} \\
+\quad CHARM's card templates & 0.0068 & 0.856 & 26.7\textdegree & 15.8\textdegree \\
+\quad CHARM's encoder~\cite{zhao2023michelangelo} & 0.0068 & 0.853 & 17.2\textdegree & 14.0\textdegree \\
+\quad small model (54.6M) & 0.0072 & 0.847 & 17.5\textdegree & 14.2\textdegree \\
+\bottomrule
+\end{tabular}
+\end{table}

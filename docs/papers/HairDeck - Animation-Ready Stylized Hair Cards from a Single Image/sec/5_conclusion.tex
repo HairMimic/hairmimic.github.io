@@ -1,0 +1,14 @@
+\section{Limitations and Conclusion}
+\label{sec:conclusion}
+
+\paragraph{Limitations.}
+\method learns from stylized VRoid hairstyles, so very short hair and the alpha-textured cards of realistic hair lie outside its training data.
+It generates the geometry and UV coordinates of the cards but no textures.
+Some VRoid characters model bows and hats with hair cards, so \method generates them as cards when the input shows them; filtering such cards from the training data would avoid this.
+The chain DiT follows the chain layouts common among VRoid characters and generates fewer chains for unusual ones, such as many chains radiating from the crown.
+\Cref{fig:supp_fail} shows failure cases.
+
+\paragraph{Conclusion.}
+\method generates the stylized hair cards of a character and the spring-bone chains that animate them from a single image.
+Treating a hairstyle as an unordered set of artist-defined primitives, with one token per card and all tokens generated together, makes generation more accurate and faster than autoregressive decoding, and the same recipe generates the chains.
+Assets built from other artist-defined primitives, such as garments sewn from panels or drawings made of strokes, can be generated in the same way.

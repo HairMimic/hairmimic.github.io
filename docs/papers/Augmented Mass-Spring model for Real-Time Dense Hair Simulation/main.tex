@@ -1,0 +1,262 @@
+% ICCV 2025 Paper Template; see https://github.com/cvpr-org/author-kit
+
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+%%%%%%%%% PAPER TYPE  - PLEASE UPDATE FOR FINAL VERSION
+\usepackage{iccv}              % To produce the CAMERA-READY version
+%\usepackage[review]{iccv}      % To produce the REVIEW version
+% \usepackage[pagenumbers]{iccv} % To force page numbers, e.g. for an arXiv version
+
+% Import additional packages in the preamble file, before hyperref
+\input{preamble}
+
+% It is strongly recommended to use hyperref, especially for the review version.
+% hyperref with option pagebackref eases the reviewers' job.
+% Please disable hyperref *only* if you encounter grave issues, 
+% e.g. with the file validation for the camera-ready version.
+%
+% If you comment hyperref and then uncomment it, you should delete *.aux before re-running LaTeX.
+% (Or just hit 'q' on the first LaTeX run, let it finish, and you should be clear).
+\definecolor{iccvblue}{rgb}{0.21,0.49,0.74}
+\usepackage[pagebackref,breaklinks,colorlinks,allcolors=iccvblue]{hyperref}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\new}[1]{\textcolor{black}{#1}}
+\newcommand{\fin}[1]{\textcolor{black}{#1}}
+
+\usepackage{hyperref}
+\usepackage[ruled]{algorithm2e} % For algorithms
+\renewcommand{\algorithmcfname}{ALGORITHM}
+\SetAlFnt{\small}
+\SetAlCapFnt{\small}
+\SetAlCapNameFnt{\small}
+\SetAlCapHSkip{0pt}
+
+\usepackage{amsmath}
+\usepackage{textcomp} % for trademark registers
+\usepackage{enumitem}  % for list if symbols
+\usepackage{nicefrac}
+\usepackage{siunitx}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%% PAPER ID  - PLEASE UPDATE
+\def\paperID{8584} % *** Enter the Paper ID here
+\def\confName{ICCV}
+\def\confYear{2025}
+
+%%%%%%%%% TITLE - PLEASE UPDATE
+\title{Augmented Mass-Spring Model for Real-Time Dense Hair Simulation}
+
+%%%%%%%%% AUTHORS - PLEASE UPDATE
+\author{
+J. Alejandro Amador H.\\
+KAUST\\
+{\tt jorge.amadorherrera@kaust.edu.sa}
+\and
+Yi Zhou \quad Xin Sun \quad Zhixin Shu\\
+Adobe Research\\
+{\tt \{yizho, xinsun, zshu\}@adobe.com}
+\and
+Chengan He\\
+Yale University\\
+{\tt chengan.he@yale.edu}
+\and
+S\"oren Pirk\\
+Kiel University\\
+{\tt sp@informatik.uni-kiel.de}
+\and
+Dominik L. Michels\\
+KAUST\\
+{\tt dominik.michels@kaust.edu.sa}
+}
+
+
+
+\begin{document}
+\twocolumn[{
+\maketitle
+\begin{center}
+    \captionsetup{type=figure}
+    \includegraphics[width=\textwidth, keepaspectratio]{figures/teaser_2025_3.png}
+    \caption{Our AMS model for dense hair simulation is capable of handling complex settings with a large number of strands, efficiently simulating scenarios such as hair under wind (left, $14,718$ strands at $67$ FPS), hair-face contact (middle, $7,528$ strands at $156$ FPS), and hair interacting with complex objects (right, $10,298$ strands at $114$ FPS), all in real time.}
+    \label{fig:teaser}
+\end{center}
+}]
+\input{sec/0_abstract}    
+\input{sec/1_intro}
+\input{sec/2_related}
+\input{sec/4_method}
+\input{sec/5_algorithm}
+\input{sec/6_results}
+\input{sec/8_conclusion}
+{
+    \small
+    \bibliographystyle{ieeenat_fullname}
+\begin{thebibliography}{30}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Bergou et~al.(2008)Bergou, Wardetzky, Robinson, Audoly, and Grinspun]{bergou2008discrete}
+Mikl{\'o}s Bergou, Max Wardetzky, Stephen Robinson, Basile Audoly, and Eitan Grinspun.
+\newblock Discrete elastic rods.
+\newblock In \emph{ACM SIGGRAPH 2008 papers}, pages 1--12. 2008.
+
+\bibitem[Bertails et~al.(2006)Bertails, Audoly, Cani, Querleux, Leroy, and L{\'e}v{\^e}que]{bertails2006super}
+Florence Bertails, Basile Audoly, Marie-Paule Cani, Bernard Querleux, Fr{\'e}d{\'e}ric Leroy, and Jean-Luc L{\'e}v{\^e}que.
+\newblock Super-helices for predicting the dynamics of natural hair.
+\newblock \emph{ACM Transactions on Graphics (TOG)}, 25\penalty0 (3):\penalty0 1180--1187, 2006.
+
+\bibitem[Chang et~al.(2002)Chang, Jin, and Yu]{chang2002practical}
+Johnny~T Chang, Jingyi Jin, and Yizhou Yu.
+\newblock A practical model for hair mutual interactions.
+\newblock In \emph{Proceedings of the 2002 ACM SIGGRAPH/Eurographics symposium on Computer animation}, pages 73--80, 2002.
+
+\bibitem[Daviet(2023)]{daviet2023interactive}
+Gilles Daviet.
+\newblock Interactive hair simulation on the gpu using admm.
+\newblock In \emph{ACM SIGGRAPH 2023 Conference Proceedings}, pages 1--11, 2023.
+
+\bibitem[Deng et~al.(2019)Deng, Guo, Zhou, Yu, Kotsia, and Zafeiriou]{deng2019retinaface}
+Jiankang Deng, Jia Guo, Yuxiang Zhou, Jinke Yu, Irene Kotsia, and Stefanos Zafeiriou.
+\newblock Retinaface: Single-stage dense face localisation in the wild.
+\newblock \emph{arXiv preprint arXiv:1905.00641}, 2019.
+
+\bibitem[He et~al.(2025)He, Sun, Shu, Luan, Pirk, Herrera, Michels, Wang, Zhang, Rushmeier, and Zhou]{he2025perm}
+Chengan He, Xin Sun, Zhixin Shu, Fujun Luan, S\"{o}ren Pirk, Jorge Alejandro~Amador Herrera, Dominik~L. Michels, Tuanfeng~Y. Wang, Meng Zhang, Holly Rushmeier, and Yi Zhou.
+\newblock Perm: A parametric representation for multi-style 3d hair modeling.
+\newblock In \emph{International Conference on Learning Representations}, 2025.
+
+\bibitem[Hsu et~al.(2023)Hsu, Wang, Pan, Gao, Yuksel, and Wu]{hsu2023sag}
+Jerry Hsu, Tongtong Wang, Zherong Pan, Xifeng Gao, Cem Yuksel, and Kui Wu.
+\newblock Sag-free initialization for strand-based hybrid hair simulation.
+\newblock \emph{ACM Transactions on Graphics (TOG)}, 42\penalty0 (4):\penalty0 1--14, 2023.
+
+\bibitem[Iben et~al.(2019)Iben, Brooks, and Bolwyn]{iben2019holding}
+Hayley Iben, Jacob Brooks, and Christopher Bolwyn.
+\newblock Holding the shape in hair simulation.
+\newblock In \emph{ACM SIGGRAPH 2019 Talks}, pages 1--2. 2019.
+
+\bibitem[Jiang et~al.(2020)Jiang, Sheng, Li, Ma, Tong, and Wu]{jiang2020real}
+Jianwei Jiang, Bin Sheng, Ping Li, Lizhuang Ma, Xin Tong, and Enhua Wu.
+\newblock Real-time hair simulation with heptadiagonal decomposition on mass spring system.
+\newblock \emph{Graphical Models}, 111:\penalty0 101077, 2020.
+
+\bibitem[Koh and Huang(2001)]{koh2001simple}
+Chuan~Koon Koh and Zhiyong Huang.
+\newblock A simple physics model to animate human hair modeled in 2d strips in real time.
+\newblock In \emph{Computer Animation and Simulation 2001: Proceedings of the Eurographics Workshop in Manchester, UK, September 2--3, 2001}, pages 127--138. Springer, 2001.
+
+\bibitem[Lee et~al.(2018)Lee, Hyde, Bao, and Fedkiw]{lee2018skinned}
+Minjae Lee, David Hyde, Michael Bao, and Ronald Fedkiw.
+\newblock A skinned tetrahedral mesh for hair animation and hair-water interaction.
+\newblock \emph{IEEE transactions on visualization and computer graphics}, 25\penalty0 (3):\penalty0 1449--1459, 2018.
+
+\bibitem[Luo et~al.(2013)Luo, Li, and Rusinkiewicz]{luo2013structure}
+Linjie Luo, Hao Li, and Szymon Rusinkiewicz.
+\newblock Structure-aware hair capture.
+\newblock \emph{ACM Transactions on Graphics (TOG)}, 32\penalty0 (4):\penalty0 1--12, 2013.
+
+\bibitem[Lyu et~al.(2020)Lyu, Chai, Chen, and Zhou]{lyu2020real}
+Qing Lyu, Menglei Chai, Xiang Chen, and Kun Zhou.
+\newblock Real-time hair simulation with neural interpolation.
+\newblock \emph{IEEE Transactions on Visualization and Computer Graphics}, 28\penalty0 (4):\penalty0 1894--1905, 2020.
+
+\bibitem[McAdams et~al.(2009)McAdams, Selle, Ward, Sifakis, and Teran]{mcadams2009detail}
+Aleka McAdams, Andrew Selle, Kelly Ward, Eftychios Sifakis, and Joseph Teran.
+\newblock Detail preserving continuum simulation of straight hair.
+\newblock \emph{ACM Transactions on Graphics (ToG)}, 28\penalty0 (3):\penalty0 1--6, 2009.
+
+\bibitem[Michels et~al.(2015)Michels, Mueller, and Sobottka]{michels2015physically}
+Dominik~L Michels, J~Paul~T Mueller, and Gerrit~A Sobottka.
+\newblock A physically based approach to the accurate simulation of stiff fibers and stiff fiber meshes.
+\newblock \emph{Computers \& Graphics}, 53:\penalty0 136--146, 2015.
+
+\bibitem[Michels et~al.(2017)Michels, Luan, and Tokman]{10.1145/3072959.3073706}
+Dominik~L. Michels, Vu~Thai Luan, and Mayya Tokman.
+\newblock A stiffly accurate integrator for elastodynamic problems.
+\newblock \emph{ACM Trans. Graph.}, 36\penalty0 (4), 2017.
+
+\bibitem[Rosenblum et~al.(1991)Rosenblum, Carlson, and Tripp~III]{rosenblum1991simulating}
+Robert~E Rosenblum, Wayne~E Carlson, and Edwin Tripp~III.
+\newblock Simulating the structure and dynamics of human hair: modelling, rendering and animation.
+\newblock \emph{The Journal of Visualization and Computer Animation}, 2\penalty0 (4):\penalty0 141--148, 1991.
+
+\bibitem[Science(2024)]{wukong}
+Game Science.
+\newblock Black myth: Wukong, 2024.
+\newblock https://www.heishenhua.com/.
+
+\bibitem[Selle et~al.(2008)Selle, Lentine, and Fedkiw]{selle2008mass}
+Andrew Selle, Michael Lentine, and Ronald Fedkiw.
+\newblock A mass spring model for hair simulation.
+\newblock In \emph{ACM SIGGRAPH 2008 papers}, pages 1--11. 2008.
+
+\bibitem[Shen et~al.(2023)Shen, Saito, Wang, Maury, Wu, Hodgins, Zheng, and Nam]{shen2023ct2hair}
+Yuefan Shen, Shunsuke Saito, Ziyan Wang, Olivier Maury, Chenglei Wu, Jessica Hodgins, Youyi Zheng, and Giljoo Nam.
+\newblock Ct2hair: High-fidelity 3d hair modeling using computed tomography.
+\newblock \emph{ACM Transactions on Graphics (TOG)}, 42\penalty0 (4):\penalty0 1--13, 2023.
+
+\bibitem[Sklyarova et~al.(2023)Sklyarova, Chelishev, Dogaru, Medvedev, Lempitsky, and Zakharov]{sklyarova2023neural}
+Vanessa Sklyarova, Jenya Chelishev, Andreea Dogaru, Igor Medvedev, Victor Lempitsky, and Egor Zakharov.
+\newblock Neural haircut: Prior-guided strand-based hair reconstruction.
+\newblock In \emph{Proceedings of the IEEE/CVF International Conference on Computer Vision}, pages 19762--19773, 2023.
+
+\bibitem[Stuyck et~al.(2025)Stuyck, Lin, Larionov, Chen, Bozic, Sarafianos, and Roble]{stuyck2025quaffure}
+Tuur Stuyck, Gene Wei-Chin Lin, Egor Larionov, Hsiao-yu Chen, Aljaz Bozic, Nikolaos Sarafianos, and Doug Roble.
+\newblock Quaffure: Real-time quasi-static neural hair simulation.
+\newblock In \emph{Proceedings of the Computer Vision and Pattern Recognition Conference}, pages 239--249, 2025.
+
+\bibitem[Volino and Magnenat-Thalmann(2006)]{volino2006real}
+Pascal Volino and Nadia Magnenat-Thalmann.
+\newblock Real-time animation of complex hairstyles.
+\newblock \emph{IEEE Transactions on Visualization and Computer Graphics}, 12\penalty0 (2):\penalty0 131--142, 2006.
+
+\bibitem[Wang et~al.(2019)Wang, Weidner, Baxter, Hwang, Kaufman, and Sueda]{wang2019redmax}
+Ying Wang, Nicholas~J Weidner, Margaret~A Baxter, Yura Hwang, Danny~M Kaufman, and Shinjiro Sueda.
+\newblock Redmax: Efficient \& flexible approach for articulated dynamics.
+\newblock \emph{ACM Transactions on Graphics (TOG)}, 38\penalty0 (4):\penalty0 1--10, 2019.
+
+\bibitem[Wang et~al.(2023)Wang, Nam, Stuyck, Lombardi, Cao, Saragih, Zollh{\"o}fer, Hodgins, and Lassner]{wang2023neuwigs}
+Ziyan Wang, Giljoo Nam, Tuur Stuyck, Stephen Lombardi, Chen Cao, Jason Saragih, Michael Zollh{\"o}fer, Jessica Hodgins, and Christoph Lassner.
+\newblock Neuwigs: A neural dynamic model for volumetric hair capture and animation.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition}, pages 8641--8651, 2023.
+
+\bibitem[Ward et~al.(2007)Ward, Bertails, Kim, Marschner, Cani, and Lin]{ward2007survey}
+Kelly Ward, Florence Bertails, Tae-Yong Kim, Stephen~R Marschner, Marie-Paule Cani, and Ming~C Lin.
+\newblock A survey on hair modeling: Styling, simulation, and rendering.
+\newblock \emph{IEEE transactions on visualization and computer graphics}, 13\penalty0 (2):\penalty0 213--234, 2007.
+
+\bibitem[Wu and Yuksel(2016)]{wu2016real}
+Kui Wu and Cem Yuksel.
+\newblock Real-time hair mesh simulation.
+\newblock In \emph{Proceedings of the 20th ACM SIGGRAPH Symposium on Interactive 3D Graphics and Games}, pages 59--64, 2016.
+
+\bibitem[Wu et~al.(2024)Wu, Yang, Kuang, Feng, Han, Shen, Fu, Zhou, and Zheng]{wu2024monohair}
+Keyu Wu, Lingchen Yang, Zhiyi Kuang, Yao Feng, Xutao Han, Yuefan Shen, Hongbo Fu, Kun Zhou, and Youyi Zheng.
+\newblock Monohair: High-fidelity hair modeling from a monocular video.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition}, pages 24164--24173, 2024.
+
+\bibitem[Zheng et~al.(2023)Zheng, Jin, Li, Huang, Ma, Cui, and Han]{zheng2023hairstep}
+Yujian Zheng, Zirong Jin, Moran Li, Haibin Huang, Chongyang Ma, Shuguang Cui, and Xiaoguang Han.
+\newblock Hairstep: Transfer synthetic to real using strand and depth maps for single-view 3d hair modeling.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition}, pages 12726--12735, 2023.
+
+\bibitem[Zhou et~al.(2023)Zhou, Chai, Pepe, Gross, and Beeler]{zhou2023groomgen}
+Yuxiao Zhou, Menglei Chai, Alessandro Pepe, Markus Gross, and Thabo Beeler.
+\newblock Groomgen: A high-quality generative hair model using hierarchical latent representations.
+\newblock \emph{ACM Transactions on Graphics (TOG)}, 42\penalty0 (6):\penalty0 1--16, 2023.
+
+\end{thebibliography}
+
+}
+
+ 
+
+
+% WARNING: do not forget to delete the supplementary pages from your submission 
+\input{sec/X_suppl}
+
+\end{document}

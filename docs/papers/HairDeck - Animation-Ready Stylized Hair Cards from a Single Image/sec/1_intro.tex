@@ -1,0 +1,43 @@
+\section{Introduction}
+\label{sec:intro}
+
+3D generators now produce convincing shapes from a single image~\cite{zhang2024clay,xiang2024structured,xiang2026trellis2,yang2025hunyuan3d21}, but not the structure that artists build assets from.
+The hair of stylized characters in games and avatars is a clear example.
+It is made of \emph{hair cards}: a few dozen to over a hundred ribbons, each placed by an artist, whose geometry is the visible hair.
+Unlike the alpha-textured hair cards of realistic hair, flat strips whose texture stands in for many strands~\cite{koh2001simple,zheng2025auto,tojo2025strands2cards}, these cards have a rhombic or triangular cross-section whose width and thickness vary along the card.
+Such hair is commonly animated with \emph{spring bones}: short chains of bones hung from the head whose tips are simulated every frame, so that the hair sways and settles.
+Similar simulations ship as Dynamic Bone in Unity~\cite{dynamicbone}, PhysBones in VRChat~\cite{physbones}, Kawaii Physics in Unreal Engine~\cite{kawaiiphysics} and a node in Godot~\cite{godotspringbone}.
+Artists place every card and rig every chain by hand.
+
+Existing methods do not produce this asset.
+Hair generators output realistic strands~\cite{sklyarova2023haar,he2024perm,rosu2025difflocks}, including recent ones that accept stylized images~\cite{long2025tangled,luo2026hairgpt,shen2026hairlrm,wang2026hairflow}, and card extraction turns such strands into alpha-textured cards for realistic hair~\cite{zheng2025auto,tojo2025strands2cards}.
+Image-to-3D generators~\cite{xiang2026trellis2,yang2025hunyuan3d21} output a single fused mesh with no cards to animate.
+CHARM~\cite{he2025charm} is the only generator of stylized hair cards and introduced the benchmark for them.
+It generates the control points of a hairstyle one at a time, as a sequence of hundreds to thousands of discretized tokens.
+
+We observe that a card hairstyle is an unordered set of artist-defined primitives, and we generate it as one.
+Like CHARM, we describe each card by its control points (position, width and thickness), and we add its cross-section type and its root normal, the width direction at the root, so each card keeps the cross-section and the orientation the artist gave it.
+What we change is the unit of generation, with two designs.
+First, each card becomes one continuous token: a card VAE encodes its variable-length control points into a latent, and the token holds this latent with the card's root position, root normal and cross-section type, so a hairstyle has one token per card, about 70 on average.
+Second, all tokens of a hairstyle are generated together: a set diffusion transformer without positional embedding denoises them with flow matching~\cite{lipman2023flow,liu2023flow}, and an existence flag on each token decides how many cards appear.
+Each design makes generation more accurate and faster.
+Together they amount to a simple rule for assets made of artist-defined primitives: one token per primitive, and no order among them.
+
+A single image shows the hair relative to the head, so we predict the cards in a head frame anchored to the face, which improves where the hair sits without changing its shape.
+Images also come in many drawing styles, so we widen the appearance of our training renders in two ways: synthetic style augmentation, which improves accuracy on stylized inputs, and renders restyled by an image-editing model~\cite{wu2025qwenimage}, which keep the card structure stable across styles.
+
+Cards alone do not move.
+We generate the spring-bone chains with the same recipe: each chain becomes one token holding its path, joint count and stiffness, and a second set diffusion transformer generates all chains of a hairstyle together from its card tokens.
+With a fixed geometric skinning, the cards and chains form an animatable asset that exports to ready-to-use downstream formats.
+
+In summary, our contributions are:
+\begin{itemize}
+\item A card token for stylized hair: a representation that keeps the cross-section type and the root normal, and a card VAE that encodes the variable-length control points into one continuous latent and decodes the card by arc length.
+\item A set formulation of hair-card generation: a set diffusion transformer without positional embedding generates all card tokens of a hairstyle together, and an existence flag on each token decides how many cards appear.
+\item Single-image generation with a face-anchored head frame, synthetic style augmentation and restyled renders.
+\item Spring-bone chains generated as a second set conditioned on the card tokens, which makes the output animatable.
+\end{itemize}
+
+We evaluate on CHARM's test set with its protocol and also measure the orientation of every card against the original artist meshes.
+\method lowers Chamfer distance by 44\% and card-orientation error by more than half while running 33 times faster.
+From a single image, it outperforms CHARM, image-to-3D pipelines and strand generators.

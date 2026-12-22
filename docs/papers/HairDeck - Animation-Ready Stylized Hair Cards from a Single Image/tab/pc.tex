@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\caption{Generation from point clouds on CHARM's 100 test hairstyles, with its protocol; orientation on the original meshes (artist cards meshed from root normals: 7.5\textdegree); time per hairstyle. Means leave out 1 DeepMesh and 3 BPT outputs that fail to scan.}
+\label{tab:pc}
+\footnotesize
+\setlength{\tabcolsep}{2.7pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Method & CD$\downarrow$ & EMD$\downarrow$ & HD$\downarrow$ & IoU$\uparrow$ & Orient.$\downarrow$ & Time$\downarrow$ \\
+\midrule
+MeshAnything V2~\cite{chen2024meshanythingv2} & 0.0166 & 0.0182 & 0.0630 & 0.671 & -- & 176\,s \\
+DeepMesh~\cite{zhao2025deepmesh} & 0.0357 & 0.0381 & 0.1001 & 0.530 & -- & 1050\,s \\
+BPT~\cite{weng2024scaling} & 0.0446 & 0.0507 & 0.1063 & 0.451 & -- & 351\,s \\
+CHARM~\cite{he2025charm} & 0.0117 & 0.0128 & 0.0498 & 0.753 & 40.0\textdegree & 33.7\,s \\
+Retrieval & 0.0119 & 0.0119 & 0.0505 & 0.732 & 24.8\textdegree & -- \\
+\midrule
+Card-level AR & \underline{0.0078} & \underline{0.0093} & \underline{0.0356} & \underline{0.823} & \textbf{16.6}\textdegree & \underline{6.91}\,s \\
+\method & \textbf{0.0066} & \textbf{0.0084} & \textbf{0.0242} & \textbf{0.867} & \underline{16.8}\textdegree & \textbf{1.01}\,s \\
+\bottomrule
+\end{tabular}
+\end{table}

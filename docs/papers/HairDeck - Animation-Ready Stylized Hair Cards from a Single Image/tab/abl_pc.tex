@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\caption{Ablations on point clouds; each row changes one part of \method (all rows in \cref{tab:supp_abl_pc}). Raw control points: the card resampled to 64 points by arc length. Turn: largest angle between consecutive segments of a card, median per hairstyle (artist cards: 14.1\textdegree).}
+\label{tab:abl_pc}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Variant & CD$\downarrow$ & IoU$\uparrow$ & Orient.$\downarrow$ & Turn \\
+\midrule
+\method & \textbf{0.0066} & \textbf{0.867} & 16.8\textdegree & 14.2\textdegree \\
+\midrule
+raw control points as tokens & 0.0068 & 0.856 & 17.1\textdegree & 21.9\textdegree \\
+VAE with index decoding & 0.0079 & 0.823 & 18.1\textdegree & 25.3\textdegree \\
+w/o root normal & 0.0070 & 0.850 & 26.4\textdegree & 13.9\textdegree \\
+w/o existence (card-count head) & 0.0068 & 0.859 & \textbf{16.7}\textdegree & 14.5\textdegree \\
+CHARM's card templates & 0.0068 & 0.856 & 26.7\textdegree & 15.8\textdegree \\
+CHARM's encoder (Michelangelo) & 0.0068 & 0.853 & 17.2\textdegree & 14.0\textdegree \\
+small model (54.6M) & 0.0072 & 0.847 & 17.5\textdegree & 14.2\textdegree \\
+\bottomrule
+\end{tabular}
+\end{table}

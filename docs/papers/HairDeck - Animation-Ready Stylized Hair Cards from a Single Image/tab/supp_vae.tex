@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\caption{Card VAE design: reconstruction of the cards of CHARM's 100 test hairstyles, with $\mathbf{z} \in \mathbb{R}^{32}$. Per card, CD is the two-sided point-to-surface distance between the reconstructed and the input card, both meshed with the input card's root normal, in $10^{-3}$ of the character height, and F1 is the F-score of their surface samples at distance 0.001; exact $n$: share of cards with the right number of control points; turn as in \cref{tab:supp_abl_pc} (artist cards: 14.1\textdegree). +: added to arc-length decoding, where $\mathbf{z}$ is added to every decoder query; uniform targets: training queries the decoder at $n$ uniformly spaced arc-length fractions, as at test time. Bold: best in each column with an arrow.}
+\label{tab:supp_vae}
+\footnotesize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Card code & CD ($10^{-3}$)$\downarrow$ & F1$\uparrow$ & Exact $n$$\uparrow$ & Turn \\
+\midrule
+index decoding & 4.17 & 0.411 & 0.917 & 25.3\textdegree \\
+arc-length decoding & 0.98 & 0.893 & \textbf{0.984} & 15.6\textdegree \\
+\quad + adaLN & 0.91 & 0.904 & \textbf{0.984} & 15.8\textdegree \\
+\quad + world-unit loss & 0.84 & 0.920 & \textbf{0.984} & 13.1\textdegree \\
+\quad + both & \textbf{0.70} & 0.942 & \textbf{0.984} & 13.7\textdegree \\
+\quad + both + uniform targets (ours) & \textbf{0.70} & \textbf{0.943} & \textbf{0.984} & 14.3\textdegree \\
+\bottomrule
+\end{tabular}
+\end{table}

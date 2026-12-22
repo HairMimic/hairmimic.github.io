@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\caption{Width direction of generated cards on CHARM's 100 test point clouds. Only the width direction used for meshing changes. Orient.\ and CD: as in \cref{tab:pc}; root: angle at the root, median over the cards of each hairstyle.}
+\label{tab:supp_orient_gen}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Method & Width direction & Orient.$\downarrow$ & Root$\downarrow$ & CD$\downarrow$ \\
+\midrule
+CHARM & first 3 points + least squares & 40.0\textdegree & 33.4\textdegree & 0.0117 \\
+CHARM & first 3 points + Bishop & 37.5\textdegree & 33.1\textdegree & 0.0119 \\
+\method & first 3 points + least squares & 30.2\textdegree & 19.4\textdegree & 0.0067 \\
+\method & root normal + Bishop & \textbf{16.8}\textdegree & \textbf{8.9}\textdegree & \textbf{0.0066} \\
+\bottomrule
+\end{tabular}
+\end{table}

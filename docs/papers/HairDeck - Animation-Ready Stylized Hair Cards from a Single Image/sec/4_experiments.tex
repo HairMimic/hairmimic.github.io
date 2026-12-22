@@ -1,0 +1,86 @@
+\section{Experiments}
+\label{sec:experiments}
+
+\input{fig/wall}
+
+\subsection{Setup}
+\label{sec:setup}
+
+\paragraph{Data.}
+We use the dataset of CHARM~\cite{he2025charm}, built from VRoid characters~\cite{vroidHub}: we take 36,440 of its training hairstyles and test on its 100 test hairstyles, with the point clouds CHARM released.
+For single images, we render the front views of the 76 test characters whose complete models are available, and we collect 40 in-the-wild images, anime illustrations sampled at random and stratified by hairstyle.
+
+\paragraph{Metrics.}
+On point clouds we follow CHARM's protocol: it compares the generated cards with its ground truth, rebuilt from its card templates, by Chamfer distance (CD), earth mover's distance (EMD), Hausdorff distance (HD) and voxel IoU.
+As the templates estimate card orientations, we also evaluate against the original artist meshes.
+Our orientation metric matches every generated card to the artist card closest in CD and averages the angle between their width directions over 32 positions along the card.
+Root precision and recall are the shares of generated and ground-truth cards whose root position lies within 2\% of the character height of a root position in the other set.
+For single images, we align every output to the ground truth (\cref{sec:supp_baselines}) and report the aligned CD and IoU on surface samples.
+The failure rate is the share of results that have fewer than 25\% of the ground-truth cards (16 cards for in-the-wild images) or leave the scalp bare (hair covers less than 80\% of the top or the back of the head); for the image-to-3D generators, whose output is one fused surface without cards, only the scalp criterion applies.
+We time every method on one NVIDIA RTX A6000 GPU (48\,GB) with batch size 1, from the input to the cards, before meshing.
+
+\subsection{Generation from point clouds}
+\label{sec:exp_pc}
+
+\input{tab/pc}
+
+\Cref{tab:pc,fig:cmp_pc} compare \method with CHARM and autoregressive mesh generators on CHARM's test set.
+\method lowers CHARM's CD from 0.0117 to 0.0066 and the orientation error from 40.0\textdegree{} to 16.8\textdegree{}, while taking 1.01\,s instead of 33.7\,s.
+Retrieving the training hairstyle with the closest condition reaches a CD of 0.0119, so CHARM is about as accurate as recalling a training hairstyle.
+The mesh generators output a few large shells (MeshAnything V2, BPT) or triangle fragments (DeepMesh).
+
+The card-level autoregressive model in \cref{tab:pc} generates our card tokens one after another, with about as many parameters as our set DiT.
+One token per card already lowers CHARM's CD to 0.0078 and the orientation error to 16.6\textdegree.
+Generating the same tokens as a set lowers CD further to 0.0066 and runs 6.8 times faster than the autoregressive model, which also stops early, with 60.8 cards on average against 68.9 for the set DiT and 67.4 in the ground truth.
+
+\subsection{Generation from single images}
+\label{sec:exp_img}
+
+\input{fig/spring}
+\input{tab/img}
+
+\Cref{tab:img} compares \method with CHARM's image model, the image-to-3D generators TRELLIS.2~\cite{xiang2026trellis2} and Hunyuan3D-2.1~\cite{yang2025hunyuan3d21}, and DiffLocks~\cite{rosu2025difflocks}, whose strands we convert into cards.
+On the rendered test characters, \method has the lowest aligned CD (0.0089, against 0.0139 to 0.0186); it fails on 3.5\% of them and on 10\% of the in-the-wild images, against 13.2\% to 34.2\% and 17.5\% to 77.5\% for the other methods, and takes 1.33\,s per image, against 15.6\,s to 83.0\,s.
+Cascades that pass a point cloud sampled from an image-to-3D output to CHARM or our point-cloud model reach aligned CDs of 0.0138 to 0.0170 and fail on 22.4\% to 32.9\% of the test characters (\cref{tab:supp_cascade}).
+\Cref{fig:cmp_img} covers anime illustrations and a photorealistic portrait: the image-to-3D generators produce one fused surface, and the converted DiffLocks strands leave the crown bare and end in blocky clumps on the portrait.
+\Cref{fig:wall} shows hairstyles generated from in-the-wild images in many drawing styles.
+
+\subsection{Ablations}
+\label{sec:ablations}
+
+\input{tab/abl_pc}
+
+\paragraph{Card token.}
+The card VAE latent gives a lower CD than raw control points (\cref{tab:abl_pc}; 0.0066 against 0.0068), and its output is as smooth as the artists' cards (turn 14.2\textdegree{} against 14.1\textdegree), whereas raw control points give jagged cards (21.9\textdegree).
+A VAE that decodes the control points by index, as StrokeFusion~\cite{zhou2026strokefusion} decodes the points of a stroke, reaches a CD of 0.0079 with jagged cards (25.3\textdegree); our arc-length decoding, adaLN modulation and world-unit loss make the difference (\cref{tab:supp_vae}).
+Without the root normal, the orientation error rises from 16.8\textdegree{} to 26.4\textdegree.
+Without the existence flag, a head that predicts the card count first generates too few cards (62.8 against 68.9).
+\paragraph{Data, encoder and size.}
+Training on CHARM's card templates raises the orientation error to 26.7\textdegree.
+With CHARM's encoder (Michelangelo~\cite{zhao2023michelangelo}) or a generator of 54.6M parameters, fewer than CHARM's 61.2M, CD stays at 0.0068 and 0.0072, far below CHARM's 0.0117.
+
+\paragraph{Image model.}
+We test the image model on the front views of the 76 test characters and on their restyles into gacha art, thick paint and semi-realistic painting (\cref{fig:supp_style}).
+Without the head frame, the model must infer the head's size and position: its CD before alignment rises from 0.0136 to 0.0189 and the overlap (IoU) of the reprojected hair with the input's hair drops from 0.829 to 0.798, while its aligned CD stays at 0.0089.
+On the restyles, synthetic style augmentation lowers the aligned CD from 0.0100 to 0.0097, and restyled training images raise root precision from 0.781 to 0.849 at a similar root recall: without them, the model adds cards that start where no artist card does.
+
+\input{fig/supp_interp}
+
+\subsection{Spring bones}
+\label{sec:exp_spring}
+
+\input{tab/spring}
+
+We evaluate chains on the 58 test hairstyles that have them (\cref{tab:spring,fig:spring}) against the artists' chains: by position (CD in face widths $W$, recall and precision at 0.1\,$W$), by the hair motion under a head turn, nod, jump and sway, and by the fit to the cards (\cref{sec:supp_impl}).
+On the artists' cards, the chain DiT recovers the artists' chains better than retrieval (recall 0.625 against 0.289, precision 0.585 against 0.285) and moves the hair more like the artists' chains do: the correlation of the per-point motion is 0.702, against 0.622 for retrieval and 0.538 for a procedural rig that places chains by rules (\cref{sec:supp_baselines}).
+On generated cards, recall is 0.542 from point clouds and 0.390 from single images, and the fit to the cards stays at 0.95.
+
+\subsection{Applications}
+\label{sec:exp_apps}
+
+\paragraph{Interpolation.}
+The Dora encoder computes the condition tokens of a point cloud at query points that farthest point sampling picks from it, so the tokens of two point clouds have no correspondence.
+To interpolate between two conditions, we match the tokens of the second to those of the first by Hungarian matching on the positions of their query points and blend the matched tokens linearly (\cref{fig:supp_interp}).
+
+\paragraph{Rigging existing hairstyles.}
+The chain DiT reads only card tokens, so it can also rig card hairstyles that an artist modeled without spring bones; its evaluation on the artists' cards in \cref{sec:exp_spring} measures this use.

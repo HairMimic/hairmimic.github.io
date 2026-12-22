@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\caption{Generation from single images: aligned CD and IoU on 76 test characters, failure rates on them and on 40 in-the-wild images (\cref{sec:setup}), and time per image.}
+\label{tab:img}
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+& \multicolumn{2}{c}{Test characters} & \multicolumn{2}{c}{Failure rate$\downarrow$} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Method & CD$\downarrow$ & IoU$\uparrow$ & Test & In the wild & Time$\downarrow$ \\
+\midrule
+CHARM~\cite{he2025charm} & 0.0186 & 0.540 & 34.2\% & 50.0\% & 67.7\,s \\
+TRELLIS.2~\cite{xiang2026trellis2} & \underline{0.0139} & \underline{0.638} & \underline{13.2\%} & 77.5\% & 83.0\,s \\
+Hunyuan3D-2.1~\cite{yang2025hunyuan3d21} & 0.0148 & \underline{0.638} & 30.3\% & 75.0\% & 60.8\,s \\
+DiffLocks~\cite{rosu2025difflocks} + cards & 0.0174 & 0.592 & 17.1\% & \underline{17.5\%} & \underline{15.6}\,s \\
+\midrule
+\method & \textbf{0.0089} & \textbf{0.725} & \textbf{3.5\%} & \textbf{10.0\%} & \textbf{1.33}\,s \\
+\bottomrule
+\end{tabular}
+\end{table}
