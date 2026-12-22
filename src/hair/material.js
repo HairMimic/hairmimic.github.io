@@ -13,21 +13,12 @@ import {
 	UniformsUtils,
 	ZeroFactor,
 } from "three"
-
-// Sway in the wind: slow waves, scaled by how loose each point is. Shared by the cards and their shadow.
-const sway = /* glsl */ `
-	attribute vec4 shade;
-	uniform float time;
-	uniform float wind;
-	vec3 swayed(const in vec3 point) {
-		vec3 wave = vec3(sin(time * 1.7 + point.y * 0.18 + point.x * 0.1), 0.25 * sin(time * 2.3 + point.x * 0.2), cos(time * 1.3 + point.y * 0.15 + point.z * 0.1));
-		return point + wave * wind * shade.w;
-	}
-`
+import { followStrands } from "./follow.js"
 
 // `uv1` is declared by three, because the material has a map on texture channel 1.
-const vertexShader = /* glsl */ `
+const vertexShader = followStrands(/* glsl */ `
 	attribute vec3 strand;
+	attribute vec3 shade;
 	varying vec2 vAtlasUv;
 	varying float vAlong; // 0 at the root, 1 at the tip
 	varying vec3 vShade; // openness, brightness (negative = mirrored), length in cm
@@ -36,22 +27,20 @@ const vertexShader = /* glsl */ `
 	varying vec3 vViewPosition;
 	#include <common>
 	#include <shadowmap_pars_vertex>
-	${sway}
 
 	void main() {
 		vAtlasUv = uv1;
 		vAlong = uv.x;
-		vShade = shade.xyz;
+		vShade = shade;
 		#include <beginnormal_vertex>
 		#include <defaultnormal_vertex>
 		vNormal = transformedNormal;
-		vec3 direction = strand;
+		vec3 direction = turned(turn, strand);
 		#ifdef USE_INSTANCING
 			direction = mat3(instanceMatrix) * direction;
 		#endif
 		vStrand = normalMatrix * direction;
 		#include <begin_vertex>
-		transformed = swayed(transformed);
 		#include <project_vertex>
 		#include <worldpos_vertex>
 		#ifdef USE_SHADOWMAP
@@ -61,7 +50,7 @@ const vertexShader = /* glsl */ `
 		#include <shadowmap_vertex>
 		vViewPosition = -mvPosition.xyz;
 	}
-`
+`)
 
 // Lights and shadows come from three's own loop: it calls RE_Direct for every light in the scene.
 const fragmentShader = /* glsl */ `
@@ -152,8 +141,8 @@ const fragmentShader = /* glsl */ `
 	}
 `
 
-/** The card material. Colours and `shine` are uniforms, so changing them needs no rebuild. */
-export function createHairMaterial({ map, normalMap }) {
+/** The card material. Colours and `shine` are uniforms, so changing them needs no rebuild. `follow` comes from createFollow(). */
+export function createHairMaterial({ map, normalMap }, follow) {
 	const alphaTest = 0.3
 	const material = new ShaderMaterial({
 		vertexShader,
@@ -177,8 +166,7 @@ export function createHairMaterial({ map, normalMap }) {
 			rootColor: { value: new Color() },
 			tipColor: { value: new Color() },
 			shine: { value: 1 },
-			wind: { value: 0 }, // cm of travel at the tips of long hair; the page advances `time` (seconds)
-			time: { value: 0 },
+			...follow.uniforms,
 		},
 	})
 	material.map = map // the shadow pass copies this and alphaTest onto the depth material
@@ -186,19 +174,11 @@ export function createHairMaterial({ map, normalMap }) {
 }
 
 /**
- * Draws the cards into the shadow map. Map and alpha test come from the card material, so strands cast shadows, not
- * whole cards, and the shadow sways along.
+ * Draws the cards into the shadow map, moving along with them. Map and alpha test come from the material that the cards are
+ * drawn with, so textured strands cast the shadows of strands, not of whole cards.
  */
-export function createHairDepthMaterial({ uniforms }) {
-	const material = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: DoubleSide })
-	material.onBeforeCompile = (shader) => {
-		shader.uniforms.time = uniforms.time
-		shader.uniforms.wind = uniforms.wind
-		shader.vertexShader = shader.vertexShader
-			.replace("void main() {", `${sway}\nvoid main() {`)
-			.replace("#include <begin_vertex>", "#include <begin_vertex>\n\ttransformed = swayed(transformed);")
-	}
-	return material
+export function createHairDepthMaterial(follow) {
+	return follow.attach(new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: DoubleSide }))
 }
 
 /**

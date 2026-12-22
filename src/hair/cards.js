@@ -1,7 +1,7 @@
 // Hair cards: one flat ribbon along every guide, all of them in a single BufferGeometry.
 import { BufferAttribute, BufferGeometry, MathUtils, Vector3 } from "three"
 import { tileUv } from "./atlas.js"
-import { debugColor } from "./guides.js"
+import { debugColor, isLong } from "./guides.js"
 import { hash } from "./roots.js"
 
 const { lerp, smoothstep } = MathUtils
@@ -27,12 +27,13 @@ export function reserve(geometry, sizes, vertices, indices) {
 	geometry.setDrawRange(0, indices)
 }
 
-const ATTRIBUTES = { position: 3, normal: 3, strand: 3, shade: 4, color: 3, uv: 2, uv1: 2 }
+const ATTRIBUTES = { position: 3, normal: 3, strand: 3, shade: 3, core: 3, bind: 2, color: 3, uv: 2, uv1: 2 }
 
 /**
  * Builds the ribbons into `geometry` and returns it.
  *
  * tolerance   degrees a strand may turn before it gets another cross-section
+ * spacing     cm between cross-sections at most, for hair that is simulated: a card can only bend where it has one
  * keep        share of the cards to build, 0 to 1 (always the same ones for the same hair)
  * widthScale  widens the cards, to make up for the ones left out
  *
@@ -40,12 +41,13 @@ const ATTRIBUTES = { position: 3, normal: 3, strand: 3, shade: 4, color: 3, uv: 
  *   uv      U = length from root to tip, V = width
  *   uv1     the same point in the card's atlas tile
  *   strand  direction root to tip
- *   shade   openness from occlude(); brightness of the card, negative when its tile is mirrored; card length in cm;
- *           how far this point follows the wind, 0 to 1
+ *   shade   openness from occlude(); brightness of the card, negative when its tile is mirrored; card length in cm
+ *   core    centre of the cross-section
+ *   bind    its place on its strand, negative without one; how far a hand may push it, 0 to 1. See follow.js
  *   color   debug colour
  */
-export function buildCards(blocks, { tolerance = 6, keep = 1, widthScale = 1 } = {}, geometry = new BufferGeometry()) {
-	const sections = blocks.map((block) => chooseSections(block, MathUtils.degToRad(tolerance), keep))
+export function buildCards(blocks, { tolerance = 6, spacing = Infinity, keep = 1, widthScale = 1 } = {}, geometry = new BufferGeometry()) {
+	const sections = blocks.map((block) => chooseSections(block, MathUtils.degToRad(tolerance), isMoving(block) ? spacing : Infinity, keep))
 	const cards = sections.reduce((sum, s) => sum + s.cards, 0)
 	const rows = sections.reduce((sum, s) => sum + s.rows, 0)
 	reserve(geometry, ATTRIBUTES, rows * 2, (rows - cards) * 6)
@@ -57,12 +59,22 @@ export function buildCards(blocks, { tolerance = 6, keep = 1, widthScale = 1 } =
 		for (let g = 0; g < block.count; g++) if (used[g * block.samples]) writeCard(out, block, g, used, widthScale)
 	})
 	geometry.computeBoundingSphere()
+	geometry.boundingSphere.radius += reach(blocks) // culling only knows the styled pose
 	geometry.userData = { cards, triangles: (rows - cards) * 2 }
 	return geometry
 }
 
-/** Marks the samples that become cross-sections: both ends, and one each time the card has bent or twisted enough. */
-function chooseSections(block, tolerance, keep) {
+/** Whether the hair of a block rides on strands. */
+const isMoving = ({ bind }) => bind?.[0] >= 0
+
+/** How far moving hair can get from its styled place, in cm. */
+export const reach = (blocks) => Math.max(0, ...blocks.filter(isMoving).map(({ layer }) => layer.length))
+
+/** How far a hand may push hair at a distance from its root: not at all where it is held. */
+export const pushable = (distance) => smoothstep(distance, 0, 1.5)
+
+/** Marks the samples that become cross-sections: both ends, and one each time the card has bent, twisted or run on enough. */
+function chooseSections(block, tolerance, spacing, keep) {
 	const { count, samples, position, id, layer } = block
 	const used = new Uint8Array(count * samples)
 	const twisted = (Math.abs(layer.twist) * Math.PI * 2) / (samples - 1)
@@ -75,6 +87,7 @@ function chooseSections(block, tolerance, keep) {
 		cards++
 		rows += 2
 		let turned = 0
+		let run = 0 // cm since the last cross-section
 		p.fromArray(position, start * 3)
 		before
 			.fromArray(position, start * 3 + 3)
@@ -82,23 +95,24 @@ function chooseSections(block, tolerance, keep) {
 			.normalize()
 		for (let j = 1; j < samples - 1; j++) {
 			p.fromArray(position, (start + j) * 3)
-			after
-				.fromArray(position, (start + j + 1) * 3)
-				.sub(p)
-				.normalize()
+			after.fromArray(position, (start + j + 1) * 3).sub(p)
+			const step = after.length()
+			run += p.distanceTo(v.fromArray(position, (start + j - 1) * 3))
+			after.normalize()
 			turned += before.angleTo(after) + twisted
 			before.copy(after)
-			if (turned < tolerance) continue
+			if (turned < tolerance && run + step <= spacing) continue
 			used[start + j] = 1
 			rows++
 			turned = 0
+			run = 0
 		}
 	}
 	return { used, cards, rows }
 }
 
 function writeCard(out, block, g, used, widthScale) {
-	const { layer, samples, position, normal, facing: flat = normal, id } = block
+	const { layer, samples, position, normal, facing: flat = normal, id, bind } = block
 	const start = g * samples
 	const at = (j, target) => target.fromArray(position, (start + MathUtils.clamp(j, 0, samples - 1)) * 3)
 
@@ -112,7 +126,7 @@ function writeCard(out, block, g, used, widthScale) {
 	const mirrored = hash(id[g], 45) < 0.5
 	const brightness = layer.light * lerp(0.88, 1.12, hash(id[g], 43)) * (mirrored ? -1 : 1)
 	const tint = debugColor(block, g)
-	const loose = TIED.includes(layer.path) ? 0 : Math.min(1, length / 30) // short hair hardly moves, tied hair not at all
+	const tied = TIED.includes(layer.path)
 	let travelled = 0
 	let first = true
 
@@ -163,11 +177,12 @@ function writeCard(out, block, g, used, widthScale) {
 			out.uv[m] = u
 			out.uv[m + 1] = edge
 			tileUv(tile, u, mirrored ? 1 - edge : edge, out.uv1, m)
-			const h = (row * 2 + edge) * 4
-			out.shade[h] = block.open ? block.open[start + j] : 1
-			out.shade[h + 1] = brightness
-			out.shade[h + 2] = length
-			out.shade[h + 3] = loose * u * u
+			p.toArray(out.core, k)
+			out.bind[m] = bind ? bind[start + j] : -1
+			out.bind[m + 1] = pushable(tied ? Math.min(travelled, length - travelled) : travelled)
+			out.shade[k] = block.open ? block.open[start + j] : 1
+			out.shade[k + 1] = brightness
+			out.shade[k + 2] = length
 		}
 		if (j === samples - 1) continue
 		const a = row * 2
@@ -223,6 +238,7 @@ export function occlude(blocks) {
 
 	for (const block of blocks) {
 		const { position, normal } = block
+		const least = isLong(block.layer) ? 0.12 : 0 // some light always reaches the inside of long hair past the neck
 		block.open = new Float32Array(position.length / 3)
 		for (let o = 0; o < position.length; o += 3) {
 			outward.fromArray(normal, o)
@@ -232,7 +248,7 @@ export function occlude(blocks) {
 			p.fromArray(position, o).addScaledVector(outward, CELL)
 			let above = 0
 			for (let step = 0; step < 4; step++) above += touch(p.addScaledVector(outward, CELL * 0.8), 0)
-			block.open[o / 3] = Math.exp(-0.3 * above)
+			block.open[o / 3] = least + (1 - least) * Math.exp(-0.3 * above)
 		}
 	}
 }

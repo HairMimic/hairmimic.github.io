@@ -16,6 +16,8 @@ const STYLE_DEFAULTS = {
 	randomness: 0.3, // 0 to 1
 	roots: "poisson",
 	seed: 1,
+	stiffness: 1, // physics only: factors on the `shape` and `hold` of all layers
+	hold: 1,
 	rootColor: "#1a1210",
 	tipColor: "#3a2a24",
 	shine: 1,
@@ -43,7 +45,9 @@ const LAYER_DEFAULTS = {
 	lift: 0.3, // cm between scalp and hair
 	stand: 0.2, // 0 = leaves the scalp flat, 1 = straight up
 	stiffness: 2, // cm the hair needs to turn towards its flow
+	parting: 0, // degrees that a parting runs from the crown towards the forehead; 0 = hair leaves the crown in all directions
 	cut: -Infinity, // cm above the head's centre at which hair is cut off; negative = below it
+	hang: -Infinity, // cm above the head's centre below which hair stops following the head and just hangs
 	sweep: 0, // pull towards the back of the head, about 1 is as strong as the flow itself
 	swirl: 0, // radians by which the flow wanders
 	swirlSize: 9, // cm from one whorl to the next
@@ -62,6 +66,35 @@ const LAYER_DEFAULTS = {
 	round: 0.55, // how far normals lean out at the card edges: 0 = combed flat, 1 = round lock
 	tiles: ["dense", "lock"], // atlas tiles, picked per card; repeat a name to make it more likely
 	colors: ["#6fb7e9"], // debug colours, picked per clump
+
+	// Motion, for loose hair longer than 2.5 cm (see physics.js). Pairs are [root, tip]. The numbers in Hz say how fast hair
+	// springs back; shorter hair needs higher ones.
+	shape: [9, 3.5], // Hz, back to the way the hair bends
+	hold: [1.6, 0.35], // Hz, back to its place; well below `shape`, otherwise hair looks frozen
+	spring: 0, // Hz, back to its length, for coils that stretch; 0 = hair that cannot stretch
+	spacing: 2.2, // cm between simulated points
+	thick: 0.4, // cm that a hand keeps from the middle of a clump
+}
+
+const SHORT = { shape: [12, 6], hold: [2.5, 1.2] }
+
+/** Long hair that falls from a centre parting over the shoulders. */
+const LOOSE = {
+	path: "fall",
+	samples: 24,
+	parting: 100,
+	hang: 0,
+	stand: 0.12,
+	stiffness: 3,
+	sweep: 0.55,
+	wave: 1,
+	waveLength: 14,
+	waveStart: 0.3,
+	curl: 1,
+	pitch: 17,
+	clump: 0.45,
+	taper: [0.6, 1, 0.4],
+	roll: 0.15,
 }
 
 /** Loose locks lying along a volume that stands well off the head. */
@@ -87,6 +120,7 @@ const LOCKS = {
 	round: 0.5,
 	tiles: ["lock", "streaks", "dense", "streaks"],
 	colors: ["#f2ab4e", "#f0b768"],
+	...SHORT,
 }
 
 /** Short tight coils; the fade below them is optional. */
@@ -107,6 +141,9 @@ const COILS = {
 	round: 0.4,
 	tiles: ["lock", "streaks", "wavy"],
 	colors: ["#6fb7e9", "#8fc8ee", "#5aa3d8"],
+	shape: [16, 10],
+	hold: [4, 3],
+	spacing: 1,
 }
 
 /** Shaved hair lying on the skin. */
@@ -264,6 +301,7 @@ export const STYLES = {
 				taper: [0.5, 1, 0.3],
 				tiles: ["loose", "wavy", "tuftB"],
 				colors: ["#a98bf0"],
+				...SHORT,
 			},
 			{
 				name: "nape",
@@ -280,6 +318,89 @@ export const STYLES = {
 				clump: 0.5,
 				width: 0.7,
 				tiles: ["strands", "tuftB"],
+				colors: ["#a98bf0"],
+				...SHORT,
+			},
+		],
+	},
+
+	"long-waves": {
+		length: 44,
+		density: 1.25,
+		curl: 0.5,
+		wave: 1.1,
+		clumpSize: 2.5,
+		gravity: 1,
+		randomness: 0.3,
+		rootColor: "#1b110b",
+		tipColor: "#4b3020",
+		cap: [0, 1],
+		layers: [
+			{
+				...LOOSE,
+				name: "under",
+				region: { inside: [0.8], azimuth: [50, 180] },
+				length: 0.95,
+				density: 0.85,
+				lift: 0.6,
+				stand: 0.08,
+				sweep: 0.45,
+				width: 2.1,
+				tiles: ["dense", "lock", "dense"],
+				colors: ["#5aa9e0", "#6fb7e9"],
+			},
+			{
+				...LOOSE,
+				name: "top",
+				region: { inside: [0.7] },
+				density: 1.05,
+				lift: 1.5,
+				width: 2,
+				tiles: ["dense", "lock", "streaks", "lock"],
+				colors: ["#f2ab4e", "#f0b768"],
+			},
+			{
+				...LOOSE,
+				name: "parting",
+				region: { inside: [0.7], height: [6] },
+				length: 0.9,
+				density: 1.7,
+				lift: 1,
+				stand: 0.05,
+				width: 1.5,
+				taper: [0.8, 1, 0.4],
+				roll: 0.1,
+				tiles: ["dense", "lock", "streaks"],
+				colors: ["#f08fb8", "#f3a8c8"],
+			},
+			{
+				...LOOSE,
+				name: "front",
+				region: { inside: [0.1, 1.1], azimuth: [0, 80] },
+				length: 0.95,
+				density: 2.4,
+				lift: 0.9,
+				stand: 0.1,
+				sweep: 0.5,
+				width: 1.4,
+				roll: 0.1,
+				tiles: ["streaks", "lock", "loose", "split"],
+				colors: ["#7fcf6e"],
+			},
+			{
+				...LOOSE,
+				name: "wisps",
+				region: { inside: [1.5] },
+				density: 0.13,
+				lift: 1.9,
+				stand: 0.2,
+				wave: 1.3,
+				waveLength: 13,
+				curl: 1.6,
+				pitch: 15,
+				clump: 0.2,
+				width: 1.2,
+				tiles: ["strands", "loose"],
 				colors: ["#a98bf0"],
 			},
 		],

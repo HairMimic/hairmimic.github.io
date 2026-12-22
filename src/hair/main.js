@@ -1,8 +1,11 @@
 // The hair page: a lit stage, named views, and the generator wired to the URL.
-import { CanvasTexture, DirectionalLight, HemisphereLight, MathUtils, PCFSoftShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer } from "three"
+import { CanvasTexture, DirectionalLight, HemisphereLight, MathUtils, PCFSoftShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from "three"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { createGui } from "./gui.js"
-import { createHairSystem, createHeadField, loadAtlas, loadHead, MODES, presetConfig, resolveStyle } from "./index.js"
+import { createHairSystem, createHeadField, createPhysics, loadAtlas, loadHead, MODES, presetConfig, resolveStyle } from "./index.js"
+import { createGesture, createJoints, GESTURES, HAND_CAPSULES, handCapsules } from "./gesture.js"
+import { createHandMesh } from "./hand.js"
+import { createHeadDrag, ease, MOTIONS, poseHead, windAt } from "./motion.js"
 
 const params = new URLSearchParams(location.search)
 const stage = document.querySelector("#stage")
@@ -14,7 +17,7 @@ const renderer = new WebGLRenderer({ canvas, antialias: true })
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = PCFSoftShadowMap
-renderer.shadowMap.autoUpdate = false // light and hair stand still, so shadows are drawn only after a rebuild
+renderer.shadowMap.autoUpdate = false // shadows are drawn only after a rebuild and while something moves
 
 const scene = new Scene()
 scene.background = createBackdrop()
@@ -75,13 +78,18 @@ const [head, atlas] = await Promise.all([
 const field = createHeadField(head)
 const system = createHairSystem(head, { field, atlas })
 head.add(system.group)
+head.matrixAutoUpdate = false // animate() places it
 scene.add(head)
 
 const PANELS = "panels" // all three modes side by side
 const state = {
 	mode: params.get("mode") ?? PANELS,
 	detail: params.has("lod") ? Number(params.get("lod")) : "auto",
-	wind: Number(params.get("wind") ?? 0),
+	physics: params.get("physics") !== "0",
+	tier: params.get("tier") ?? "auto",
+	motion: params.get("motion") ?? "still",
+	...parseWind(params.get("wind")),
+	...parseHand(params.get("hand")),
 	spin: params.has("view") ? false : params.get("spin") !== "0",
 }
 const config = presetConfig(params.get("style") ?? "ponytail")
@@ -93,13 +101,137 @@ for (const key in config) {
 	else if (typeof config[key] === "number" && Number.isFinite(Number(value))) config[key] = Number(value)
 }
 
-function generateHair(next = config) {
-	const stats = system.generateHair(next)
-	document.querySelector("#stats").value =
-		`${stats.cards.toLocaleString("en")} cards, ${stats.lodTriangles.map((n) => n.toLocaleString("en")).join(" / ")} triangles (hero / mid / far), built in ${stats.ms.toFixed(0)} ms`
+if (!MOTIONS[state.motion]) throw new Error(`Unknown motion "${state.motion}". Use one of: ${Object.keys(MOTIONS).join(", ")}`)
+if (state.physics) createPhysics(system, { tier: state.tier })
+
+/** "3" = 3 m/s, "3,90" = the same from the side: 90 degrees from the front. */
+function parseWind(text) {
+	const [speed, from] = (text ?? "").split(",").map(parseFloat)
+	return { wind: speed || 0, windFrom: Number.isFinite(from) ? from : 60 }
+}
+
+/** `options.drape: false` leaves out what takes long, for while a slider is dragged. */
+function generateHair(next = config, options) {
+	const stats = system.generateHair(next, options)
+	startHand() // the way over the hair is new
+	showStats()
 	renderer.shadowMap.needsUpdate = true
 	return stats
 }
+
+function showStats() {
+	const { cards, lodTriangles, ms } = system.stats
+	const parts = [`${cards.toLocaleString("en")} cards, ${lodTriangles.map((n) => n.toLocaleString("en")).join(" / ")} triangles (hero / mid / far), built in ${ms.toFixed(0)} ms`]
+	const moving = system.physics?.stats
+	if (moving?.strands) parts.push(`${moving.strands} strands, ${moving.awake ? `${moving.ms.toFixed(1)} ms per frame in tier ${moving.tier}` : "at rest"}`)
+	document.querySelector("#stats").value = parts.join(" \u00b7 ")
+}
+
+/** "stroke" = with the left hand, "stroke,right" = with the right one. */
+function parseHand(text) {
+	const [hand = "none", side = "left"] = (text ?? "").split(",").filter(Boolean)
+	if (hand !== "none" && !GESTURES[hand]) throw new Error(`Unknown hand "${hand}". Use one of: none, ${Object.keys(GESTURES).join(", ")}`)
+	return { hand, side }
+}
+
+// ---- motion ----
+
+const headDrag = createHeadDrag()
+const joints = createJoints()
+const capsules = new Float32Array(HAND_CAPSULES * 8)
+const handMesh = createHandMesh()
+head.add(handMesh.object)
+const angles = [0, 0, 0] // the head as it is shown: yaw, pitch, roll
+const moved = [0, 0, 0] // the part of it that comes from the motion, not from pointer or hand
+const carried = [0, 0, 0] // what is left of the pose in which a new motion found the head
+const gust = new Vector3()
+const press = new Vector3()
+const drivers = { head: head.matrixWorld, wind: null, capsules: null, side: null, flat: HAND_CAPSULES - 1 }
+const PAUSE = 2.5 // s between two strokes, for the hair to settle
+let time = 0 // s of motion shown so far
+let motionStart = 0
+let gesture = null
+let handStart = 0
+
+/** Lets the head motion in `state` begin; the head goes over into it from where it is. */
+function startMotion() {
+	moved.forEach((angle, i) => (carried[i] = angle))
+	motionStart = time
+}
+
+/** Lets the hand in `state` begin. Its way depends on the hairstyle. */
+function startHand() {
+	handStart = time
+	gesture = state.hand === "none" ? null : createGesture(state.hand, { points: system.blocks.map(({ position }) => position), field, side: state.side === "right" ? -1 : 1 })
+}
+
+/** Places the hand for this moment, on the head, and returns how far the head leans towards it. */
+function moveHand() {
+	const t = gesture && (time - handStart) % (gesture.duration + PAUSE)
+	const touches = Boolean(gesture?.at(t, joints))
+	handMesh.show(touches ? joints : null)
+	drivers.capsules = touches ? capsules : null
+	drivers.side = touches && joints.flat ? press : null
+	return touches ? gesture.lean(t) : 0
+}
+
+/** Hands the capsules over in the space of the world, once the head is where it belongs. */
+function handToWorld() {
+	if (!drivers.capsules) return
+	handCapsules(joints, undefined, capsules)
+	for (let o = 0; o < capsules.length; o += 4) gust.fromArray(capsules, o).applyMatrix4(head.matrixWorld).toArray(capsules, o)
+	press.copy(joints.press).transformDirection(head.matrixWorld)
+}
+
+/** Everything back to the beginning, hair at rest. */
+function restart() {
+	time = motionStart = handStart = 0
+	carried.fill(0)
+	headDrag.release()
+	system.physics?.reset()
+	animate(0)
+}
+
+/** Moves everything on by dt seconds. */
+function animate(dt) {
+	const step = Math.min(dt, 1 / 20)
+	time += step
+	const since = time - motionStart
+	const [yaw, pitch, roll] = angles
+	MOTIONS[state.motion](since, moved)
+	const pulled = headDrag.update(step)
+	for (let i = 0; i < 3; i++) {
+		moved[i] += carried[i] * (1 - ease(since / 0.4))
+		angles[i] = moved[i] + pulled[i]
+	}
+	angles[2] += moveHand()
+	const turned = angles[0] !== yaw || angles[1] !== pitch || angles[2] !== roll
+	poseHead(angles, head.matrix)
+	head.updateMatrixWorld(true)
+	handToWorld()
+	drivers.wind = state.wind ? windAt(time, state.wind, state.windFrom, gust) : null
+	if (system.physics?.update(step, drivers) || turned) renderer.shadowMap.needsUpdate = true
+	if (Math.floor(time) !== Math.floor(time - step)) showStats() // once a second
+}
+
+// Shift and drag moves the head instead of the camera. Asked before the camera controls get the event.
+stage.addEventListener(
+	"pointerdown",
+	(event) => {
+		if (event.target !== canvas || !event.shiftKey) return
+		controls.enabled = false
+		canvas.setPointerCapture(event.pointerId)
+		const drag = ({ movementX, movementY }) => headDrag.drag(movementX, movementY, controls.getAzimuthalAngle())
+		const release = () => {
+			headDrag.release()
+			controls.enabled = true
+			canvas.removeEventListener("pointermove", drag)
+		}
+		canvas.addEventListener("pointermove", drag)
+		canvas.addEventListener("lostpointercapture", release, { once: true })
+	},
+	true
+)
 
 // ---- views ----
 
@@ -163,8 +295,19 @@ const gui = createGui({
 		Object.assign(config, presetConfig(name))
 		generateHair()
 	},
-	onChange: () => generateHair(),
+	onChange: (done) => generateHair(config, { drape: done }),
 	onColor: () => system.setColors(config),
+	onPhysics(on) {
+		if (on) createPhysics(system, { tier: state.tier })
+		else system.physics.dispose()
+		generateHair()
+	},
+	onTier(tier) {
+		if (system.physics) system.physics.tier = tier
+	},
+	onTune: () => system.physics?.tune({ stiffness: config.stiffness, hold: config.hold }),
+	onMotion: startMotion,
+	onHand: startHand,
 	onView: layout,
 	onExport: download,
 })
@@ -178,13 +321,10 @@ state.spin = controls.autoRotate = spin
 controls.autoRotateSpeed = 4
 addEventListener("resize", layout)
 
-const { wind, time } = system.hairMaterial.uniforms
+let before
 renderer.setAnimationLoop((now) => {
-	wind.value = state.wind
-	if (state.wind) {
-		time.value = now / 1000
-		renderer.shadowMap.needsUpdate = true
-	}
+	animate((now - (before ?? now)) / 1000)
+	before = now
 	controls.update()
 	render()
 })
@@ -196,10 +336,10 @@ async function download() {
 	URL.revokeObjectURL(url)
 }
 
-function check(part) {
-	return import("./check.js").then((m) => m.check(window.__hair, part))
+function check(part, style) {
+	return import("./check.js").then((m) => m.check(window.__hair, part, style))
 }
 
 // Handle for the console and for the plan's render checks.
-window.__hair = { renderer, scene, camera, controls, head, field, system, gui, generateHair, resolveStyle, setView, render, check }
+window.__hair = { renderer, scene, camera, controls, head, field, system, gui, state, generateHair, resolveStyle, setView, render, animate, restart, startMotion, startHand, check }
 window.__ready = true

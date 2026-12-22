@@ -1,0 +1,965 @@
+{
+ "plan": {
+  "slug": "hair-physics-1-core",
+  "title": "Hair physics core",
+  "version": "2026-12-22.1",
+  "master_document": "docs/hair-physics/PLAN-1-CORE.md",
+  "objective": "The hair of hair.html moves with the head, in the wind and under a stroking and a combing test hand, on the existing bust. The hand is made of plain capsules; plan 2 replaces it with the character's own hand."
+ },
+ "requirements": [
+  {
+   "id": "R01",
+   "source": "P-01",
+   "text": "src/hair/sdf.js gives a mesh distance field with the open-edge rule; the bust takes at most 400 ms and is built once per head."
+  },
+  {
+   "id": "R02",
+   "source": "P-02",
+   "text": "shot.mjs has --throttle <n>, which slows the page's CPU n times."
+  },
+  {
+   "id": "R03",
+   "source": "P-03",
+   "text": "guides.js keeps each guide's line from before bend(); src/hair/strands.js turns clump centres into strands and binds card rows to them."
+  },
+  {
+   "id": "R04",
+   "source": "P-04",
+   "text": "Physics settings are data in styles.js: layer fields for local shape, hold, spacing, springiness and thickness, plus one flat stiffness factor; every preset has sensible values."
+  },
+  {
+   "id": "R05",
+   "source": "P-05",
+   "text": "src/hair/solver.js implements DESIGN 5.1-5.9 without imports and gives the same result for the same input."
+  },
+  {
+   "id": "R06",
+   "source": "P-06",
+   "text": "src/hair/follow.js makes card shader, depth material, solid view and guide lines follow the strands, normals and strand directions included; swayed() and its uniforms are gone and wind does nothing with physics=0."
+  },
+  {
+   "id": "R07",
+   "source": "P-07",
+   "text": "Simulated layers have a largest row spacing per detail level; hero stays under 90,000 triangles for long loose styles and 60,000 for the rest."
+  },
+  {
+   "id": "R08",
+   "source": "P-08",
+   "text": "The shader pushes hair out of the hand, weighted by distance from the root, also on layers that are not simulated."
+  },
+  {
+   "id": "R09",
+   "source": "P-09",
+   "text": "src/hair/physics.js: createPhysics(system) with fixed steps, tiers, sleep, reset() and deterministic step(seconds); without it the hair is static as today."
+  },
+  {
+   "id": "R10",
+   "source": "P-10",
+   "text": "Long layers are draped when a style is chosen or a slider is released, never while dragging."
+  },
+  {
+   "id": "R11",
+   "source": "P-11",
+   "text": "The page moves the head: still, idle, turn, nod, and dragging with the pointer while a key is held."
+  },
+  {
+   "id": "R12",
+   "source": "P-12",
+   "text": "Wind has speed, direction and gusts; inner hair moves less."
+  },
+  {
+   "id": "R13",
+   "source": "P-13",
+   "text": "A test hand does stroke and comb on both sides, on a touch surface that clears hair and body; combing ends above the shoulder; src/hair/gesture.js is usable by plan 2."
+  },
+  {
+   "id": "R14",
+   "source": "P-14",
+   "text": "Preset long-waves: centre-parted, over the shoulders, no strand across the face, lower hair properly lit, nothing gathering under the chin like a beard."
+  },
+  {
+   "id": "R15",
+   "source": "P-15",
+   "text": "GUI folder Physics (on, tier, stiffness, hold, wind, head motion, hand gesture and side) and URL parameters physics, tier, wind, motion, hand."
+  },
+  {
+   "id": "R16",
+   "source": "P-16",
+   "text": "check.js part physics covers every row of DESIGN 11 that applies to the bust, for every simulated preset; it replaces the part sway and all other parts keep passing."
+  },
+  {
+   "id": "R17",
+   "source": "P-17",
+   "text": "README explains physics in another three.js project with one runnable example."
+  },
+  {
+   "id": "R18",
+   "source": "P-18",
+   "priority": "could",
+   "text": "Memory: hair stays slightly ruffled after a stroke (DESIGN 5.5)."
+  }
+ ],
+ "waves": [
+  {
+   "id": 0,
+   "focus": "Ground: distance field and a slow-CPU check",
+   "gate": "the bust's field answers correctly above and below its open cut in at most 400 ms"
+  },
+  {
+   "id": 1,
+   "focus": "Strands, physics data and the long-waves preset",
+   "gate": "every simulated preset yields strands with bound rows; long-waves looks right standing still; old presets are unchanged"
+  },
+  {
+   "id": 2,
+   "focus": "Solver",
+   "gate": "the port matches the spike, and drift, stretch and depth hold in a bench"
+  },
+  {
+   "id": 3,
+   "focus": "Cards, shadows, solid view and guide lines follow strands",
+   "gate": "the shader's picture equals skinning on the CPU"
+  },
+  {
+   "id": 4,
+   "focus": "Runtime: stepping, tiers, sleep, drape",
+   "gate": "hair.html simulates long-waves in real time and sleeps when nothing moves"
+  },
+  {
+   "id": 5,
+   "focus": "Drivers: head, wind, test hand",
+   "gate": "filmstrips of turn, nod, wind, stroke and comb look right"
+  },
+  {
+   "id": 6,
+   "focus": "Controls, checks, README, memory",
+   "gate": "check() passes on every preset, on the dev and the built page"
+  }
+ ],
+ "modules": [
+  {
+   "id": "01a",
+   "slug": "ground",
+   "title": "Mesh distance field and CPU throttling",
+   "kind": "foundation",
+   "master_sections": [
+    "P-01",
+    "P-02"
+   ],
+   "wave": 0,
+   "complexity": "S",
+   "requirements": [
+    "R01",
+    "R02"
+   ],
+   "goal": "A fast, correct signed distance to the bust, and a way to test as if on weak hardware.",
+   "deliverables": [
+    "src/hair/sdf.js",
+    "shot.mjs --throttle"
+   ],
+   "write_set": [
+    "src/hair/sdf.js",
+    ".plan/hair-cards/tools/shot.mjs",
+    ".plan/hair-physics-1-core/tools"
+   ],
+   "skip_stages": {
+    "A": "docs/hair-physics/DESIGN.md already is the design; only choices it leaves open go into DECISIONS.md"
+   },
+   "stages": {
+    "B": {
+     "phases": [
+      {
+       "title": "Build",
+       "tasks": [
+        {
+         "text": "Add --throttle <n> to .plan/hair-cards/tools/shot.mjs: Emulation.setCPUThrottlingRate once the page is ready",
+         "verify": "A fixed busy loop in --eval takes at least 3 times as long with --throttle 4 as without",
+         "requirements": [
+          "R02"
+         ]
+        },
+        {
+         "text": "Port spike/sdf.js to src/hair/sdf.js as meshSdf(geometry, cell), with the open-edge rule",
+         "verify": "`shot` --eval: the bust's field is built in at most 400 ms and agrees with a brute-force distance at 500 points within 0.15 cm where it is nearer than 5 cm",
+         "requirements": [
+          "R01"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Check the sign around the bust's open cut and inside skull and neck; add tools/compare.mjs (share of changed pixels between two folders of PNG files) for later 'unchanged' checks",
+         "verify": "Points below the cut are positive, points inside skull and neck negative; compare.mjs reports 0% for a folder against itself and more than 0 for ponytail against bob",
+         "requirements": [
+          "R01"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "The space below the bust's open cut counts as outside, skull and neck as inside",
+     "requirements": [
+      "R01"
+     ],
+     "verified_by": "01a.C.P1.T1"
+    },
+    {
+     "text": "The bust's field takes at most 400 ms",
+     "requirements": [
+      "R01"
+     ],
+     "verified_by": "01a.B.P1.T2"
+    },
+    {
+     "text": "A page can be slowed down for a check",
+     "requirements": [
+      "R02"
+     ],
+     "verified_by": "01a.B.P1.T1"
+    }
+   ]
+  },
+  {
+   "id": "02a",
+   "slug": "strands",
+   "title": "Strands, physics data, long-waves",
+   "kind": "feature",
+   "master_sections": [
+    "P-03",
+    "P-04",
+    "P-14"
+   ],
+   "wave": 1,
+   "complexity": "L",
+   "depends_on": [
+    "01a"
+   ],
+   "dependency_reasons": {
+    "01a": "clearance and draping need the mesh field"
+   },
+   "requirements": [
+    "R03",
+    "R04",
+    "R14"
+   ],
+   "goal": "Clump centres become evenly spaced strands with card rows bound to them, physics settings are style data, and there is a long loose hairstyle worth simulating.",
+   "deliverables": [
+    "src/hair/strands.js",
+    "block.line in guides.js",
+    "physics fields in styles.js",
+    "preset long-waves"
+   ],
+   "write_set": [
+    "src/hair/strands.js",
+    "src/hair/guides.js",
+    "src/hair/styles.js",
+    "src/hair/index.js",
+    "src/hair/check.js"
+   ],
+   "skip_stages": {
+    "A": "docs/hair-physics/DESIGN.md already is the design; only choices it leaves open go into DECISIONS.md"
+   },
+   "stages": {
+    "B": {
+     "phases": [
+      {
+       "title": "Data",
+       "tasks": [
+        {
+         "text": "Keep each guide's line from before bend() as block.line in guides.js; write src/hair/strands.js: createStrands(blocks, ...) with one strand per clump centre of each simulated layer (fall or tail, longer than 2.5 cm), evenly spaced, 4 to 26 points, and the binding of every guide sample to its strand",
+         "verify": "For every preset in the page: strands = clump centres of its simulated layers, spacing within a strand is even to 5%, bound positions rise monotonically along each guide, and all old presets render unchanged (tools/compare.mjs)",
+         "requirements": [
+          "R03"
+         ]
+        },
+        {
+         "text": "Add layer fields for local shape, hold, spacing, springiness and thickness and the flat factor stiffness to styles.js, with the values of DESIGN 10 for all presets",
+         "verify": "`shot` --eval prints the resolved fields of every simulated layer; check('custom') and check('parameters') pass",
+         "requirements": [
+          "R04"
+         ]
+        }
+       ]
+      },
+      {
+       "title": "long-waves",
+       "tasks": [
+        {
+         "text": "Add a parting to fall() (default: none) and the outward direction below the jaw for fall layers longer than 18 cm; add the preset long-waves, starting from LONG in spike/drive.js",
+         "verify": "Pictures from front, quarter, left, back and above show a centre parting, a free face and evenly lit lower hair; check() passes with the new preset; old presets unchanged",
+         "requirements": [
+          "R14"
+         ]
+        },
+        {
+         "text": "Tune long-waves draped, with the spike bench (run.sh, style long-waves, drape 2.5)",
+         "verify": "Draped pictures from front, quarter, left and back: hair lies over the shoulders, no strand across the face, nothing gathers under the chin",
+         "requirements": [
+          "R14"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Run every check part on the new code and compare the old presets with the pictures from before",
+         "verify": "check() is empty; compare.mjs reports at most 0.01% changed pixels for all old presets, modes and detail levels",
+         "requirements": [
+          "R03",
+          "R04",
+          "R14"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "Old presets look exactly as before",
+     "requirements": [
+      "R03"
+     ],
+     "verified_by": "02a.C.P1.T1"
+    },
+    {
+     "text": "long-waves is centre-parted with a free face and evenly lit lower hair",
+     "requirements": [
+      "R14"
+     ],
+     "verified_by": "02a.B.P2.T2"
+    },
+    {
+     "text": "Every simulated layer has its physics values as data",
+     "requirements": [
+      "R04"
+     ],
+     "verified_by": "02a.B.P1.T2"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "fall() leaves from the crown in all directions, so front hair falls over the face",
+     "response": "A parting line: hair flows away from the nearest point of a line from the crown towards the forehead"
+    }
+   ]
+  },
+  {
+   "id": "03a",
+   "slug": "solver",
+   "title": "The strand solver",
+   "kind": "feature",
+   "master_sections": [
+    "P-05"
+   ],
+   "wave": 2,
+   "complexity": "L",
+   "depends_on": [
+    "02a"
+   ],
+   "dependency_reasons": {
+    "02a": "solves the strands of the real presets"
+   },
+   "requirements": [
+    "R05"
+   ],
+   "goal": "DESIGN 5.1-5.9 as one file without imports: fast, deterministic, no allocation while stepping.",
+   "deliverables": [
+    "src/hair/solver.js"
+   ],
+   "write_set": [
+    "src/hair/solver.js",
+    ".plan/hair-physics-1-core/tools"
+   ],
+   "skip_stages": {
+    "A": "docs/hair-physics/DESIGN.md already is the design; only choices it leaves open go into DECISIONS.md"
+   },
+   "stages": {
+    "B": {
+     "phases": [
+      {
+       "title": "Port",
+       "tasks": [
+        {
+         "text": "Port spike/solver.js to src/hair/solver.js as createSolver(strands, sdf, params) without changing its behaviour",
+         "verify": "A bench in the page feeds the same long strands, head nod and stroking hand to both solvers: positions differ by at most 0.001 cm after 2 s",
+         "requirements": [
+          "R05"
+         ]
+        },
+        {
+         "text": "Settings per strand (shape, hold, thickness, springiness), a stiffness factor, reset on head jumps, turn limit, reused buffers instead of arrays per frame",
+         "verify": "The bench gives finite results for long, bob, tail and short curls; 300 frames with a hand grow the heap by less than 200 kB; springy curls stretch under wind and come back",
+         "requirements": [
+          "R05"
+         ]
+        },
+        {
+         "text": "Contact with a second body that moves relative to the head (torso, DESIGN 5.8), its motion counted as slip",
+         "verify": "Synthetic test: a field turning under resting hair keeps depth under 0.4 cm and drags hair along less than it moves itself",
+         "requirements": [
+          "R05"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Measure the solver rows of DESIGN 11 for all simulated presets, and time it alone at 1x, 4x and 6x",
+         "verify": "Drift, stretch, depth and settling are within DESIGN 11; p95 at most 7, 12 and 13 ms; two runs give identical positions",
+         "requirements": [
+          "R05"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "The port reproduces the spike",
+     "requirements": [
+      "R05"
+     ],
+     "verified_by": "03a.B.P1.T1"
+    },
+    {
+     "text": "The same input gives bit-identical positions, within the limits of DESIGN 11",
+     "requirements": [
+      "R05"
+     ],
+     "verified_by": "03a.C.P1.T1"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "A limit of DESIGN 11 cannot be met",
+     "response": "Report the measured value to the user; do not loosen the limit"
+    }
+   ]
+  },
+  {
+   "id": "04a",
+   "slug": "follow",
+   "title": "Cards, shadows and views follow the strands",
+   "kind": "feature",
+   "master_sections": [
+    "P-06",
+    "P-07",
+    "P-08"
+   ],
+   "wave": 3,
+   "complexity": "M",
+   "depends_on": [
+    "03a"
+   ],
+   "dependency_reasons": {
+    "03a": "reads positions and rotations of the solver"
+   },
+   "requirements": [
+    "R06",
+    "R07",
+    "R08"
+   ],
+   "goal": "Everything that draws hair places its vertices from one strand texture, and moves out of the hand.",
+   "deliverables": [
+    "src/hair/follow.js",
+    "attributes core and bind",
+    "row spacing per detail level"
+   ],
+   "write_set": [
+    "src/hair/follow.js",
+    "src/hair/material.js",
+    "src/hair/cards.js",
+    "src/hair/index.js",
+    "src/hair/main.js",
+    "src/hair/gui.js",
+    "src/hair/check.js",
+    "src/three.module.js"
+   ],
+   "skip_stages": {
+    "A": "docs/hair-physics/DESIGN.md already is the design; only choices it leaves open go into DECISIONS.md"
+   },
+   "stages": {
+    "B": {
+     "phases": [
+      {
+       "title": "Build",
+       "tasks": [
+        {
+         "text": "Port spike/follow.js to src/hair/follow.js; use it in the card and the depth material; remove swayed(), its uniforms and the check part sway",
+         "verify": "`rg -n 'sway' src/hair` finds nothing; old presets render unchanged; no shader errors",
+         "requirements": [
+          "R06"
+         ]
+        },
+        {
+         "text": "cards.js: attributes core and bind, shade.w = smoothstep(0, 1.5 cm, distance from the root), a largest row spacing for simulated layers (2.2 / 4.5 / 9 cm, only with physics), bounding sphere grown by the longest strand",
+         "verify": "Triangles of the hero level with physics: long-waves under 90,000, all others under 60,000 (tell the user if not); without physics the counts are as before",
+         "requirements": [
+          "R07",
+          "R08"
+         ]
+        },
+        {
+         "text": "Solid view with its own following shadow, and guide lines, use the same chunk",
+         "verify": "Pictures of the three modes in a displaced pose show the same outline",
+         "requirements": [
+          "R06"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Compare the shader's picture of a displaced pose with a hand against cards skinned on the CPU, shadows included, and count card rows inside the hand",
+         "verify": "At most 0.1% of the pixels differ; 0 to 2 rows inside the hand per frame; the hand also pushes the ponytail's scalp layer",
+         "requirements": [
+          "R06",
+          "R08"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "The shader's picture equals skinning on the CPU",
+     "requirements": [
+      "R06"
+     ],
+     "verified_by": "04a.C.P1.T1"
+    },
+    {
+     "text": "Triangle limits hold with the extra rows",
+     "requirements": [
+      "R07"
+     ],
+     "verified_by": "04a.B.P1.T2"
+    },
+    {
+     "text": "No card row stays inside the hand",
+     "requirements": [
+      "R08"
+     ],
+     "verified_by": "04a.C.P1.T1"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "The ponytail already has 58,938 of 60,000 triangles, before any extra row",
+     "response": "Measure; save rows where they do not show; report the number if the limit cannot hold"
+    }
+   ]
+  },
+  {
+   "id": "05a",
+   "slug": "runtime",
+   "title": "Stepping, tiers, sleep, drape",
+   "kind": "feature",
+   "master_sections": [
+    "P-09",
+    "P-10"
+   ],
+   "wave": 4,
+   "complexity": "L",
+   "depends_on": [
+    "04a"
+   ],
+   "dependency_reasons": {
+    "04a": "uploads the strand texture and rebuilds bound cards"
+   },
+   "requirements": [
+    "R09",
+    "R10"
+   ],
+   "goal": "createPhysics(system) runs the solver at a fixed step on any frame rate and any machine.",
+   "deliverables": [
+    "src/hair/physics.js",
+    "tools/film.js: filmstrips from the real page"
+   ],
+   "write_set": [
+    "src/hair/physics.js",
+    "src/hair/strands.js",
+    "src/hair/index.js",
+    "src/hair/main.js",
+    "src/hair/gui.js",
+    ".plan/hair-physics-1-core/tools"
+   ],
+   "skip_stages": {
+    "A": "docs/hair-physics/DESIGN.md already is the design; only choices it leaves open go into DECISIONS.md"
+   },
+   "stages": {
+    "B": {
+     "phases": [
+      {
+       "title": "Build",
+       "tasks": [
+        {
+         "text": "src/hair/physics.js: update(dt, drivers), step(seconds), reset(), stats, dispose(); fixed h with the remainder carried over, dt capped at 1/20 s, tiers high, low and minimal, reset on jumps",
+         "verify": "step(2) twice from reset() gives identical positions; 60, 144 and 30 Hz end within 0.5 cm of each other after the same nod",
+         "requirements": [
+          "R09"
+         ]
+        },
+        {
+         "text": "Drape layers longer than 18 cm (DESIGN 5.11): 2.5 s, then line, position, normal and facing of every guide move along before occlusion and cards; a tier switch resamples and does not drape again",
+         "verify": "long-waves with physics: no guide deeper than 0.4 cm in the body; switching tiers moves the resting cards by less than 0.5 cm on average",
+         "requirements": [
+          "R10"
+         ]
+        },
+        {
+         "text": "Page: physics on by default, shadows redrawn while the hair is awake, sleep when nothing moves, drape on style choice and slider release only",
+         "verify": "During a slider drag no drape runs, after release exactly one; 3 s after the last motion stats.awake is false and no frame redraws shadows",
+         "requirements": [
+          "R09",
+          "R10"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "tools/film.js: filmstrip of 5 to 8 moments from the real page for any style, driver, view and mode; look at nod and turn of all simulated presets",
+         "verify": "Strips opened and compared with spike/img/nod.jpg: no kinks, no hair in the skin, no stretched cards, shadows keep up",
+         "requirements": [
+          "R09",
+          "R10"
+         ]
+        },
+        {
+         "text": "Measure drift, settling, snap, heap growth and automatic tier choice on the page",
+         "verify": "Drift at most 0.15 cm in 4 s; settled below 5 cm/s 2.5 s after a stop; a 35 degree snap stays finite; less than 200 kB heap per 300 frames; --throttle 6 ends in tier minimal",
+         "requirements": [
+          "R09"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "step() is deterministic and independent of the frame rate and the machine",
+     "requirements": [
+      "R09"
+     ],
+     "verified_by": "05a.C.P1.T2"
+    },
+    {
+     "text": "Long hair lies on the shoulders instead of running through them",
+     "requirements": [
+      "R10"
+     ],
+     "verified_by": "05a.C.P1.T1"
+    }
+   ]
+  },
+  {
+   "id": "06a",
+   "slug": "drivers",
+   "title": "Head motion, wind and the test hand",
+   "kind": "feature",
+   "master_sections": [
+    "P-11",
+    "P-12",
+    "P-13"
+   ],
+   "wave": 5,
+   "complexity": "L",
+   "depends_on": [
+    "05a"
+   ],
+   "dependency_reasons": {
+    "05a": "feeds drivers to physics.update()"
+   },
+   "requirements": [
+    "R11",
+    "R12",
+    "R13"
+   ],
+   "goal": "Things that move the hair, all as functions of simulated time, so that page, checks and filmstrips see the same motion.",
+   "deliverables": [
+    "src/hair/motion.js",
+    "src/hair/gesture.js",
+    "test hand on the page"
+   ],
+   "write_set": [
+    "src/hair/motion.js",
+    "src/hair/gesture.js",
+    "src/hair/solver.js",
+    "src/hair/physics.js",
+    "src/hair/main.js",
+    "src/hair/gui.js"
+   ],
+   "skip_stages": {
+    "A": "docs/hair-physics/DESIGN.md already is the design; only choices it leaves open go into DECISIONS.md"
+   },
+   "stages": {
+    "B": {
+     "phases": [
+      {
+       "title": "Head and wind",
+       "tasks": [
+        {
+         "text": "Head motion still, idle, turn, nod in src/hair/motion.js, and dragging the head with the pointer while a key is held",
+         "verify": "Filmstrips of turn, nod and idle for long-waves; a simulated drag turns the head and the orbit camera stays put",
+         "requirements": [
+          "R11"
+         ]
+        },
+        {
+         "text": "Wind with speed, direction and gusts; each point feels it by its openness from occlude()",
+         "verify": "Filmstrip at 300 cm/s; open points move at least twice as far as the innermost ones",
+         "requirements": [
+          "R12"
+         ]
+        }
+       ]
+      },
+      {
+       "title": "Hand",
+       "tasks": [
+        {
+         "text": "src/hair/gesture.js: touch surface per side and gesture stroke; takes hand measurements, returns joints; capsules are built from the joints",
+         "verify": "Filmstrips from left, right, quarter and front: palm and fingers lie on the hair, no strand through fingers, hair moves 4 to 20 cm",
+         "requirements": [
+          "R13"
+         ]
+        },
+        {
+         "text": "Gesture comb with look-ahead, ending above the shoulder; both gestures mirrored",
+         "verify": "Filmstrips of both sides: strands pass between the fingers, nothing is caught behind the shoulder, no trembling",
+         "requirements": [
+          "R13"
+         ]
+        },
+        {
+         "text": "Draw the test hand on the page and drive it from the page loop",
+         "verify": "hair.html?style=long-waves&hand=stroke shows the hand and hair in motion, all three modes",
+         "requirements": [
+          "R13"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Filmstrips of long-waves, wavy-bob, ponytail and short-curly with turn, nod, wind, stroke and comb; open every one, name what is wrong, fix it",
+         "verify": "20 strips reviewed by eye; findings and fixes noted in HARNESS.md or DECISIONS.md",
+         "requirements": [
+          "R11",
+          "R12",
+          "R13"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "All four presets look right under all five drivers",
+     "requirements": [
+      "R11",
+      "R12",
+      "R13"
+     ],
+     "verified_by": "06a.C.P1.T1"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "Numbers pass but the motion looks wrong",
+     "response": "Name the fault from the strip first (kink, trap, jitter, stretch), then change one thing"
+    }
+   ]
+  },
+  {
+   "id": "07a",
+   "slug": "finish",
+   "title": "Controls, checks, README, memory",
+   "kind": "integration",
+   "master_sections": [
+    "P-15",
+    "P-16",
+    "P-17",
+    "P-18"
+   ],
+   "wave": 6,
+   "complexity": "M",
+   "depends_on": [
+    "06a"
+   ],
+   "dependency_reasons": {
+    "06a": "exposes and checks all drivers"
+   },
+   "requirements": [
+    "R15",
+    "R16",
+    "R17",
+    "R18"
+   ],
+   "goal": "Everything reachable from GUI and URL, guarded by check(), and usable in another project.",
+   "deliverables": [
+    "GUI folder Physics",
+    "check part physics",
+    "README section and example"
+   ],
+   "write_set": [
+    "src/hair/gui.js",
+    "src/hair/main.js",
+    "src/hair/check.js",
+    "src/hair/README.md",
+    "src/hair/solver.js",
+    "src/hair/physics.js",
+    "docs/hair-physics/DESIGN.md"
+   ],
+   "skip_stages": {
+    "A": "docs/hair-physics/DESIGN.md already is the design; only choices it leaves open go into DECISIONS.md"
+   },
+   "stages": {
+    "B": {
+     "phases": [
+      {
+       "title": "Build",
+       "tasks": [
+        {
+         "text": "GUI folder Physics (on, tier, stiffness, hold, wind, head motion, hand gesture and side) and URL parameters physics, tier, wind, motion, hand",
+         "verify": "Each URL parameter and each control changes the state it names; physics=0 renders the old presets unchanged",
+         "requirements": [
+          "R15"
+         ]
+        },
+        {
+         "text": "check.js part physics: every row of DESIGN 11 that applies to the bust, for every simulated preset, also one preset at a time",
+         "verify": "check('physics') is empty for all simulated presets; each limit fails when set to an impossible value",
+         "requirements": [
+          "R16"
+         ]
+        },
+        {
+         "text": "README: physics in another three.js project, with one runnable example",
+         "verify": "The example, copied word for word into an empty Vite project with npm three, runs without errors and the hair moves",
+         "requirements": [
+          "R17"
+         ]
+        },
+        {
+         "text": "Memory (DESIGN 5.5): a slowly moving offset lets hair stay slightly ruffled after a stroke; off in the checks",
+         "verify": "With memory hair is 0.2 to 2 cm off its style 2 s after a stroke and back within 0.3 cm after 30 s; without it check('physics') still passes",
+         "requirements": [
+          "R18"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Time high at 1x, low at 4x and minimal at 6x, each alone",
+         "verify": "p95 at most 7, 12 and 13 ms with the hand moving through long-waves",
+         "requirements": [
+          "R16"
+         ]
+        },
+        {
+         "text": "Build and check the built page",
+         "verify": "`npx vite build --outDir <scratch>` succeeds; the built page passes check('physics') and all other parts",
+         "requirements": [
+          "R15",
+          "R16"
+         ]
+        },
+        {
+         "text": "Final look at every filmstrip after all changes; correct DESIGN.md where reality differed",
+         "verify": "Strips of all four presets with all five drivers reviewed again; DESIGN.md marks what ran as [tested]",
+         "requirements": [
+          "R16"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "Every row of DESIGN 11 for the bust passes on all simulated presets, timing included",
+     "requirements": [
+      "R16"
+     ],
+     "verified_by": "07a.C.P1.T1"
+    },
+    {
+     "text": "The built page passes the same check",
+     "requirements": [
+      "R15",
+      "R16"
+     ],
+     "verified_by": "07a.C.P1.T2"
+    },
+    {
+     "text": "A stranger can add physics from the README alone",
+     "requirements": [
+      "R17"
+     ],
+     "verified_by": "07a.B.P1.T3"
+    }
+   ]
+  }
+ ]
+}

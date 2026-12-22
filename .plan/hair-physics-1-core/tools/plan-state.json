@@ -1,0 +1,530 @@
+{
+  "modules": {
+    "01a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "docs/hair-physics/DESIGN.md already is the design; only choices it leaves open go into DECISIONS.md"
+        },
+        "B": {
+          "status": "done",
+          "reason": "field and throttling work",
+          "evidence": "",
+          "at": "2026-12-22T14:14:22+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "field checked against brute force and parity",
+          "evidence": "",
+          "at": "2026-12-22T14:14:22+00:00"
+        }
+      },
+      "tasks": {
+        "01a.B.P1.T1": {
+          "status": "done",
+          "reason": "shot.mjs --throttle: busy loop 111 ms plain, 466 ms at 4",
+          "evidence": "",
+          "at": "2026-12-22T14:14:22+00:00"
+        },
+        "01a.B.P1.T2": {
+          "status": "done",
+          "reason": "src/hair/sdf.js: bust in 155 ms; outside the skin up to 2 cm 99% of points within 0.13 cm of brute force, worst 0.32 behind the ear (see B-01)",
+          "evidence": "",
+          "at": "2026-12-22T14:14:22+00:00"
+        },
+        "01a.C.P1.T1": {
+          "status": "done",
+          "reason": "sign equals ray parity at 1500 points above y=-8; below the cut positive; compare.mjs 0% on itself, 35% ponytail against bob",
+          "evidence": "",
+          "at": "2026-12-22T14:14:22+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-22T14:10:31+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T14:14:22+00:00",
+          "reason": "Stage B Build complete: field and throttling work",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T14:14:22+00:00",
+          "reason": "Stage C Integrate complete: field checked against brute force and parity",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "02a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "docs/hair-physics/DESIGN.md already is the design; only choices it leaves open go into DECISIONS.md"
+        },
+        "B": {
+          "status": "done",
+          "reason": "strands, physics data and long-waves ready",
+          "evidence": "",
+          "at": "2026-12-22T14:25:29+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "old presets unchanged, new preset passes every check",
+          "evidence": "",
+          "at": "2026-12-22T14:25:29+00:00"
+        }
+      },
+      "tasks": {
+        "02a.B.P1.T1": {
+          "status": "done",
+          "reason": "strands 42/360/393 as in the spike, bindings never move back, points even along the line (chords up to 15% shorter in bends); 64 of 64 old pictures unchanged",
+          "evidence": "",
+          "at": "2026-12-22T14:17:59+00:00"
+        },
+        "02a.B.P1.T2": {
+          "status": "done",
+          "reason": "shape, hold, spacing, spring, thick per layer, flat stiffness and hold; check() empty",
+          "evidence": "",
+          "at": "2026-12-22T14:17:59+00:00"
+        },
+        "02a.B.P2.T1": {
+          "status": "done",
+          "reason": "layer fields parting and hang, turnOutward(), preset long-waves (1870 cards, 79,390 triangles, 304 strands, rebuild 65 ms); all check parts pass, old presets unchanged",
+          "evidence": "",
+          "at": "2026-12-22T14:25:29+00:00"
+        },
+        "02a.B.P2.T2": {
+          "status": "done",
+          "reason": "draped in the spike bench and looked at from 8 sides: over the shoulders, free face, no beard, inside of the hair dark brown instead of black",
+          "evidence": "",
+          "at": "2026-12-22T14:25:29+00:00"
+        },
+        "02a.C.P1.T1": {
+          "status": "done",
+          "reason": "check() empty for all parts and presets; compare.mjs 64 of 64 pictures at 0.000%",
+          "evidence": "",
+          "at": "2026-12-22T14:25:29+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-22T14:10:31+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T14:25:29+00:00",
+          "reason": "Stage B Build complete: strands, physics data and long-waves ready",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T14:25:29+00:00",
+          "reason": "Stage C Integrate complete: old presets unchanged, new preset passes every check",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "03a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "docs/hair-physics/DESIGN.md already is the design; only choices it leaves open go into DECISIONS.md"
+        },
+        "B": {
+          "status": "done",
+          "reason": "port exact, new parts tested one by one",
+          "evidence": "",
+          "at": "2026-12-22T14:49:59+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "solver within all limits",
+          "evidence": "",
+          "at": "2026-12-22T14:49:59+00:00"
+        }
+      },
+      "tasks": {
+        "03a.B.P1.T1": {
+          "status": "done",
+          "reason": "bit-identical to the spike in nod, stroke, comb with wind (long-waves) and stroke (bob) when its factors are kept in 64 bits; 32-bit factors only change rounding; p95 4.9 ms against 6.5",
+          "evidence": "",
+          "at": "2026-12-22T14:30:56+00:00"
+        },
+        "03a.B.P1.T2": {
+          "status": "done",
+          "reason": "settings per strand, stiffness and hold factors, turn limit, reset beyond 1 rad or 30 cm, springs that rest where they were styled; 0.05 MB garbage per 300 frames with head, hand and wind (HeapProfiler)",
+          "evidence": "",
+          "at": "2026-12-22T14:38:31+00:00"
+        },
+        "03a.B.P1.T3": {
+          "status": "done",
+          "reason": "second field turning against the head: never inside it, friction drags hair 0.97 of 3.82 cm (1.58 with friction 2), settles below 8 cm/s; the open-rim rule of the field had to be fixed for it",
+          "evidence": "",
+          "at": "2026-12-22T14:45:44+00:00"
+        },
+        "03a.C.P1.T1": {
+          "status": "done",
+          "reason": "all rows of DESIGN 11 hold for 4 presets x still, nod, turn, stroke; p95 5.0-5.8 / 9.5 / 10.2 ms against 7 / 12 / 13; same hash in two runs and two page loads",
+          "evidence": "",
+          "at": "2026-12-22T14:49:59+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-22T14:10:31+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T14:49:59+00:00",
+          "reason": "Stage B Build complete: port exact, new parts tested one by one",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T14:49:59+00:00",
+          "reason": "Stage C Integrate complete: solver within all limits",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "04a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "docs/hair-physics/DESIGN.md already is the design; only choices it leaves open go into DECISIONS.md"
+        },
+        "B": {
+          "status": "done",
+          "reason": "everything that draws hair follows the strands",
+          "evidence": "",
+          "at": "2026-12-22T14:53:35+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "shader picture equals CPU skinning",
+          "evidence": "",
+          "at": "2026-12-22T14:53:35+00:00"
+        }
+      },
+      "tasks": {
+        "04a.B.P1.T1": {
+          "status": "done",
+          "reason": "one chunk in follow.js for cards and shadows, swayed() and the check part sway gone; 64 of 64 old pictures within 0.001%, all check parts pass",
+          "evidence": "",
+          "at": "2026-12-22T14:52:44+00:00"
+        },
+        "04a.B.P1.T2": {
+          "status": "done",
+          "reason": "hero triangles with physics: long-waves 86,010 of 90,000, ponytail 59,950, bob 59,714, curls 53,298 of 60,000; without physics as before; bounding sphere grown",
+          "evidence": "",
+          "at": "2026-12-22T14:53:15+00:00"
+        },
+        "04a.B.P1.T3": {
+          "status": "done",
+          "reason": "solid view with its own shadow material and guide lines use the same chunk; same outline in all three modes, looked at for long-waves and ponytail",
+          "evidence": "",
+          "at": "2026-12-22T14:53:35+00:00"
+        },
+        "04a.C.P1.T1": {
+          "status": "done",
+          "reason": "shader against CPU at most 0.004% of pixels in 3 modes x 2 styles, shadows included; 172 and 183 rows inside the hand before the push, 0 after; 294 rows of tied hair pushed",
+          "evidence": "",
+          "at": "2026-12-22T14:53:35+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-22T14:10:31+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T14:53:35+00:00",
+          "reason": "Stage B Build complete: everything that draws hair follows the strands",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T14:53:35+00:00",
+          "reason": "Stage C Integrate complete: shader picture equals CPU skinning",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "05a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "docs/hair-physics/DESIGN.md already is the design; only choices it leaves open go into DECISIONS.md"
+        },
+        "B": {
+          "status": "done",
+          "reason": "runtime, draping and page wiring work",
+          "evidence": "",
+          "at": "2026-12-22T15:01:14+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "real time on all machine speeds, sleeps, drapes once",
+          "evidence": "",
+          "at": "2026-12-22T15:04:23+00:00"
+        }
+      },
+      "tasks": {
+        "05a.B.P1.T1": {
+          "status": "done",
+          "reason": "step(2) twice identical for 4 presets; 30, 144, 240 Hz and uneven frames against 60 Hz: 0.003-0.06 cm apart on average (single strands of long hair choose another side of the shoulder, up to 5.8 cm); sleeps 1-6 s after a stop, wakes at once",
+          "evidence": "",
+          "at": "2026-12-22T14:58:04+00:00"
+        },
+        "05a.B.P1.T2": {
+          "status": "done",
+          "reason": "low tier with early stop: long-waves 113 ms, same pose as 2.5 s in high within 0.02 cm; 0 of 44,880 guide points inside the body; tier switches keep the pose (hair 0.01-0.11 cm off its style); at most 420 strands, so extreme sliders build in 0.45 s",
+          "evidence": "",
+          "at": "2026-12-22T15:00:37+00:00"
+        },
+        "05a.B.P1.T3": {
+          "status": "done",
+          "reason": "physics on by default; dragging a slider 0 drapes, release 1, new style 1; 3.5 s after the last change asleep, 0 shadow redraws per second; physics=0 as before",
+          "evidence": "",
+          "at": "2026-12-22T15:01:14+00:00"
+        },
+        "05a.C.P1.T1": {
+          "status": "done",
+          "reason": "tools/film.js; nod and turn of 4 presets looked at, also close up: hair flows over the shoulders, parting stays closed, no kinks, shadows follow; hair lying across the crown removed (parting acts right from the crown)",
+          "evidence": "",
+          "at": "2026-12-22T15:02:28+00:00"
+        },
+        "05a.C.P1.T2": {
+          "status": "done",
+          "reason": "drift 0.05 cm, settled below 4.5 cm/s (bob) and 1 cm/s (others), 35 degree snap finite; own garbage 0.11 MB per 300 frames (three Matrix4.invert adds 0.23); auto tier right from the first frame: high at 1x, low at 4x, minimal at 6x",
+          "evidence": "",
+          "at": "2026-12-22T15:04:23+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-22T14:10:31+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T15:01:14+00:00",
+          "reason": "Stage B Build complete: runtime, draping and page wiring work",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T15:04:23+00:00",
+          "reason": "Stage C Integrate complete: real time on all machine speeds, sleeps, drapes once",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "06a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "docs/hair-physics/DESIGN.md already is the design; only choices it leaves open go into DECISIONS.md"
+        },
+        "B": {
+          "status": "done",
+          "reason": "head, wind and both gestures work on the page",
+          "evidence": "",
+          "at": "2026-12-22T15:21:23+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "all four presets look right under all five drivers",
+          "evidence": "",
+          "at": "2026-12-22T15:21:23+00:00"
+        }
+      },
+      "tasks": {
+        "06a.B.P1.T1": {
+          "status": "done",
+          "reason": "motion.js: still, idle, turn, nod in bursts of 2.5 s and rest; shift-drag turns the head 0.77 rad with the camera still, plain drag orbits; strips from left, back and front looked at",
+          "evidence": "",
+          "at": "2026-12-22T15:07:18+00:00"
+        },
+        "06a.B.P1.T2": {
+          "status": "done",
+          "reason": "windAt(): speed, direction, gusts; open hair moves 2-3 times as far as the innermost (ponytail 1.9-2.1, bob 20); strips at 3, 5 and 7 m/s looked at",
+          "evidence": "",
+          "at": "2026-12-22T15:08:43+00:00"
+        },
+        "06a.B.P2.T1": {
+          "status": "done",
+          "reason": "gesture.js: touch surface per side, stroke, joints, capsules; looked at from 4 sides: palm and fingers lie on the hair, wrist and thumb stay off the face, hand lifts past the shoulder; hair moves 5.6 and 7.6 cm, back within 0.01 cm",
+          "evidence": "",
+          "at": "2026-12-22T15:15:36+00:00"
+        },
+        "06a.B.P2.T2": {
+          "status": "done",
+          "reason": "comb rebuilt as a person holds the hand: from below and outside, palm to the head, fingers slanting in along it; ends above the shoulder; both sides filmed; check(physics) passes for 4 presets",
+          "evidence": "",
+          "at": "2026-12-22T15:18:43+00:00"
+        },
+        "06a.B.P2.T3": {
+          "status": "done",
+          "reason": "hair.html?hand=stroke: hand and hair move in all three panels (live picture); gesture restarts after 2.5 s, with every new hairstyle, and per side",
+          "evidence": "",
+          "at": "2026-12-22T15:18:43+00:00"
+        },
+        "06a.C.P1.T1": {
+          "status": "done",
+          "reason": "20 strips opened; found and fixed: hair lying across the crown lifted like a handle, hand stroked on below the hair, comb stood still on ponytail and curls; check(physics) passes for 4 presets",
+          "evidence": "",
+          "at": "2026-12-22T15:21:23+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-22T14:10:31+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T15:21:23+00:00",
+          "reason": "Stage B Build complete: head, wind and both gestures work on the page",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T15:21:23+00:00",
+          "reason": "Stage C Integrate complete: all four presets look right under all five drivers",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "07a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "docs/hair-physics/DESIGN.md already is the design; only choices it leaves open go into DECISIONS.md"
+        },
+        "B": {
+          "status": "done",
+          "reason": "controls, checks, README and memory in place",
+          "evidence": "",
+          "at": "2026-12-22T15:35:11+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "every row of DESIGN 11 holds on all simulated presets, dev and built page",
+          "evidence": "",
+          "at": "2026-12-22T15:57:19+00:00"
+        }
+      },
+      "tasks": {
+        "07a.B.P1.T1": {
+          "status": "done",
+          "reason": "folder Physics with on, tier, stiffness, hold, wind and its direction, head, hand, side; URL physics, tier, wind, motion, hand; each one tried and seen to act; unknown values are refused with the list of valid ones",
+          "evidence": "",
+          "at": "2026-12-22T15:22:44+00:00"
+        },
+        "07a.B.P1.T2": {
+          "status": "done",
+          "reason": "check(physics[, preset]): drift, stretch, depth, rows in the hand, stroke distance, return, settling, snap for 4 presets, turn, nod, wind and both hands on both sides: empty; with impossible limits all 33-35 fail; check(speed) for the timing rows on request",
+          "evidence": "",
+          "at": "2026-12-22T15:23:45+00:00"
+        },
+        "07a.B.P1.T3": {
+          "status": "done",
+          "reason": "README section Physics; both examples copied word for word run on npm three r170 and r188 without errors and the hair moves; the whole demo page passes all check parts there too",
+          "evidence": "",
+          "at": "2026-12-22T15:26:37+00:00"
+        },
+        "07a.B.P1.T4": {
+          "status": "done",
+          "reason": "hair that was moved keeps up to 3 cm of it and forgets in 8 s: 95% of the points within 0.2-0.5 cm after stroke and comb, 0.6-1.4 after a nod, at most 0.04 after 30 s; looked at next to the same comb without it; check(physics) passes with memory off",
+          "evidence": "",
+          "at": "2026-12-22T15:32:52+00:00"
+        },
+        "07a.C.P1.T1": {
+          "status": "done",
+          "reason": "long-waves, head nodding and hand stroking at once, 95% of the frames: high 5.7 ms (limit 7), low at 4x slower 10.2 (12), minimal at 6x slower 10.9 (13)",
+          "evidence": "",
+          "at": "2026-12-22T15:35:56+00:00"
+        },
+        "07a.C.P1.T2": {
+          "status": "done",
+          "reason": "npx vite build succeeds; on the built page check(physics) passes for 4 presets and all 8 other parts pass; index.html still runs",
+          "evidence": "",
+          "at": "2026-12-22T15:36:39+00:00"
+        },
+        "07a.C.P1.T3": {
+          "status": "done",
+          "reason": "20 strips opened twice, right hand from 3 sides; an independent review found memory frozen by sleep, the torso ignored while draping and a stroke that ended early: fixed, all proofs repeated (dev, built page, npm r170 and r188); DESIGN.md corrected, only gestures per style is still [new]",
+          "evidence": "",
+          "at": "2026-12-22T15:57:19+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-22T14:10:31+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T15:35:11+00:00",
+          "reason": "Stage B Build complete: controls, checks, README and memory in place",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T15:57:19+00:00",
+          "reason": "Stage C Integrate complete: every row of DESIGN 11 holds on all simulated presets, dev and built page",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    }
+  }
+}

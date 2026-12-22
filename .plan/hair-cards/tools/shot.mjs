@@ -8,6 +8,8 @@
 //   --wait <js>      readiness condition            (default: window.__ready === true)
 //   --size WxH       viewport                       (default: 1280x720)
 //   --timeout <ms>   give up waiting                (default: 30000)
+//   --throttle <n>   slow the page's CPU down n times once it is ready, as on weak hardware
+//   --heap <js>      run this after --eval and print which functions create garbage (warm the code up in --eval first)
 //
 // Boots Vite in-process on a free port, so nothing has to be running and nothing is left behind.
 // Any uncaught page error or console.error fails the check.
@@ -28,9 +30,11 @@ const expr = opt("eval", "")
 const views = opt("views", "")
 const [width, height] = opt("size", "1280x720").split("x").map(Number)
 const timeout = Number(opt("timeout", 30000))
+const throttle = Number(opt("throttle", 1))
+const heap = opt("heap", "")
 const [target, out] = args
 if (!target) {
-	console.error("usage: shot.mjs '<page?query>' [out.png] [--assert js] [--eval js] [--views a,b] [--wait js] [--size WxH] [--timeout ms]")
+	console.error("usage: shot.mjs '<page?query>' [out.png] [--assert js] [--eval js] [--views a,b] [--wait js] [--size WxH] [--timeout ms] [--throttle n] [--heap js]")
 	process.exit(2)
 }
 
@@ -97,6 +101,21 @@ try {
 		if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
 		return r.result.value
 	}
+	// Also counts what the collector has already taken away. A finer interval than 2048 bytes can hang the browser.
+	const findGarbage = async (expression) => {
+		await send("HeapProfiler.enable")
+		await send("HeapProfiler.startSampling", { samplingInterval: 2048, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true })
+		await evaluate(expression)
+		const { head } = (await send("HeapProfiler.stopSampling")).profile
+		const sums = new Map()
+		const walk = ({ callFrame, selfSize, children }) => {
+			const name = `${callFrame.functionName || "(anonymous)"} ${callFrame.url.split("/").pop().split("?")[0]}:${callFrame.lineNumber + 1}`
+			if (selfSize) sums.set(name, (sums.get(name) ?? 0) + selfSize)
+			children.forEach(walk)
+		}
+		walk(head)
+		for (const [name, size] of [...sums].sort((a, b) => b[1] - a[1]).slice(0, 12)) console.log(`${(size / 1024).toFixed(1).padStart(9)} kB  ${name}`)
+	}
 	const capture = async (file) => {
 		mkdirSync(dirname(file), { recursive: true })
 		writeFileSync(file, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64"))
@@ -117,11 +136,13 @@ try {
 
 	if (ready) {
 		ok = true
+		if (throttle > 1) await send("Emulation.setCPUThrottlingRate", { rate: throttle })
 		if (assertion && !(await evaluate(assertion))) {
 			ok = false
 			console.error("ASSERT FAILED:", assertion)
 		}
 		if (expr) console.log(await evaluate(expr))
+		if (heap) await findGarbage(heap)
 	}
 	if (out && views && ready)
 		for (const view of views.split(",")) {

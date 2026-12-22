@@ -3,6 +3,7 @@
 // growGuides() returns a block, the only thing the rest of the generator needs to know about hair:
 //   count, samples         guides in the block and points per guide
 //   position, normal       samples * count points; the normal points away from the head (or out of the tail)
+//   line                   the same points before waves and coils were added: the way the hair as a whole runs
 //   facing                 only for coils: where the flat side of a card points, which is out of the coil
 //   clump                  per guide, the guide at the centre of its clump
 //   id                     identity per guide, for every later random choice
@@ -13,6 +14,10 @@ const { clamp, lerp, smoothstep } = MathUtils
 const TAU = Math.PI * 2
 const SCALP_AREA = 550 // square centimetres of hair that a tail gathers
 const SKIN = 0.06 // cm that hair keeps from the surface
+const REST = 0.5 // cm above the shoulders at which long hair comes to lie
+
+/** Whether a layer hangs down past the jaw: there its inside shows, and outwards no longer means away from the head. */
+export const isLong = ({ path, length }) => path === "fall" && length > 18
 
 /** The ways a guide can grow. */
 export const PATHS = { fall, gather, tail, wrap }
@@ -39,6 +44,7 @@ export function growGuides(layer, field, style) {
 	for (let g = 0; g < count; g++) grow(g, roots)
 	if (layer.cut > -Infinity) trim(block, field.center.y + layer.cut)
 	gatherClumps(block, layer)
+	block.line = block.position.slice()
 	bend(block, layer)
 	settle(block, field)
 	return block
@@ -53,6 +59,7 @@ export function debugColor(block, g) {
 }
 
 const [p, q, n, t, side, target, from, to, normal, previous] = Array.from({ length: 10 }, () => new Vector3())
+const RIGHT = new Vector3(1, 0, 0)
 
 // ---- paths: each returns a function that writes the centre line and outward normals of guide g ----
 
@@ -181,6 +188,8 @@ function fall(layer, field, style, block) {
 	const { samples } = layer
 	const crown = new Vector3()
 	const phase = style.seed * 1.7
+	const hangs = layer.hang > -Infinity
+	const away = [0, 0, 0]
 
 	return (g, roots) => {
 		const id = block.id[g]
@@ -199,6 +208,16 @@ function fall(layer, field, style, block) {
 			.multiplyScalar(parting)
 			.add(field.crown)
 			.normalize()
+		if (layer.parting) {
+			// A parting line: hair leaves it at a right angle, from the point beside its root, and never crosses it. Behind the end
+			// of the line it fans out, a little irregularly. Nothing may lie across the rest: in motion it would come loose.
+			// Both have to be directions from the head's centre: on the forehead, any difference points down over the face.
+			n.subVectors(p, field.center).normalize()
+			const forward = clamp(Math.atan2(n.z, n.y) - Math.atan2(field.crown.z, field.crown.y), 0, MathUtils.degToRad(layer.parting))
+			crown.copy(field.crown).applyAxisAngle(RIGHT, forward)
+			if (!forward) crown.x += (hash(id, 13) - 0.5) * 0.3
+			crown.normalize()
+		}
 		flow(target)
 		target.x += (hash(id, 3) - 0.5) * layer.randomness
 		target.y += (hash(id, 4) - 0.5) * layer.randomness
@@ -214,6 +233,13 @@ function fall(layer, field, style, block) {
 			p.addScaledVector(t, step)
 			const height = lift * (1 - Math.exp((-4 * (j + 1)) / samples))
 			pushOut(p, field, height)
+			if (hangs) {
+				// Hair that reaches a shoulder slides over it, to the front or the back rather than along it to the arm.
+				const inside = REST - field.body(p.x, p.y, p.z, away)
+				q.fromArray(away)
+				q.x *= 0.3
+				if (inside > 0) p.addScaledVector(q, inside / Math.max(q.dot(normal.fromArray(away)), 0.3))
+			}
 			n.subVectors(p, field.center)
 			if (layer.hug) {
 				// Pull hair that floats off back in, but only down to a ball: a full hairstyle does not follow the neck.
@@ -229,9 +255,11 @@ function fall(layer, field, style, block) {
 	// Where hair wants to go at p: over the scalp away from the crown, down and `sweep` back, wandering by `swirl`.
 	function flow(out) {
 		out.copy(crown).addScaledVector(n, -crown.dot(n)).negate()
-		out.divideScalar(Math.max(out.length(), 0.2))
+		out.divideScalar(Math.max(out.length(), layer.parting ? 1e-3 : 0.2)) // next to a parting line, every hair takes a side
+		const held = hangs ? smoothstep(p.y - field.center.y, layer.hang - 4, layer.hang + 4) : 1 // by the head
+		out.multiplyScalar(held)
 		out.y -= layer.gravity * 0.8
-		out.z -= layer.sweep
+		out.z -= layer.sweep * held
 		if (layer.swirl) {
 			const k = TAU / layer.swirlSize
 			const wander = Math.sin(p.x * k + 1.9 * Math.sin(p.y * k * 0.8 + phase)) + Math.sin(p.z * k * 0.9 + 1.7 * Math.sin(p.x * k * 0.85 - phase))
@@ -281,14 +309,20 @@ function trim(block, height) {
 function gatherClumps(block, layer) {
 	const { count, samples, position, clump, id } = block
 	const key = Math.round((samples - 1) * 0.35) // compare guides where they have spread out
+	const hangs = layer.hang > -Infinity
 	const centres = []
 	const limit = layer.clumpSize * layer.clumpSize
+	const apart = (a, b, j) => {
+		const o = (a * samples + j) * 3
+		const k = (b * samples + j) * 3
+		return (position[k] - position[o]) ** 2 + (position[k + 1] - position[o + 1]) ** 2 + (position[k + 2] - position[o + 2]) ** 2
+	}
 	for (let g = 0; g < count; g++) {
-		const o = (g * samples + key) * 3
 		let best = Infinity
 		for (let c = 0; c < centres.length; c++) {
-			const k = (centres[c] * samples + key) * 3 // same point on the centre guide
-			const d = (position[k] - position[o]) ** 2 + (position[k + 1] - position[o + 1]) ** 2 + (position[k + 2] - position[o + 2]) ** 2
+			let d = apart(g, centres[c], key)
+			// Hair on both sides of a shoulder is no clump: the tips may lie twice as far apart, not more.
+			if (hangs && d < best) d = Math.max(d, apart(g, centres[c], samples - 1) / 4)
 			if (d < best) {
 				best = d
 				clump[g] = centres[c]
@@ -361,12 +395,38 @@ function bend(block, layer) {
 	}
 }
 
-/** Pushes every point that ended up inside the head back out. */
-function settle(block, field) {
-	for (let o = 0; o < block.position.length; o += 3) {
-		p.fromArray(block.position, o)
-		if (pushOut(p, field, SKIN)) p.toArray(block.position, o)
+/**
+ * Turns the normals of long loose hair below the jaw to point away from the neck. While hair lies on the head, away from
+ * the head's centre is outwards; farther down that direction runs along the hair, and cards and light would follow it.
+ */
+export function turnOutward({ layer, position, normal }, { center }) {
+	if (!isLong(layer)) return
+	for (let o = 0; o < position.length; o += 3) {
+		const amount = clamp((center.y - 3.5 - position[o + 1]) / 10, 0, 1)
+		if (!amount) continue
+		q.set(position[o] - center.x, 0, position[o + 2] - center.z + 2).normalize()
+		n.fromArray(normal, o).lerp(q, amount).normalize().toArray(normal, o)
 	}
+}
+
+/** Pushes every point that ended up inside the head back out, and hanging hair also out of the shoulders. */
+function settle({ layer, position }, field) {
+	for (let o = 0; o < position.length; o += 3) {
+		p.fromArray(position, o)
+		if (pushOut(p, field, SKIN)) p.toArray(position, o)
+	}
+	if (layer.hang > -Infinity) clearBody(position, field)
+}
+
+/** Pushes points out of the whole body, shoulders included. Exact, unlike the head's radius per direction. */
+export function clearBody(points, field) {
+	const away = [0, 0, 0]
+	for (let o = 0; o < points.length; o += 3)
+		for (let i = 0; i < 4; i++) {
+			const inside = SKIN - field.body(points[o], points[o + 1], points[o + 2], away)
+			if (inside <= 0) break
+			for (let c = 0; c < 3; c++) points[o + c] += away[c] * (inside + 0.01)
+		}
 }
 
 /**

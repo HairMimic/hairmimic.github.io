@@ -2,6 +2,7 @@
 import { DoubleSide, MathUtils, Mesh, MeshStandardMaterial, Vector3 } from "three"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
+import { meshSdf } from "./sdf.js"
 
 /** Loads one node of a glTF file as a single clay mesh with its transform baked in. */
 export async function loadHead(url, nodeName) {
@@ -37,16 +38,20 @@ const HAIRLINE = [87, 86, 86, 90, 92, 99, 105, 107, 101, 80, 75, 77, 84, 93, 102
  *
  * The defaults fit the bundled bust. For another head pass its own `center`, `crown` and `hairline`.
  *
- * ponytail: one surface per direction, so hair collides with skull, ears and neck but not with shoulders. Long loose hair
- * needs a second map or a BVH.
+ * One surface per direction knows skull, ears and neck, but no shoulders: for those there are `distance` and `body`.
+ *
+ * Shoulders that do not turn with the head are a mesh of their own. Pass their distance field, from meshSdf(), as `torso`:
+ * hair then grows, falls and moves around them too, and a stroking hand feels them.
  */
-export function createHeadField(mesh, { center = [0, 9.5, -4], crown = [0, 0.8, -0.6], hairline = HAIRLINE } = {}) {
+export function createHeadField(mesh, { center = [0, 9.5, -4], crown = [0, 0.8, -0.6], hairline = HAIRLINE, torso = null } = {}) {
 	if (!mesh.geometry.index) throw new Error("The head needs an indexed geometry; run mergeVertices() on it first.")
 	const origin = new Vector3(...center)
 	const up = new Vector3(...crown).normalize()
 	const front = new Vector3(0, 0, 1).addScaledVector(up, -up.z).normalize()
 	const side = new Vector3().crossVectors(up, front)
 	const table = bakeRadius(mesh.geometry, origin, up, front, side)
+	let distance
+	let body
 
 	// Result of the last locate(): shared on purpose, lookups run hundreds of thousands of times per rebuild.
 	let polar = 0
@@ -118,11 +123,35 @@ export function createHeadField(mesh, { center = [0, 9.5, -4], crown = [0, 0.8, 
 			return (MathUtils.degToRad(edge) - polar) * (sample(polar, around) || 10) // no surface: still "outside"
 		},
 
+		torso,
+
+		/** (x, y, z, out?) => cm to the whole mesh of the head, from meshSdf(). In the mesh's space; baked on first use. */
+		get distance() {
+			return (distance ??= meshSdf(mesh.geometry))
+		},
+
+		/** The same for everything solid at rest: head and torso. */
+		get body() {
+			return (body ??= torso ? nearer(this.distance, torso) : this.distance)
+		},
+
 		/** Degrees around the crown axis: 0 at the front, 180 at the nape, positive towards +X. */
 		azimuth(x, y, z) {
 			locate(x, y, z)
 			return MathUtils.radToDeg(around)
 		},
+	}
+}
+
+/** Of two distance fields always the nearer surface, with its direction. */
+function nearer(a, b) {
+	const other = [0, 0, 0]
+	return (x, y, z, out) => {
+		const d = a(x, y, z, out)
+		const e = b(x, y, z, other)
+		if (d <= e) return d
+		if (out) for (let c = 0; c < 3; c++) out[c] = other[c]
+		return e
 	}
 }
 
