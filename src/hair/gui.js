@@ -1,6 +1,5 @@
 // The control panel of the hair page.
 import GUI from "three/addons/libs/lil-gui.module.min.js"
-import { GESTURES } from "./gesture.js"
 import { MOTIONS } from "./motion.js"
 import { TIER_NAMES } from "./physics.js"
 import { STYLES } from "./styles.js"
@@ -17,17 +16,19 @@ const RANGES = {
 
 /**
  * config   flat style settings, edited in place
- * state    { mode, spin, detail, physics, tier, wind, windFrom, motion, hand, side }, edited in place
+ * state    { body, mode, spin, detail, physics, tier, wind, windFrom, motion, hand, side }, edited in place
+ * bodies, modes, hands   what there is to choose from; onBody another body
  * onStyle  another preset was chosen; must refill `config`
  * onChange a setting that needs a rebuild: gets false while a slider is dragged and true once it is released
  * onColor  a setting that does not; onView mode, turntable or detail
  * onPhysics   physics was switched on or off; onTier another tier; onTune stiffness or hold
  * onMotion    another head motion; onHand another gesture or side
  */
-export function createGui({ container, config, state, modes, onStyle, onChange, onColor, onView, onPhysics, onTier, onTune, onMotion, onHand, onExport }) {
+export function createGui({ container, config, state, bodies, modes, hands, onBody, onStyle, onChange, onColor, onView, onPhysics, onTier, onTune, onMotion, onHand, onExport }) {
 	const gui = new GUI({ container, title: "Hair cards" })
 	const refresh = () => gui.controllersRecursive().forEach((c) => c.updateDisplay())
 
+	gui.add(state, "body", bodies).onChange(onBody)
 	gui.add(config, "style", Object.keys(STYLES)).onChange((name) => {
 		onStyle(name)
 		refresh()
@@ -44,8 +45,8 @@ export function createGui({ container, config, state, modes, onStyle, onChange, 
 	physics.add(state, "wind", 0, 12, 0.1).name("wind (m/s)")
 	physics.add(state, "windFrom", 0, 360, 5).name("from (degrees)")
 	physics.add(state, "motion", Object.keys(MOTIONS)).name("head (or shift-drag)").onChange(onMotion)
-	physics.add(state, "hand", ["none", ...Object.keys(GESTURES)]).onChange(onHand)
-	physics.add(state, "side", ["left", "right"]).onChange(onHand)
+	physics.add(state, "hand", hands).onChange(onHand)
+	physics.add(state, "side", ["left", "right", "both"]).onChange(onHand)
 
 	const shape = gui.addFolder("Shape")
 	const slider = (key, range) =>

@@ -40,17 +40,18 @@ const HAIRLINE = [87, 86, 86, 90, 92, 99, 105, 107, 101, 80, 75, 77, 84, 93, 102
  *
  * One surface per direction knows skull, ears and neck, but no shoulders: for those there are `distance` and `body`.
  *
+ * `distance` is the field of the head from meshSdf(), if it has to be baked in a special way.
+ *
  * Shoulders that do not turn with the head are a mesh of their own. Pass their distance field, from meshSdf(), as `torso`:
  * hair then grows, falls and moves around them too, and a stroking hand feels them.
  */
-export function createHeadField(mesh, { center = [0, 9.5, -4], crown = [0, 0.8, -0.6], hairline = HAIRLINE, torso = null } = {}) {
+export function createHeadField(mesh, { center = [0, 9.5, -4], crown = [0, 0.8, -0.6], hairline = HAIRLINE, torso = null, distance } = {}) {
 	if (!mesh.geometry.index) throw new Error("The head needs an indexed geometry; run mergeVertices() on it first.")
 	const origin = new Vector3(...center)
 	const up = new Vector3(...crown).normalize()
 	const front = new Vector3(0, 0, 1).addScaledVector(up, -up.z).normalize()
 	const side = new Vector3().crossVectors(up, front)
 	const table = bakeRadius(mesh.geometry, origin, up, front, side)
-	let distance
 	let body
 
 	// Result of the last locate(): shared on purpose, lookups run hundreds of thousands of times per rebuild.

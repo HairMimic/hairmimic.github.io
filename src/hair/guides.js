@@ -15,6 +15,9 @@ const TAU = Math.PI * 2
 const SCALP_AREA = 550 // square centimetres of hair that a tail gathers
 const SKIN = 0.06 // cm that hair keeps from the surface
 const REST = 0.5 // cm above the shoulders at which long hair comes to lie
+const FADED = 1 // cm: longer hair gets shorter in a fade, down to about this; shorter hair only gets sparser
+const STUBBLY = 0.35 // the lowest share of a fade, in which only such short hair grows
+const BESIDE = 0.35 // cm from a parting line within which hair starts on the line itself, or a bare stripe would show
 
 /** Whether a layer hangs down past the jaw: there its inside shows, and outwards no longer means away from the head. */
 export const isLong = ({ path, length }) => path === "fall" && length > 18
@@ -28,7 +31,16 @@ export function growGuides(layer, field, style) {
 	const atTie = layer.path === "tail" || layer.path === "wrap"
 	const roots = atTie
 		? tieRoots(Math.round(layer.density * SCALP_AREA), style.seed)
-		: scatterRoots(field, { density: layer.density, mode: style.roots, seed: style.seed, region: layer.region, thin: layer.thin })
+		: scatterRoots(field, {
+				density: layer.density,
+				mode: style.roots,
+				seed: style.seed,
+				region: layer.region,
+				thin: layer.thin,
+				line: layer.parting ? partingLine(layer, field) : null,
+				fade: layer.path === "fall" ? style.fade : null,
+				least: layer.length > FADED ? STUBBLY : 0,
+			})
 	const { count, id } = roots
 	const { samples } = layer
 	const block = {
@@ -58,8 +70,67 @@ export function debugColor(block, g) {
 	return color.set(colors[Math.floor(hash(block.id[block.clump[g]], 31) * colors.length)]).multiplyScalar(0.85 + 0.35 * hash(block.id[g], 30))
 }
 
-const [p, q, n, t, side, target, from, to, normal, previous] = Array.from({ length: 10 }, () => new Vector3())
-const RIGHT = new Vector3(1, 0, 0)
+const [p, q, n, t, side, target, from, to, normal, previous, nearest] = Array.from({ length: 11 }, () => new Vector3())
+
+/**
+ * How a layer is combed. Its list `comb` names places on the head, as directions from the centre, each with the direction `to` in which
+ * hair is combed there, and how it lifts and stands. In between, places count by how near they are, so that no seam shows, and at the
+ * place itself only its own values count. A place without `to` lets hair fall by itself: `share` is what the others decide.
+ * A comb does not cross a parting: beside the `line`, places on the other `side` of it do not count (0 = both sides do).
+ */
+function combing(layer, line) {
+	const places = layer.comb.map(({ at, to, lift = 1, stand = layer.stand }) => {
+		const place = new Vector3(...at).normalize()
+		return { at: place, to: to && new Vector3(...to).normalize(), lift, stand, side: line?.side(place) ?? 0 }
+	})
+	const here = { to: new Vector3(), share: 0, lift: 1, stand: 0 }
+	return (direction, side) => {
+		let sum = 0
+		here.to.set(0, 0, 0)
+		here.share = here.lift = here.stand = 0
+		for (const { at, to, lift, stand, side: other } of places) {
+			if (side * other < 0) continue
+			const near = (1.001 - direction.dot(at)) ** -1.5 // one over the third power of the distance
+			sum += near
+			here.lift += near * lift
+			here.stand += near * stand
+			if (!to) continue
+			here.share += near
+			here.to.addScaledVector(to, near)
+		}
+		here.share /= sum
+		here.lift /= sum
+		here.stand /= sum
+		return here
+	}
+}
+
+/**
+ * The parting line of a layer: an arc over the scalp from the crown, `parting` degrees long, forwards and turned by `side` around the
+ * crown. Everything here is a direction from the head's centre: on the forehead, any difference of places points down over the face.
+ */
+function partingLine({ parting, side }, { crown }) {
+	const left = new Vector3(1, 0, 0).applyAxisAngle(crown, MathUtils.degToRad(side)) // off the line, towards the left of the head
+	const ahead = new Vector3().crossVectors(left, crown)
+	const end = MathUtils.degToRad(parting)
+	const line = {
+		left,
+		/** Writes the point of the line that lies beside a direction. Returns how far along the line it is; 0 = at the crown, or behind it. */
+		beside(direction, out) {
+			const along = clamp(Math.atan2(direction.dot(ahead), direction.dot(crown)), 0, end)
+			out.copy(crown).applyAxisAngle(left, along)
+			return along
+		},
+		/** On which side of the line a direction is: 1 = left, -1 = right, 0 = behind its end at the crown. */
+		side: (direction) => (line.beside(direction, nearest) ? Math.sign(direction.dot(left)) : 0),
+		/** Centimetres over the scalp from the line to a place, given from the head's centre; negative on the right of the head. */
+		distance(place) {
+			line.beside(place, nearest)
+			return Math.sign(place.dot(left)) * place.angleTo(nearest) * place.length()
+		},
+	}
+	return line
+}
 
 // ---- paths: each returns a function that writes the centre line and outward normals of guide g ----
 
@@ -187,6 +258,11 @@ function tieRoots(count, seed) {
 function fall(layer, field, style, block) {
 	const { samples } = layer
 	const crown = new Vector3()
+	const line = layer.parting ? partingLine(layer, field) : null
+	const combed = layer.comb ? combing(layer, line) : null
+	let beside = 0 // on which side of the parting the hair grows
+	let here = null // what the combing says about the place where the hair is now
+	let held = 1 // how much the head still leads it there; 0 = it just hangs
 	const phase = style.seed * 1.7
 	const hangs = layer.hang > -Infinity
 	const away = [0, 0, 0]
@@ -194,7 +270,8 @@ function fall(layer, field, style, block) {
 	return (g, roots) => {
 		const id = block.id[g]
 		const thinned = layer.thin ? lerp(0.35, 1, smoothstep(roots.inside[g], 0, layer.thin)) : 1
-		const length = layer.length * thinned * lerp(1, 0.45 + 0.7 * hash(id, 1), Math.min(layer.randomness, 1))
+		const faded = layer.length > FADED ? Math.max(layer.length * roots.full[g], FADED * 0.8) : layer.length
+		const length = thinned * faded * lerp(1, 0.45 + 0.7 * hash(id, 1), Math.min(layer.randomness, 1))
 		const lift = layer.lift * lerp(1, lerp(0.5, 1.4, hash(id, 2)), Math.min(layer.randomness, 1))
 		const step = length / (samples - 1)
 		const turn = 1 - Math.exp(-step / layer.stiffness)
@@ -208,30 +285,41 @@ function fall(layer, field, style, block) {
 			.multiplyScalar(parting)
 			.add(field.crown)
 			.normalize()
-		if (layer.parting) {
-			// A parting line: hair leaves it at a right angle, from the point beside its root, and never crosses it. Behind the end
-			// of the line it fans out, a little irregularly. Nothing may lie across the rest: in motion it would come loose.
-			// Both have to be directions from the head's centre: on the forehead, any difference points down over the face.
-			n.subVectors(p, field.center).normalize()
-			const forward = clamp(Math.atan2(n.z, n.y) - Math.atan2(field.crown.z, field.crown.y), 0, MathUtils.degToRad(layer.parting))
-			crown.copy(field.crown).applyAxisAngle(RIGHT, forward)
-			if (!forward) crown.x += (hash(id, 13) - 0.5) * 0.3
-			crown.normalize()
+		if (line) {
+			// Hair leaves a parting at a right angle, from the point beside its root, and never crosses it. Behind the end of the line
+			// it fans out, a little irregularly. Nothing may lie across the rest: in motion it would come loose.
+			n.subVectors(p, field.center)
+			const off = line.distance(n)
+			const forward = line.beside(n.normalize(), crown)
+			beside = forward ? Math.sign(off) : 0
+			if (Math.abs(off) < BESIDE) {
+				// This hair starts on the line itself, a hair's breadth to the other side: both sides meet without a gap.
+				q.subVectors(n, crown).normalize()
+				n.copy(crown).addScaledVector(q, -0.02).normalize()
+				p.copy(n)
+					.multiplyScalar(field.radius(n.x, n.y, n.z))
+					.add(field.center)
+				crown.addScaledVector(q, -0.06).normalize()
+			}
+			if (!forward) crown.addScaledVector(line.left, (hash(id, 13) - 0.5) * 0.3).normalize()
 		}
 		flow(target)
+		const stand = here ? here.stand : layer.stand
 		target.x += (hash(id, 3) - 0.5) * layer.randomness
 		target.y += (hash(id, 4) - 0.5) * layer.randomness
 		target.z += (hash(id, 5) - 0.5) * layer.randomness
 		t.copy(target)
-			.multiplyScalar(1 - layer.stand)
-			.addScaledVector(n, layer.stand)
+			.multiplyScalar(1 - stand)
+			.addScaledVector(n, stand)
 			.normalize()
 
 		for (let j = 0; j < samples; j++) {
 			write(block, g, j, p, n)
 			previous.copy(p)
 			p.addScaledVector(t, step)
-			const height = lift * (1 - Math.exp((-4 * (j + 1)) / samples))
+			// Hair that lies comes to its lift gently, over most of its length; hair that stands up rises as fast as it grows.
+			let height = lift * (1 - Math.exp((-4 * (j + 1)) / samples))
+			if (here) height = here.lift * lerp(height, lift * Math.tanh(((j + 1) * step) / (lift * here.lift)), stand)
 			pushOut(p, field, height)
 			if (hangs) {
 				// Hair that reaches a shoulder slides over it, to the front or the back rather than along it to the arm.
@@ -244,7 +332,7 @@ function fall(layer, field, style, block) {
 			if (layer.hug) {
 				// Pull hair that floats off back in, but only down to a ball: a full hairstyle does not follow the neck.
 				const above = n.length() - Math.max(field.radius(n.x, n.y, n.z) + height, layer.ball)
-				if (above > 0) p.addScaledVector(n, (-above * layer.hug) / n.length())
+				if (above > 0) p.addScaledVector(n, (-above * layer.hug * held) / n.length())
 			}
 			n.normalize()
 			t.subVectors(p, previous).normalize()
@@ -256,10 +344,17 @@ function fall(layer, field, style, block) {
 	function flow(out) {
 		out.copy(crown).addScaledVector(n, -crown.dot(n)).negate()
 		out.divideScalar(Math.max(out.length(), layer.parting ? 1e-3 : 0.2)) // next to a parting line, every hair takes a side
-		const held = hangs ? smoothstep(p.y - field.center.y, layer.hang - 4, layer.hang + 4) : 1 // by the head
+		held = hangs ? smoothstep(p.y - field.center.y, layer.hang - 4, layer.hang + 4) : 1
 		out.multiplyScalar(held)
 		out.y -= layer.gravity * 0.8
 		out.z -= layer.sweep * held
+		if (combed) {
+			// Combing takes the place of nearly all that, gravity included, but it stays on the scalp.
+			here = combed(n, beside)
+			const { to, share } = here
+			to.addScaledVector(n, -to.dot(n))
+			if (to.lengthSq() > 1e-6) out.normalize().lerp(to.normalize(), share * held * 0.9)
+		}
 		if (layer.swirl) {
 			const k = TAU / layer.swirlSize
 			const wander = Math.sin(p.x * k + 1.9 * Math.sin(p.y * k * 0.8 + phase)) + Math.sin(p.z * k * 0.9 + 1.7 * Math.sin(p.x * k * 0.85 - phase))

@@ -23,7 +23,8 @@ const DEFAULTS = {
 	follow: 1.5, // per second: drag towards the head's own motion
 	visc: 25, // per second: neighbours on a strand share their velocity, which stops jitter but not swinging
 	keep: 0.6, // share of its styled distance from the skin that hair keeps when pressed
-	muSkin: 0.15, // friction on head and body
+	muSkin: 0.15, // friction on the head ...
+	muCloth: 0.06, // ... and on the torso. With more, locks that a turn throws behind a shoulder stay there and flip back seconds later
 	muAlong: 0.12, // friction of the hand along the hair ...
 	muAcross: 0.5, // ... and across it
 	grip: 150, // cm/s², how much a touching hand holds without pressing
@@ -73,6 +74,8 @@ export function createSolver(strands, sdf, { torso = null, free = false, ...sett
 	const seen = floats(3) // where everything was when travelled() was last asked
 	const near = new Uint8Array(count) // bit 0: close to the head this frame, bit 1: to the torso
 	const touched = new Uint8Array(count)
+	const pulled = new Uint8Array(strands.length) // strands that a hand may touch during this step
+	const moved = floats(1) // cm that the hand has pushed each segment during this substep
 	const strandOf = new Uint32Array(count)
 	const soft = new Float64Array(strands.length) // compliance of springy strands
 	const hit = new Float64Array(5) // answer of a distance field: direction away from the surface, distance, slope
@@ -244,7 +247,7 @@ export function createSolver(strands, sdf, { torso = null, free = false, ...sett
 
 	let hand0 = null
 	let hand1 = null
-	let side = null
+	let sides = null
 	let flat = 0
 	let torso0 = null
 	let torso1 = null
@@ -257,14 +260,15 @@ export function createSolver(strands, sdf, { torso = null, free = false, ...sett
 	 *   from, to          the head: hair space to world, as 16 numbers in columns. Left out: upright and still
 	 *   hand0, hand1      capsules, 8 numbers each: one end, its radius, the other end, its radius
 	 *   hands             how many of them
-	 *   side, flat        the first `flat` capsules belong to a flat hand and press only towards `side`, a unit vector
+	 *   sides, flat       the first `flat` capsules press to one side: `sides` has 4 numbers for each, a unit vector and from how far
+	 *                     behind the middle of the capsule hair is still taken to that side. What is farther behind stays there
 	 *   wind              cm/s
 	 *   torso0, torso1    hair space to the space of the torso, like `from` and `to`
 	 */
 	function step(n, h, drive = {}) {
 		prepare(h)
 		if (!moveHead(drive.from, drive.to, n, h)) return reset()
-		;({ hand0 = null, hand1 = null, side = null, flat = 0, torso0 = null, torso1 = null } = drive)
+		;({ hand0 = null, hand1 = null, sides = null, flat = 0, torso0 = null, torso1 = null } = drive)
 		const hands = hand1 ? (drive.hands ?? hand1.length / 8) : 0
 		let fastest = 0
 		for (let m = 0; m < hands * 8; m += 4) {
@@ -273,8 +277,10 @@ export function createSolver(strands, sdf, { torso = null, free = false, ...sett
 		}
 		leave = 40 + 1.2 * fastest
 		findPairs(hands)
+		pulled.fill(0)
+		for (let e = 0; e < pairCount; e += 2) pulled[strandOf[pairs[e]]] = 1
+		findNear(n, h)
 		touched.fill(0)
-		findNear()
 		share(n * h)
 		for (let s = 0; s < n; s++) substep(h, s, n, drive.wind ?? still)
 		if (P.memory) remember(n * h)
@@ -318,15 +324,35 @@ export function createSolver(strands, sdf, { torso = null, free = false, ...sett
 		bent.set(E)
 	}
 
-	/** Points that may touch the body during the coming substeps. */
-	function findNear() {
+	/**
+	 * Points that may touch the body during the coming n substeps of h seconds: those that get there at one and a half times their
+	 * speed. A hand can jerk a whole strand by some centimetres, even the points it does not touch.
+	 */
+	function findNear(n, h) {
+		const time = 1.5 * n * h
 		for (let i = 0, o = 0; i < count; i++, o += 3) {
+			const most = pulled[strandOf[i]] ? 6 : 3
+			let vx = v[o]
+			let vy = v[o + 1]
+			let vz = v[o + 2]
+			const way = (pulled[strandOf[i]] ? 3 : 0.5) + Math.sqrt(vx * vx + vy * vy + vz * vz) * time
+			if (torso1) {
+				intoTorso(torso1, o)
+				torso.probe(spot, 0, hit, false)
+				near[i] = hit[3] < Math.min(most, clearTorso[i] + way) ? 2 : 0
+			} else near[i] = 0
 			sdf.probe(x, o, hit, false)
-			near[i] = hit[3] < 3 ? 1 : 0
-			if (!torso1) continue
-			intoTorso(torso1, o)
-			torso.probe(spot, 0, hit, false)
-			if (hit[3] < 3) near[i] |= 2
+			if (hit[3] >= most) continue
+			if (moving && !pulled[strandOf[i]]) {
+				// Seen from the head: what moves along with it stands still
+				const a = x[o]
+				const b = x[o + 1]
+				const c = x[o + 2]
+				vx += (D[0] * a + D[1] * b + D[2] * c + S[0] - a) / h
+				vy += (D[3] * a + D[4] * b + D[5] * c + S[1] - b) / h
+				vz += (D[6] * a + D[7] * b + D[8] * c + S[2] - c) / h
+				if (hit[3] < clear[i] + 0.5 + Math.sqrt(vx * vx + vy * vy + vz * vz) * time) near[i] |= 1
+			} else if (hit[3] < clear[i] + way) near[i] |= 1
 		}
 	}
 
@@ -363,6 +389,7 @@ export function createSolver(strands, sdf, { torso = null, free = false, ...sett
 		}
 		if (pairCount) {
 			for (let m = 0; m < handNow.length; m++) handNow[m] = hand0[m] + (hand1[m] - hand0[m]) * t
+			moved.fill(0)
 			for (let e = 0; e < pairCount; e += 2) touchHand(pairs[e], pairs[e + 1] * 8, h, 1 / n)
 		}
 		touchHead(h)
@@ -470,7 +497,8 @@ export function createSolver(strands, sdf, { torso = null, free = false, ...sett
 			const my = dy * r
 			const mz = dz * r
 			const most = 0.3 * L[a + i]
-			const error = Math.max(-most, Math.min(most, rest[a + i] - l))
+			const slack = rest[a + i] - L[a + i] // a spring at its styled length already pulls by that much; it must not count as an error
+			const error = Math.max(slack - most, Math.min(most, rest[a + i] - l))
 			const lower = i ? -(nx * mx + ny * my + nz * mz) : 0
 			if (i) upper[i - 1] = c = lower * d // row i-1, whose divisor is still in d
 			const divisor = 1 / ((i ? 2 : 1) + give - lower * c)
@@ -518,16 +546,18 @@ export function createSolver(strands, sdf, { torso = null, free = false, ...sett
 			let py = 0
 			let pz = 0
 			const first = start[k] + 1
+			const free = 1.6 * leave // the loose end of a lock that a hand moves swings faster, but does not crack
 			for (let i = first, o = i * 3; i < start[k + 1]; i++, o += 3) {
 				let vx = (x[o] - xp[o]) * rate - (x[o] - xo[o]) * P.follow
 				let vy = (x[o + 1] - xp[o + 1]) * rate - (x[o + 1] - xo[o + 1]) * P.follow
 				let vz = (x[o + 2] - xp[o + 2]) * rate - (x[o + 2] - xo[o + 2]) * P.follow
-				if (touched[i]) {
+				if (pulled[k]) {
+					const most = touched[i] ? leave : free
 					const speed = Math.sqrt(vx * vx + vy * vy + vz * vz)
-					if (speed > leave) {
-						vx *= leave / speed
-						vy *= leave / speed
-						vz *= leave / speed
+					if (speed > most) {
+						vx *= most / speed
+						vy *= most / speed
+						vz *= most / speed
 					}
 				}
 				if (i > first) {
@@ -552,9 +582,11 @@ export function createSolver(strands, sdf, { torso = null, free = false, ...sett
 
 	// How far this point of the skin moved during the substep. Handed over like `hit`, because numbers as arguments make garbage.
 	const skin = new Float64Array(3)
+	let friction = 0 // of the body that is being touched
 
 	function touchHead(h) {
 		skin.fill(0)
+		friction = P.muSkin
 		for (let k = 0; k < strands.length; k++)
 			for (let i = start[k] + 1, o = i * 3; i < start[k + 1]; i++, o += 3) {
 				if (!(near[i] & 1)) continue
@@ -575,6 +607,7 @@ export function createSolver(strands, sdf, { torso = null, free = false, ...sett
 	/** The same for a body that turns against the head: friction then drags hair along with it. */
 	function touchTorso(h, s, n) {
 		for (let m = 0; m < 16; m++) now[m] = torso0[m] + ((torso1[m] - torso0[m]) * (s + 1)) / n
+		friction = P.muCloth
 		for (let k = 0; k < strands.length; k++)
 			for (let i = start[k] + 1, o = i * 3; i < start[k + 1]; i++, o += 3) {
 				if (!(near[i] & 2)) continue
@@ -620,7 +653,7 @@ export function createSolver(strands, sdf, { torso = null, free = false, ...sett
 		dz -= d * hit[2]
 		const slip = Math.sqrt(dx * dx + dy * dy + dz * dz)
 		if (slip < 1e-9) return
-		const back = Math.min(1, (P.muSkin * depth) / slip)
+		const back = Math.min(1, (friction * depth) / slip)
 		x[o] -= dx * back
 		x[o + 1] -= dy * back
 		x[o + 2] -= dz * back
@@ -631,12 +664,23 @@ export function createSolver(strands, sdf, { torso = null, free = false, ...sett
 	let pairs = new Uint32Array(8192) // segment, capsule, segment, capsule, ...
 	let pairCount = 0
 	let handNow = new Float64Array(0)
+	let balls = new Float64Array(0) // per capsule: middle and reach
 
 	/** Which hair segments may touch which capsules during the coming substeps. */
 	function findPairs(hands) {
 		pairCount = 0
 		if (!hands) return
-		if (handNow.length !== hands * 8) handNow = new Float64Array(hands * 8)
+		if (handNow.length !== hands * 8) {
+			handNow = new Float64Array(hands * 8)
+			balls = new Float64Array(hands * 4)
+		}
+		for (let m = 0; m < hands; m++) {
+			// A ball around each capsule: most hair in the box is not even near it.
+			const b = m * 8
+			const long = (hand1[b + 4] - hand1[b]) ** 2 + (hand1[b + 5] - hand1[b + 1]) ** 2 + (hand1[b + 6] - hand1[b + 2]) ** 2
+			for (let c = 0; c < 3; c++) balls[m * 4 + c] = (hand1[b + c] + hand1[b + 4 + c]) / 2
+			balls[m * 4 + 3] = Math.sqrt(long) / 2 + Math.max(hand1[b + 3], hand1[b + 7]) + 2.5
+		}
 		let x0 = Infinity
 		let y0 = Infinity
 		let z0 = Infinity
@@ -658,7 +702,10 @@ export function createSolver(strands, sdf, { torso = null, free = false, ...sett
 				const my = (x[o + 1] + x[o + 4]) / 2
 				const mz = (x[o + 2] + x[o + 5]) / 2
 				if (mx < x0 || my < y0 || mz < z0 || mx > x1 || my > y1 || mz > z1) continue
+				const own = L[i] / 2 + thick[i]
 				for (let m = 0; m < hands; m++) {
+					const near = balls[m * 4 + 3] + own
+					if ((mx - balls[m * 4]) ** 2 + (my - balls[m * 4 + 1]) ** 2 + (mz - balls[m * 4 + 2]) ** 2 > near * near) continue
 					const b = m * 8
 					const dx = hand1[b + 4] - hand1[b]
 					const dy = hand1[b + 5] - hand1[b + 1]
@@ -667,7 +714,7 @@ export function createSolver(strands, sdf, { torso = null, free = false, ...sett
 					const ay = my - hand1[b + 1]
 					const az = mz - hand1[b + 2]
 					const t = Math.max(0, Math.min(1, (ax * dx + ay * dy + az * dz) / (dx * dx + dy * dy + dz * dz)))
-					const r = Math.max(hand1[b + 3], hand1[b + 7]) + L[i] / 2 + thick[i] + 2.5
+					const r = Math.max(hand1[b + 3], hand1[b + 7]) + own + 2.5
 					if ((ax - dx * t) ** 2 + (ay - dy * t) ** 2 + (az - dz * t) ** 2 >= r * r) continue
 					if (pairCount === pairs.length) {
 						const more = new Uint32Array(pairs.length * 2)
@@ -716,18 +763,25 @@ export function createSolver(strands, sdf, { torso = null, free = false, ...sett
 		let ny = ry + uy * s - vy * t
 		let nz = rz + uz * s - vz * t
 		const R = hand1[b + 3] + (hand1[b + 7] - hand1[b + 3]) * t + thick[i]
-		let depth
-		if (side && b < flat * 8) {
-			// A flat hand presses hair to its own side only, and closed fingers leave no gap.
-			const a = nx * side[0] + ny * side[1] + nz * side[2]
-			const f = ((nx - a * side[0]) ** 2 + (ny - a * side[1]) ** 2 + (nz - a * side[2]) ** 2) / (R * R * 1.7)
-			if (f >= 1 || a < -3) return
-			depth = R * Math.sqrt(1 - f) - a
-			if (depth <= 0) return
-			nx = side[0]
-			ny = side[1]
-			nz = side[2]
-		} else {
+		let depth = 0
+		if (sides && b < flat * 8) {
+			// The inside of a hand presses hair to its own side, and closed fingers leave no gap.
+			const c = b >> 1
+			const sx = sides[c]
+			const sy = sides[c + 1]
+			const sz = sides[c + 2]
+			const a = nx * sx + ny * sy + nz * sz
+			if (a >= -sides[c + 3]) {
+				const f = ((nx - a * sx) ** 2 + (ny - a * sy) ** 2 + (nz - a * sz) ** 2) / (R * R * 1.7)
+				if (f >= 1) return
+				depth = R * Math.sqrt(1 - f) - a
+				if (depth <= 0) return
+				nx = sx
+				ny = sy
+				nz = sz
+			}
+		}
+		if (!depth) {
 			const l = Math.sqrt(nx * nx + ny * ny + nz * nz)
 			if (l >= R || l < 1e-6) return
 			depth = R - l
@@ -738,7 +792,10 @@ export function createSolver(strands, sdf, { torso = null, free = false, ...sett
 		touched[i] = touched[i + 1] = 1
 		const p = 1 - s
 		const m = Math.max(0.25, w * p * p + s * s) // beside a pinned root the lever would become endless
-		const push = Math.min(depth, P.pushOut * h)
+		// Several fingers together push no faster than one, or they would fling hair away
+		const push = Math.min(depth, leave * h - moved[i])
+		if (push <= 0) return
+		moved[i] += push
 		const f0 = (w * p * push) / m
 		const f1 = (s * push) / m
 		x[o] += nx * f0
@@ -939,6 +996,7 @@ export function createSolver(strands, sdf, { torso = null, free = false, ...sett
 		velocity: v,
 		rotation: q,
 		lengths: L,
+		springy: Uint8Array.from(strands, ({ spring }) => (spring ? 1 : 0)), // per strand: whether it may get longer
 		/** Per particle, 0 to 1: the share of the wind that arrives there. */
 		open,
 		step,

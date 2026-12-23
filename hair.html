@@ -55,6 +55,44 @@
 				border-left: 1px solid #ffffff1a;
 			}
 
+			/* One button per gesture, below the figure. */
+			#gestures {
+				position: absolute;
+				inset: auto 0 52px;
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: center;
+				gap: 6px;
+				pointer-events: none;
+			}
+
+			#gestures[hidden] {
+				display: none;
+			}
+
+			#gestures button {
+				min-height: 44px;
+				padding: 0 clamp(10px, 2vw, 18px);
+				border: 1px solid #ffffff2e;
+				border-radius: 22px;
+				background: #17181bb8;
+				color: inherit;
+				font: inherit;
+				font-size: 15px;
+				text-transform: capitalize;
+				cursor: pointer;
+				pointer-events: auto;
+			}
+
+			#gestures button:hover {
+				background: #2b2d32;
+			}
+
+			#gestures button[aria-pressed="true"] {
+				border-color: #c9ccd2;
+				color: #fff;
+			}
+
 			#stats {
 				position: absolute;
 				left: 16px;
@@ -83,6 +121,7 @@
 		<main id="stage">
 			<canvas id="scene"></canvas>
 			<div id="panels" hidden><span>Curves</span><span>Solid</span><span>Textured</span></div>
+			<nav id="gestures" aria-label="Gestures" hidden></nav>
 			<output id="stats"></output>
 		</main>
 		<aside id="controls"></aside>

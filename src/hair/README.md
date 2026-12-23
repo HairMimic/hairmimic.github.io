@@ -2,6 +2,7 @@
 
 Generates real-time hair for a bald head: guide curves on the scalp, flat textured ribbons along them, and a hair shader.
 With physics switched on, the hair follows the head, hangs over the shoulders, blows in the wind and gives way to a hand.
+A [character](#a-character) brings a head, shoulders and arms along and strokes its own hair.
 Needs nothing but `three` (tested on r170, r175 and r188). Copy this folder into a Vite project and import `index.js`.
 
 ```js
@@ -30,41 +31,44 @@ renderer.setAnimationLoop(() => renderer.render(scene, camera))
 ```
 
 `main.js`, `gui.js`, `motion.js`, `hand.js` and `check.js` belong to the demo page (`hair.html`); the library does not import
-them.
+them. Nor does it import `character.js`, `arm.js`, `gesture.js` and `touch.js`: take them along if you want a character.
 
 ## Functions
 
-| function | purpose |
-|---|---|
-| `createHairSystem(head, { atlas, field })` | the hair of one head; returns the object below |
-| `.generateHair(config)` | rebuilds everything, returns `{ guides, cards, triangles, lodTriangles, ms, ... }` |
-| `.setMode("curves" \| "solid" \| "textured")` | guide lines, coloured cards, or finished hair (default) |
-| `.setColors({ rootColor, tipColor, shine })` | changes the look without a rebuild |
-| `.setDetail(0 \| 1 \| 2)` | fixes the level of detail; without a number the camera distance decides |
-| `.group`, `.hairMaterial`, `.dispose()` | what to add to the scene, the shader, cleaning up |
-| `createPhysics(system, { tier })` | makes the hair move, see [Physics](#physics) |
-| `loadAtlas(url, normalUrl)` | a hair atlas with the layout of `TILES` in `atlas.js`; pass it as `atlas` |
-| `exportHair(system)` in `export.js` | the current hair as a GLB (`ArrayBuffer`) |
+| function                                      | purpose                                                                            |
+| --------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `createHairSystem(head, { atlas, field })`    | the hair of one head; returns the object below                                     |
+| `.generateHair(config)`                       | rebuilds everything, returns `{ guides, cards, triangles, lodTriangles, ms, ... }` |
+| `.setMode("curves" \| "solid" \| "textured")` | guide lines, coloured cards, or finished hair (default)                            |
+| `.setColors({ rootColor, tipColor, shine })`  | changes the look without a rebuild                                                 |
+| `.setDetail(0 \| 1 \| 2)`                     | fixes the level of detail; without a number the camera distance decides            |
+| `.group`, `.hairMaterial`, `.dispose()`       | what to add to the scene, the shader, cleaning up                                  |
+| `createPhysics(system, { tier })`             | makes the hair move, see [Physics](#physics)                                       |
+| `loadAtlas(url, normalUrl)`                   | a hair atlas with the layout of `TILES` in `atlas.js`; pass it as `atlas`          |
+| `exportHair(system)` in `export.js`           | the current hair as a GLB (`ArrayBuffer`)                                          |
 
 ## Config
 
-| field | meaning |
-|---|---|
-| `style` | `"ponytail"`, `"long-waves"`, `"wavy-bob"`, `"short-curly"`, `"afro-fade"` or `"custom"` |
-| `length` | cm |
-| `density` | guides per square centimetre of scalp |
-| `curl` | cm, radius of the coils |
-| `wave` | cm, sideways amplitude |
-| `clumpSize` | cm between locks |
-| `gravity`, `randomness` | 1 is natural; 0 to 1 |
-| `roots` | `"poisson"` or `"jittered"` |
-| `seed` | another number, another head of hair |
-| `stiffness`, `hold` | physics only: how firmly hair keeps its shape and its place, 1 is natural |
-| `rootColor`, `tipColor`, `shine` | look |
-| `layers` | only for `"custom"`: a list of layers |
+| field                            | meaning                                                                                                                                                                                  |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `style`                          | `"ponytail"`, `"long-waves"`, `"wavy-bob"`, `"short-curly"`, `"afro-fade"` or `"custom"`                                                                                                 |
+| `length`                         | cm                                                                                                                                                                                       |
+| `density`                        | guides per square centimetre of scalp                                                                                                                                                    |
+| `curl`                           | cm, radius of the coils                                                                                                                                                                  |
+| `wave`                           | cm, sideways amplitude                                                                                                                                                                   |
+| `clumpSize`                      | cm between locks                                                                                                                                                                         |
+| `gravity`, `randomness`          | 1 is natural; 0 to 1                                                                                                                                                                     |
+| `roots`                          | `"poisson"` or `"jittered"`                                                                                                                                                              |
+| `seed`                           | another number, another head of hair                                                                                                                                                     |
+| `stiffness`, `hold`              | physics only: how firmly hair keeps its shape and its place, 1 is natural                                                                                                                |
+| `rootColor`, `tipColor`, `shine` | look                                                                                                                                                                                     |
+| `gesture`                        | how a character likes to touch this hair, one of `GESTURES`                                                                                                                              |
+| `wearer`                         | `"woman"` or `"man"`: the figure on which the demo page shows it                                                                                                                         |
+| `fade`                           | `[skin, full]`, cm above the head's centre: hair gets shorter and sparser from the second height down to the first, below which there is only skin. Stubble and the painted scalp follow |
+| `layers`                         | only for `"custom"`: a list of layers                                                                                                                                                    |
 
 A style is a list of layers, and the seven numbers from `length` to `randomness` scale all of them: a layer's `length: 0.5`
-means half the flat length. `curl` and `wave` are 0 unless you set them, in the config *and* as a factor in the layer.
+means half the flat length. `curl` and `wave` are 0 unless you set them, in the config _and_ as a factor in the layer.
 
 A layer says where hair grows, how it flows and what its cards look like. `LAYER_DEFAULTS` in `styles.js` documents every
 field, and the presets there are good starting points. A custom style is plain data and survives JSON:
@@ -81,6 +85,24 @@ hair.generateHair({
 	],
 })
 ```
+
+How hair runs over the head is up to three fields of a layer:
+
+- `parting` and `side`: a parting line from the crown to the forehead, turned by `side` degrees to the left (or, negative, to the
+  right). Hair falls to both sides of it. Add a dense layer with `region: { part: [-0.35, 0.35] }` that starts on the line, or the scalp
+  shows there; `part` counts centimetres from the line, to the left, so it can also tell the two sides of a side parting apart.
+- `comb`: places on the head and what happens to hair there. `at` and `to` are directions from the head's centre (Y up, face +Z), `lift`
+  is a factor on the layer's `lift`, `stand` says how upright hair leaves the scalp. In between it is blended, so that no seam shows:
+
+```js
+comb: [
+	{ at: [0, 0.6, 1], to: [0, 0.6, -1], lift: 3, stand: 0.75 }, // stands up over the forehead and curves back
+	{ at: [0, 1, 0], to: [0, 0, -1] }, // lies flat on the top
+	{ at: [0, 0, -1] }, // without `to`: falls by itself
+]
+```
+
+- `spring`: coils that get longer and shorter. 18 Hz bounces like ringlets; without it hair cannot stretch.
 
 ## Physics
 
@@ -125,35 +147,104 @@ renderer.setAnimationLoop((now) => {
 `update(dt, drivers)` returns whether anything moved: redraw shadow maps then, and only then. Every driver is optional and in
 the space of the world:
 
-| driver | meaning |
-|---|---|
-| `head` | `Matrix4`, the world matrix of the head that carries `hair.group` |
-| `wind` | `Vector3`, cm/s; 300 is a breeze |
-| `capsules` | `Float32Array` with a hand or anything else that touches hair: per capsule one end (x, y, z), its radius, the other end, its radius. Up to 32 |
-| `side`, `flat` | a flat hand: unit `Vector3` towards which its first `flat` capsules press. They then act on one side only and close the gaps between fingers |
-| `torso` | `Matrix4` of shoulders that do not turn with the head, see [Another head](#another-head) |
+| driver     | meaning                                                                                                                                                                                                                                                                                             |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `head`     | `Matrix4`, the world matrix of the head that carries `hair.group`                                                                                                                                                                                                                                   |
+| `wind`     | `Vector3`, cm/s; 300 is a breeze                                                                                                                                                                                                                                                                    |
+| `capsules` | `Float32Array` with a hand or anything else that touches hair: per capsule one end (x, y, z), its radius, the other end, its radius. Up to 32                                                                                                                                                       |
+| `sides`    | `Float32Array`, 4 numbers for each of the first capsules, the palm and fingers of a hand: a unit vector towards which it presses hair, and from how many cm behind its middle it still takes hair along to that side. Gaps between such fingers are closed. All other capsules touch from all sides |
+| `torso`    | `Matrix4` of shoulders that do not turn with the head, see [Another head](#another-head)                                                                                                                                                                                                            |
 
-| function | purpose |
-|---|---|
-| `physics.tier` | `"auto"` (default), `"high"`, `"low"` or `"minimal"`: accuracy against time. "auto" measures and picks |
-| `physics.tune({ stiffness, hold, memory })` | changes these without a new hairstyle. `memory: 0` stops hair from staying a little ruffled after a stroke |
-| `physics.reset()` | hair back into its style, at rest, for example after a cut |
-| `physics.step(seconds, drivers)` | simulates without a clock, the same on every machine; `drivers` may be a function of time |
-| `physics.stats` | `{ tier, strands, particles, ms, awake, ... }` |
-| `physics.dispose()` | hair stands still again after the next `generateHair()` |
-| `hair.generateHair(config, { drape: false })` | skips the fall onto the shoulders, for while a slider is dragged |
+| function                                      | purpose                                                                                                    |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `physics.tier`                                | `"auto"` (default), `"high"`, `"low"` or `"minimal"`: accuracy against time. "auto" measures and picks     |
+| `physics.tune({ stiffness, hold, memory })`   | changes these without a new hairstyle. `memory: 0` stops hair from staying a little ruffled after a stroke |
+| `physics.reset()`                             | hair back into its style, at rest, for example after a cut                                                 |
+| `physics.step(seconds, drivers)`              | simulates without a clock, the same on every machine; `drivers` may be a function of time                  |
+| `physics.stats`                               | `{ tier, strands, particles, ms, awake, ... }`                                                             |
+| `physics.dispose()`                           | hair stands still again after the next `generateHair()`                                                    |
+| `hair.generateHair(config, { drape: false })` | skips the fall onto the shoulders, for while a slider is dragged                                           |
 
 When nothing moves, the physics sleeps and costs nothing. Without `createPhysics` the hair stands still and looks as it always
 did.
 
-**A stroking hand.** `gesture.js` knows where a hand goes: `createGesture("stroke" | "comb", { points, field, side })` with
-`points: hair.blocks.map((block) => block.position)` and `field: hair.field`. Its `at(seconds, joints)` fills the joints from
-`createJoints()`, in the space of the hair; `handCapsules(joints)` turns them into capsules, which you move into the world with
-`head.matrixWorld`. `main.js` shows all of it, `HAND` holds the measurements.
-
 **Your own style.** Layers with the path `fall` or `tail` that are longer than 2.5 cm move by themselves. `shape`, `hold`,
 `spring`, `spacing` and `thick` in `LAYER_DEFAULTS` say how; shorter hair needs higher frequencies, see `SHORT` in `styles.js`.
-For hair that reaches the shoulders set `hang: 0`, and `parting: 100` for a centre parting.
+For hair that reaches the shoulders set `hang: 0`.
+
+## A character
+
+A skinned figure that carries the hair, turns its head and touches the hair with its own hands. `woman` and `man` in
+`public/model` come from MakeHuman's CC0 data, made by `scripts/make_bodies.py`.
+
+```js
+import { DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer } from "three"
+import { createHairSystem, createPhysics } from "./hair/index.js"
+import { loadCharacter } from "./hair/character.js"
+
+const renderer = new WebGLRenderer({ antialias: true })
+renderer.setSize(innerWidth, innerHeight)
+document.body.append(renderer.domElement)
+
+const scene = new Scene()
+const camera = new PerspectiveCamera(30, innerWidth / innerHeight, 1, 500)
+camera.position.set(110, -15, 110)
+camera.lookAt(0, -15, -6)
+const key = new DirectionalLight(0xffffff, 3)
+key.position.set(40, 45, 50)
+scene.add(key, new HemisphereLight(0xffffff, 0x444444, 1.2))
+
+const body = await loadCharacter("woman")
+const hair = createHairSystem(body.field.mesh, { field: body.field })
+const physics = createPhysics(hair)
+hair.generateHair({ style: "long-waves" })
+body.anchor.add(hair.group)
+scene.add(body.object)
+
+body.prepare(hair.blocks) // after every new hairstyle: hands feel the new hair
+const gesture = body.play("stroke", 1) // 1 = left hand, -1 = right hand
+let before = performance.now()
+renderer.setAnimationLoop((now) => {
+	const t = (now / 1000) % (gesture.duration + 3) // once, then 3 s of rest
+	body.pose({ angles: [0.1 * Math.sin(now / 1500), 0, 0], gesture, t }) // yaw, pitch and roll of the head
+	physics.update((now - before) / 1000, body.drivers)
+	before = now
+	renderer.render(scene, camera)
+})
+```
+
+| gesture  | what the hand does                                                                 |
+| -------- | ---------------------------------------------------------------------------------- |
+| `stroke` | lies flat on the hair and glides from the temple down over the shoulder            |
+| `comb`   | the fingers reach in beside the face and are drawn down, strands pass between them |
+| `rake`   | fingers from the forehead over the top of the head to the nape                     |
+| `tail`   | closes loosely around a ponytail and slides down along it                          |
+| `tuck`   | the fingertips sweep the hair beside the face back over the ear                    |
+
+**Your own gesture** is an entry in `GESTURES` (`gesture.js`): keys along the way with a place, the direction of the fingers and
+the part of the hand that touches. The rest is worked out: where the surface of the hair is, how each finger bends, where the elbow
+goes, how the hand comes from the hanging arm and back, and how it keeps off head and shoulder.
+
+**Your own figure** needs a skeleton with fingers, in centimetres, looking along +Z. Pass a table like `BONES` that says which
+bone is which, `loadCharacter({ url, origin, hairline }, bones)`; names and axes of the bones do not matter. `origin` is the place
+in the file that becomes the origin of hair space, so that the skull lies where the bust has its own: see `BODIES`. Clothing has to
+lie outside the skin; list the triangles of the outer surface first in each part and put their number into `extras.bare`, then hair
+collides with the clothing and not with what is below it. Skin inside the hairline is tied to the head bone when the figure is loaded,
+so that hair stays on it when the neck bends.
+
+## The demo page
+
+`hair.html` takes its settings from the URL:
+
+| parameter                                       | meaning                                                                                                                                |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `body`                                          | `bust` (default), `woman` or `man`; only the chosen one is loaded                                                                      |
+| `style`, and any field of the config            | the hairstyle, `hair.html?style=ponytail&length=30`                                                                                    |
+| `hand`                                          | `none`, `auto` (what the style likes) or a gesture, and with which hand: `stroke,right`, `auto,both`. A figure starts with `auto,both` |
+| `motion`                                        | what the head does: `still`, `idle`, `look` (follows the pointer), `turn`, `nod`                                                       |
+| `wind`                                          | m/s and from where: `3,90`                                                                                                             |
+| `mode`, `lod`, `view`, `zoom`, `spin=0`, `ui=0` | how it is shown                                                                                                                        |
+| `physics=0`, `tier`                             | without physics, or with a fixed tier                                                                                                  |
 
 ## Another head
 
@@ -177,7 +268,7 @@ A ponytail also needs its tie moved: `generateHair({ style: "ponytail", tie: { p
 - Render to a multisampled target: `antialias: true` on the renderer, or `samples: 4` on the render target when you use
   post-processing. Without it the hair still works, but its edges are hard.
 - Hair as it grows only knows head and neck; layers with `hang`, and all moving hair, also keep out of the shoulders.
-- `await __hair.check("physics")` on the demo page checks every moving preset against the limits in `check.js`, and
-  `check("speed")` the time per frame on your machine.
+- `await __hair.check("physics")` on the demo page checks every moving preset against the limits in `check.js`,
+  `check("character")` every gesture of a figure, and `check("speed")` the time per frame on your machine.
 - The exported GLB is in centimetres like everything here, while glTF counts in metres: scale it by 0.01 in your engine.
 - Without an atlas image a procedural one is drawn, so no asset is required.

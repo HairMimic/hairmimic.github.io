@@ -21,6 +21,7 @@ export const MOTIONS = {
 		return set(out, start * (0.07 * Math.sin(t * 0.63) + 0.03 * Math.sin(t * 1.37 + 1)), start * 0.035 * Math.sin(t * 0.83 + 0.5), start * 0.025 * Math.sin(t * 0.47 + 2))
 	},
 	turn: (t, out) => set(out, 0.75 * burst(t % PERIOD) * Math.sin(2 * Math.PI * 0.75 * (t % PERIOD)), 0, 0),
+	look: (t, out) => MOTIONS.idle(t * 0.7, out), // and follows the pointer, see createGaze()
 	nod: (t, out) => set(out, 0, 0.4 * burst(t % PERIOD) * Math.sin(2 * Math.PI * 0.8 * (t % PERIOD)), 0),
 }
 
@@ -29,6 +30,43 @@ function set(out, yaw, pitch, roll) {
 	out[1] = pitch
 	out[2] = roll
 	return out
+}
+
+const EYES = new Vector3(0, 8.5, 0) // about where a head looks from, in hair space
+const TURN = [1.05, 0.45] // rad: as far as a head follows with its eyes, sideways and up or down
+
+/**
+ * Lets a head look at things: `look(place)` with a point in hair space at rest, or with nothing to look ahead again. `update(dt)` in
+ * every frame returns [yaw, pitch, roll]. A head starts and stops softly, tilts a little into a turn, and does not look behind itself.
+ */
+export function createGaze() {
+	const wanted = [0, 0]
+	const speed = [0, 0]
+	const now = [0, 0, 0]
+	return {
+		look(place) {
+			wanted.fill(0)
+			if (!place) return
+			const [x, y, z] = [place.x - EYES.x, place.y - EYES.y, place.z - EYES.z]
+			const yaw = Math.atan2(x, z)
+			const pitch = -Math.atan2(y, Math.hypot(x, z))
+			const interest = 1 - MathUtils.smoothstep(Math.abs(yaw), 1.7, 2.4)
+			wanted[0] = clamp(yaw, -TURN[0], TURN[0]) * interest
+			wanted[1] = clamp(pitch, -TURN[1], TURN[1]) * interest
+		},
+		update(dt) {
+			// Critically damped spring, in small steps so that slow pages see the same
+			const n = Math.max(1, Math.ceil(dt * 120))
+			for (let k = 0; k < n; k++)
+				for (let i = 0; i < 2; i++) {
+					speed[i] += ((wanted[i] - now[i]) * 36 - speed[i] * 12) * (dt / n)
+					now[i] += speed[i] * (dt / n)
+				}
+			for (let i = 0; i < 2; i++) if (Math.abs(wanted[i] - now[i]) < 1e-5 && Math.abs(speed[i]) < 1e-5) now[i] = wanted[i]
+			now[2] = -now[0] * 0.08
+			return now
+		},
+	}
 }
 
 const NECK = new Vector3(0, -8, -6) // about which the bust turns, in hair space

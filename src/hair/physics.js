@@ -13,6 +13,9 @@ const TIERS = {
 }
 export const TIER_NAMES = Object.keys(TIERS)
 
+const MOST_POINTS = 5600 // of one hairstyle in "high": on a large head with long hair they move apart, so that the time stays the same
+const FOR_TORSO = 0.95 // factor on that where shoulders move by themselves: every point is tested against them, too
+
 const FRAME = 1 / 60
 const LONGEST_FRAME = 1 / 20 // s; on a page slower than that, hair moves in slow motion
 const FRAMES_MEASURED = 60
@@ -32,6 +35,7 @@ export function createPhysics(system, { tier: wanted = "auto" } = {}) {
 	const { field, follow } = system
 	const { torso } = field
 	const settings = { stiffness: 1, hold: 1, memory: 1, torso }
+	const mostPoints = torso ? MOST_POINTS * FOR_TORSO : MOST_POINTS
 	const stats = {
 		tier: "high",
 		strands: 0,
@@ -76,9 +80,14 @@ export function createPhysics(system, { tier: wanted = "auto" } = {}) {
 		pace = stats.drapeMs / (falling.count * f * substeps)
 	}
 
+	const pointsOf = (strands) => strands.reduce((sum, { points }) => sum + points.length / 3, 0)
+
 	/** A solver for the current guides and tier. */
 	function prepare() {
-		strands = createStrands(system.blocks, TIERS[tier].coarse)
+		const { coarse } = TIERS[tier]
+		strands = createStrands(system.blocks, coarse)
+		const over = (pointsOf(strands) * coarse) / mostPoints
+		if (over > 1) strands = createStrands(system.blocks, coarse * over)
 		solver = createSolver(strands, field.distance, settings)
 		Object.assign(stats, { tier, strands: strands.length, particles: solver.count, ms: 0 })
 		ahead = frames = spent = 0
@@ -148,11 +157,17 @@ export function createPhysics(system, { tier: wanted = "auto" } = {}) {
 	const now = createPose()
 	let from = createPose()
 	let to = createPose()
-	const side = new Float32Array(3)
+	const sides = new Float32Array(MAX_CAPSULES * 4)
 	const wind = new Float32Array(3)
-	const drive = { from: null, to: null, hand0: null, hand1: null, hands: 0, side: null, flat: 0, wind, torso0: null, torso1: null }
+	const drive = { from: null, to: null, hand0: null, hand1: null, hands: 0, sides: null, flat: 0, wind, torso0: null, torso1: null }
 
-	const last = { head: new Float64Array(16), torso: new Float64Array(16), hand: new Float32Array(MAX_CAPSULES * 8), side: new Vector3(), wind: new Vector3() }
+	const last = {
+		head: new Float64Array(16),
+		torso: new Float64Array(16),
+		hand: new Float32Array(MAX_CAPSULES * 8),
+		sides: new Float32Array(MAX_CAPSULES * 4),
+		wind: new Vector3(),
+	}
 	const inverse = new Matrix4()
 	const v = new Vector3()
 
@@ -173,12 +188,13 @@ export function createPhysics(system, { tier: wanted = "auto" } = {}) {
 	}
 
 	/** Takes over the drivers of a frame. Returns whether any of them changed. */
-	function read({ head = STILL, capsules = null, side: palm = null, flat = 0, wind: air = null, torso: body = null }) {
+	function read({ head = STILL, capsules = null, sides: palms = null, wind: air = null, torso: body = null }) {
 		const hands = capsules ? Math.min(MAX_CAPSULES, Math.floor(capsules.length / 8)) : 0
-		let changed = hands !== drive.hands || fresh
+		const flat = hands && palms ? Math.min(hands, palms.length / 4) : 0
+		let changed = hands !== drive.hands || flat !== drive.flat || fresh
 		changed = isNew(last.head, head.elements, 16) || changed
 		changed = isNew(last.hand, capsules, hands * 8) || changed
-		changed = isNew(last.side, palm ?? ZERO) || changed
+		changed = isNew(last.sides, palms, flat * 4) || changed
 		changed = isNew(last.wind, air ?? ZERO) || changed
 		if (torso && body) changed = isNew(last.torso, body.elements, 16) || changed
 		if (!changed) return false
@@ -191,9 +207,12 @@ export function createPhysics(system, { tier: wanted = "auto" } = {}) {
 		}
 		if (hands !== drive.hands) from.hand.set(now.hand) // a hand appears where it is; it does not fly in
 		drive.hands = hands
-		drive.side = palm ? side : null
-		drive.flat = palm ? flat : 0
-		if (palm) v.copy(palm).transformDirection(inverse).toArray(side)
+		drive.sides = flat ? sides : null
+		drive.flat = flat
+		for (let m = 0; m < flat * 4; m += 4) {
+			v.fromArray(palms, m).transformDirection(inverse).toArray(sides, m)
+			sides[m + 3] = palms[m + 3] * scale
+		}
 		v.copy(last.wind).transformDirection(inverse).multiplyScalar(last.wind.length()).toArray(wind)
 		if (torso && body) now.torso.copy(body).invert().multiply(head)
 		return true
@@ -220,7 +239,7 @@ export function createPhysics(system, { tier: wanted = "auto" } = {}) {
 		const { h } = TIERS[tier]
 		ahead += dt
 		const n = Math.floor(ahead / h + 1e-6)
-		follow.setHand(now.hand, drive.hands, drive.side, drive.flat)
+		follow.setHand(now.hand, drive.hands, drive.sides, drive.flat)
 		if (!n) return changed
 		if (fresh) {
 			from.head.copy(now.head)
@@ -264,8 +283,8 @@ export function createPhysics(system, { tier: wanted = "auto" } = {}) {
 		 *
 		 *   head      Matrix4 from hair space to world: the world matrix of the head that carries the hair
 		 *   capsules  Float32Array, 8 numbers per capsule of a hand: one end, its radius, the other end, its radius
-		 *   side      Vector3 towards which a flat hand presses
-		 *   flat      how many of the first capsules do that (palm and fingers); the others touch from all sides
+		 *   sides     Float32Array, 4 numbers for each of the first capsules: palm and fingers that press hair in one direction, a unit
+		 *             vector, also hair that is up to that many cm behind the middle of the capsule. All others touch from all sides
 		 *   wind      Vector3, cm/s
 		 *   torso     Matrix4 like `head`, for the second body
 		 */
@@ -348,7 +367,7 @@ export function createPhysics(system, { tier: wanted = "auto" } = {}) {
 				clearBody(line, field)
 				clearBody(position, field)
 			}
-			if (wanted === "auto") tier = affordable(createStrands(system.blocks).reduce((sum, { points }) => sum + points.length / 3, 0))
+			if (wanted === "auto") tier = affordable(Math.min(pointsOf(createStrands(system.blocks)), mostPoints))
 			fresh = true
 			prepare()
 		},

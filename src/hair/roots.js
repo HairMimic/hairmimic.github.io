@@ -20,12 +20,15 @@ export function hash(id, salt) {
  *           inside   centimetres inside the hairline
  *           azimuth  degrees from the front, 0 to 180, either side
  *           height   centimetres above the head's centre; blurred a little, so that layers meeting there blend
+ *           part     centimetres from the parting line, negative on the right of the head; needs `line`, see partingLine()
  * thin    centimetres inside the hairline over which roots grow sparser towards the edge
+ * fade    optional [skin, full]: centimetres above the head's centre between which hair goes from nothing to its full density. Every
+ *         root gets its share of that in `full`. Below a share of `least` nothing grows, and from there on more and more
  *
  * Candidates come in a fixed order for a given seed and carry an `id`, so a root keeps its identity (and with it
  * all of its random values) when density or any other parameter changes.
  */
-export function scatterRoots(field, { density, mode = "poisson", seed = 1, region = {}, thin = 0 }) {
+export function scatterRoots(field, { density, mode = "poisson", seed = 1, region = {}, thin = 0, line = null, fade = null, least = 0 }) {
 	if (mode !== "poisson" && mode !== "jittered") throw new Error(`Unknown root distribution "${mode}". Use "poisson" or "jittered".`)
 	const pool = candidatesFor(field, seed)
 	const poisson = mode === "poisson"
@@ -35,7 +38,10 @@ export function scatterRoots(field, { density, mode = "poisson", seed = 1, regio
 		inside: [minInside = 0, maxInside = Infinity] = [],
 		azimuth: [minAzimuth = 0, maxAzimuth = 180] = [],
 		height: [minHeight = -Infinity, maxHeight = Infinity] = [],
+		part,
 	} = region
+	if (part && !line) throw new Error("A region with `part` needs a layer with a `parting`.")
+	const place = new Vector3()
 
 	// Hash grid with cells as wide as the spacing: `first` holds the newest root in a cell, `next` chains the others.
 	const { min, size } = pool
@@ -45,6 +51,7 @@ export function scatterRoots(field, { density, mode = "poisson", seed = 1, regio
 	const first = new Int32Array(nx * ny * nz).fill(-1)
 	const next = new Int32Array(CANDIDATES)
 	const accepted = new Uint32Array(CANDIDATES)
+	const share = (y) => (fade ? MathUtils.smoothstep(y - field.center.y, ...fade) : 1)
 	let count = 0
 
 	for (let k = 0; k < CANDIDATES; k++) {
@@ -57,6 +64,11 @@ export function scatterRoots(field, { density, mode = "poisson", seed = 1, regio
 		const height = y - field.center.y + (hash(k, 50) - 0.5) * 2.6
 		if (height < minHeight || height > maxHeight) continue
 		if (thin && hash(k, 51) > MathUtils.smoothstep(inside, 0, thin)) continue
+		if (fade && hash(k, 52) >= (share(y) - least) / (1 - least)) continue
+		if (part) {
+			const off = line.distance(place.set(x, y, z).sub(field.center))
+			if (off < (part[0] ?? -Infinity) || off > (part[1] ?? Infinity)) continue
+		}
 		const cx = Math.floor((x - min.x) / spacing)
 		const cy = Math.floor((y - min.y) / spacing)
 		const cz = Math.floor((z - min.z) / spacing)
@@ -81,13 +93,22 @@ export function scatterRoots(field, { density, mode = "poisson", seed = 1, regio
 		return false
 	}
 
-	const roots = { count, spacing, position: new Float32Array(count * 3), normal: new Float32Array(count * 3), inside: new Float32Array(count), id: accepted.slice(0, count) }
+	const roots = {
+		count,
+		spacing,
+		position: new Float32Array(count * 3),
+		normal: new Float32Array(count * 3),
+		inside: new Float32Array(count),
+		full: new Float32Array(count),
+		id: accepted.slice(0, count),
+	}
 	const n = new Vector3()
 	for (let i = 0; i < count; i++) {
 		const k = accepted[i]
 		for (let a = 0; a < 3; a++) roots.position[i * 3 + a] = pool.position[k * 3 + a]
 		field.normal(pool.position[k * 3] - field.center.x, pool.position[k * 3 + 1] - field.center.y, pool.position[k * 3 + 2] - field.center.z, n).toArray(roots.normal, i * 3)
 		roots.inside[i] = pool.inside[k]
+		roots.full[i] = share(pool.position[k * 3 + 1])
 	}
 	return roots
 }

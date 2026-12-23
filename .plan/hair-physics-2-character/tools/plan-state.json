@@ -1,0 +1,500 @@
+{
+  "modules": {
+    "01a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "The design is DESIGN.md section 8 and this module's DESIGN.md, both written before the first task"
+        },
+        "B": {
+          "status": "done",
+          "reason": "both bodies built and looked at",
+          "evidence": "",
+          "at": "2026-12-22T16:33:57+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "clothed and closed in every tested pose",
+          "evidence": "",
+          "at": "2026-12-22T16:33:57+00:00"
+        }
+      },
+      "tasks": {
+        "01a.B.P1.T1": {
+          "status": "done",
+          "reason": "scripts/make_bodies.py: woman 0.69 MB, man 0.67 MB, cut at the hips, edges within 0.013 cm of their curve, sources pinned by commit and SHA-256",
+          "evidence": "",
+          "at": "2026-12-22T16:33:57+00:00"
+        },
+        "01a.B.P1.T2": {
+          "status": "done",
+          "reason": "tools/poses.js; sheets of both bodies at rest from four sides: smooth neckline and sleeves, no gap, no skin through cloth",
+          "evidence": "",
+          "at": "2026-12-22T16:33:57+00:00"
+        },
+        "01a.C.P1.T1": {
+          "status": "done",
+          "reason": "hang, temple, over, chest, turn x 4 views on both: no hole; collar freed from the upper arm; the fold on top of the shoulder is judged with the real arm in 04a",
+          "evidence": "",
+          "at": "2026-12-22T16:33:57+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-22T16:24:52+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T16:33:57+00:00",
+          "reason": "Stage B Build complete: both bodies built and looked at",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T16:33:57+00:00",
+          "reason": "Stage C Integrate complete: clothed and closed in every tested pose",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "02a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "The design is DESIGN.md sections 4 and 8 and this module's DESIGN.md, both written before the first task"
+        },
+        "B": {
+          "status": "done",
+          "reason": "bodies load, hairlines fitted",
+          "evidence": "",
+          "at": "2026-12-22T16:49:07+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "every preset sits right on both heads",
+          "evidence": "",
+          "at": "2026-12-22T16:49:07+00:00"
+        }
+      },
+      "tasks": {
+        "02a.B.P1.T1": {
+          "status": "done",
+          "reason": "character.js loads woman and man, hair hangs under the head bone; on the built page the bust loads no body and a body no bust",
+          "evidence": "",
+          "at": "2026-12-22T16:36:54+00:00"
+        },
+        "02a.B.P2.T1": {
+          "status": "done",
+          "reason": "hairlines read off the angle grid (tools/hairline.js) for woman and man; crown, centre and tie of the bust fit both",
+          "evidence": "",
+          "at": "2026-12-22T16:49:07+00:00"
+        },
+        "02a.C.P1.T1": {
+          "status": "done",
+          "reason": "ten presets x bodies looked at from five sides, sit right; check field, roots, guides empty on both bodies",
+          "evidence": "",
+          "at": "2026-12-22T16:49:07+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-22T16:24:52+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T16:49:07+00:00",
+          "reason": "Stage B Build complete: bodies load, hairlines fitted",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T16:49:07+00:00",
+          "reason": "Stage C Integrate complete: every preset sits right on both heads",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "03a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "The design is DESIGN.md sections 7 and 8 and this module's DESIGN.md, both written before the first task"
+        },
+        "B": {
+          "status": "done",
+          "reason": "two solid fields, moving trunk, 24 capsules",
+          "evidence": "",
+          "at": "2026-12-22T17:10:53+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "hair rests on moving shoulders within DESIGN 11, check(physics) empty on both bodies",
+          "evidence": "",
+          "at": "2026-12-22T17:10:54+00:00"
+        }
+      },
+      "tasks": {
+        "03a.B.P1.T1": {
+          "status": "done",
+          "reason": "two solids with lids, inside found by flooding: 0.07-0.22% exceptions, all slivers; load with both fields 0.4 s",
+          "evidence": "",
+          "at": "2026-12-22T16:49:07+00:00"
+        },
+        "03a.B.P1.T2": {
+          "status": "done",
+          "reason": "turn and nod filmed on both bodies, hair lies on the shoulders and slides; depth at most 0.17 cm (woman) and 0.27 cm (man), rest speed at most 4.0 cm/s; check(physics) is body-aware",
+          "evidence": "",
+          "at": "2026-12-22T16:52:10+00:00"
+        },
+        "03a.B.P2.T1": {
+          "status": "done",
+          "reason": "24 capsules from the bones: fingers and palm within 0.04-0.23 cm of the skin, forearm 0.2, upper arm 0.32-0.39; deltoid and shoulder only 0.4-1.1 cm (one capsule cannot follow them; hair only slides over it)",
+          "evidence": "",
+          "at": "2026-12-22T17:10:38+00:00"
+        },
+        "03a.C.P1.T1": {
+          "status": "done",
+          "reason": "p95 with a full hand in long hair, median of 3 rounds: woman 6.1 / 11.0 / 11.2 ms, man 6.6 / 11.5 / 13.8 ms (12.0 in a quiet round) at 1x / 4x / 6x; limits 7 / 12 / 13",
+          "evidence": "",
+          "at": "2026-12-22T17:10:54+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-22T16:24:52+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T17:10:53+00:00",
+          "reason": "Stage B Build complete: two solid fields, moving trunk, 24 capsules",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T17:10:54+00:00",
+          "reason": "Stage C Integrate complete: hair rests on moving shoulders within DESIGN 11, check(physics) empty on both bodies",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "04a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "The design is DESIGN.md section 8 and this module's DESIGN.md, both written before the first task"
+        },
+        "B": {
+          "status": "done",
+          "reason": "head, rest and reach",
+          "evidence": "",
+          "at": "2026-12-22T17:15:16+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "the hand reaches every place around head and chest with a natural arm",
+          "evidence": "",
+          "at": "2026-12-22T17:15:16+00:00"
+        }
+      },
+      "tasks": {
+        "04a.B.P1.T1": {
+          "status": "done",
+          "reason": "a quarter of the turn on each neck bone and the head; idle, turn, nod filmed, look at the pointer (createGaze) pictured on both bodies",
+          "evidence": "",
+          "at": "2026-12-22T17:15:16+00:00"
+        },
+        "04a.B.P1.T2": {
+          "status": "done",
+          "reason": "HANGING in arm.js; sheets of both bodies from four sides: hands beside the hips, armpit and sleeve closed",
+          "evidence": "",
+          "at": "2026-12-22T17:15:16+00:00"
+        },
+        "04a.B.P2.T1": {
+          "status": "done",
+          "reason": "213 places per hand and body: wrist off by 0.000 cm, flex at most 43, aside 9, twist 76, elbow 6 cm clear of the trunk; only 16-17 places on the own shoulder need more than 148 degrees at the elbow, which no person has",
+          "evidence": "",
+          "at": "2026-12-22T17:15:16+00:00"
+        },
+        "04a.B.P2.T2": {
+          "status": "done",
+          "reason": "check(skeleton): renamed bones with turned axes take the same pose within 0.05 cm; fails when broken on purpose",
+          "evidence": "",
+          "at": "2026-12-22T17:15:16+00:00"
+        },
+        "04a.C.P1.T1": {
+          "status": "done",
+          "reason": "crown, temple, nape, neck, shoulder, chest x 4 views on both bodies, left and right arm: natural elbow, wrist and armpit; shirt weights smoothed once more",
+          "evidence": "",
+          "at": "2026-12-22T17:15:16+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-22T16:24:52+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T17:15:16+00:00",
+          "reason": "Stage B Build complete: head, rest and reach",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T17:15:16+00:00",
+          "reason": "Stage C Integrate complete: the hand reaches every place around head and chest with a natural arm",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "05a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "done",
+          "reason": "way of the hand for three gestures measured on both arms",
+          "evidence": "",
+          "at": "2026-12-22T18:31:41+00:00"
+        },
+        "B": {
+          "status": "done",
+          "reason": "three gestures, two hands, two bodies",
+          "evidence": "",
+          "at": "2026-12-22T18:31:41+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "C-12 holds in all cases",
+          "evidence": "",
+          "at": "2026-12-22T18:31:41+00:00"
+        }
+      },
+      "tasks": {
+        "05a.A.P1.T1": {
+          "status": "done",
+          "reason": "angles of stroke, comb and rake at 7 places on both bodies in DESIGN.md; all inside the limits in all styles and with both hands",
+          "evidence": "",
+          "at": "2026-12-22T18:31:41+00:00"
+        },
+        "05a.B.P1.T1": {
+          "status": "done",
+          "reason": "touch.js: 95% of long-waves below it, 58 ms, closest 0.89 cm to the skin (asked 0.9)",
+          "evidence": "",
+          "at": "2026-12-22T18:31:41+00:00"
+        },
+        "05a.B.P1.T2": {
+          "status": "done",
+          "reason": "rigid palm, joint by joint fingers; close-ups at three places seen; fingertips over hair 78-83% within 0.4 cm, median 0.0; middle joints stand off at the neck on purpose",
+          "evidence": "",
+          "at": "2026-12-22T18:31:41+00:00"
+        },
+        "05a.B.P1.T3": {
+          "status": "done",
+          "reason": "stroke woman long-waves left: four questions yes in side, quarter and close-up strips",
+          "evidence": "",
+          "at": "2026-12-22T18:31:41+00:00"
+        },
+        "05a.B.P2.T1": {
+          "status": "done",
+          "reason": "stroke right hand, man, bob, short-curly, ponytail filmed; four questions yes",
+          "evidence": "",
+          "at": "2026-12-22T18:31:41+00:00"
+        },
+        "05a.B.P2.T2": {
+          "status": "done",
+          "reason": "comb both hands both bodies on long-waves and bob filmed; strands part around the fingers",
+          "evidence": "",
+          "at": "2026-12-22T18:31:41+00:00"
+        },
+        "05a.B.P2.T3": {
+          "status": "done",
+          "reason": "rake both hands both bodies on short-curly, bob, afro-fade filmed; path to the nape and home",
+          "evidence": "",
+          "at": "2026-12-22T18:31:41+00:00"
+        },
+        "05a.C.P1.T1": {
+          "status": "done",
+          "reason": "room.js, 60 cases: hand never in head or trunk, at most 0.11 cm in the own arm, hair caught at most 0.08 s; check physics empty on bust, woman, man",
+          "evidence": "",
+          "at": "2026-12-22T18:31:41+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "IN_PROGRESS",
+          "at": "2026-12-22T18:31:41+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "IN_PROGRESS",
+          "to": "DESIGNED",
+          "at": "2026-12-22T18:31:41+00:00",
+          "reason": "Stage A Design complete: way of the hand for three gestures measured on both arms",
+          "evidence": ""
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T18:31:41+00:00",
+          "reason": "Stage B Build complete: three gestures, two hands, two bodies",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T18:31:41+00:00",
+          "reason": "Stage C Integrate complete: C-12 holds in all cases",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "06a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "The page and the checks extend what plan 1 built; the choices are in this module's DESIGN.md"
+        },
+        "B": {
+          "status": "done",
+          "reason": "page, five gestures and checks",
+          "evidence": "",
+          "at": "2026-12-22T19:04:14+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "all checks empty on bust, woman and man (294 + 2 x 1155 values); build works; every gesture seen from near and far",
+          "evidence": "",
+          "at": "2026-12-22T22:44:24+00:00"
+        }
+      },
+      "tasks": {
+        "06a.B.P1.T1": {
+          "status": "done",
+          "reason": "style field gesture: tail, stroke, comb, rake, rake; hand=auto plays it; no style name in code but defaults and comments",
+          "evidence": "",
+          "at": "2026-12-22T19:04:14+00:00"
+        },
+        "06a.B.P1.T2": {
+          "status": "done",
+          "reason": "body menu and URL, five buttons, loop with both hands, pointer look, framing; screenshots 1440x900 and 390x844 for woman, man, bust; buttons tested; README with a tested example",
+          "evidence": "",
+          "at": "2026-12-22T19:04:14+00:00"
+        },
+        "06a.B.P1.T3": {
+          "status": "done",
+          "reason": "tail and tuck with both hands on both bodies filmed and judged",
+          "evidence": "",
+          "at": "2026-12-22T19:04:14+00:00"
+        },
+        "06a.B.P2.T1": {
+          "status": "done",
+          "reason": "check('character') [] on woman and man (5 styles x 5 gestures x 2 hands, 902 values each), check('physics') [] on bust, woman, man; fails when the arm is sabotaged",
+          "evidence": "",
+          "at": "2026-12-22T19:04:14+00:00"
+        },
+        "06a.C.P1.T1": {
+          "status": "done",
+          "reason": "check speed empty on bust, woman and man in all tiers, alone; worst p95 6.4 / 11.4 / 11.6 ms, limits 7 / 12 / 13",
+          "evidence": "",
+          "at": "2026-12-22T22:44:24+00:00"
+        },
+        "06a.C.P1.T2": {
+          "status": "done",
+          "reason": "still.js instead of compare.mjs (B-11): bust byte for byte as before, with and without physics; all checks empty on the bust; built pages pass check character, each loads only its own body",
+          "evidence": "",
+          "at": "2026-12-22T22:44:24+00:00"
+        },
+        "06a.C.P1.T3": {
+          "status": "done",
+          "reason": "15 cases and close-ups of every gesture on the final code; faults found and fixed and what is left are listed in DESIGN.md; docs DESIGN 4, 5.7, 5.8, 8, 9, 11 as built",
+          "evidence": "",
+          "at": "2026-12-22T22:44:24+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-22T16:24:52+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-22T19:04:14+00:00",
+          "reason": "Stage B Build complete: page, five gestures and checks",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T20:49:19+00:00",
+          "reason": "Stage C Integrate complete: builds with everything wired in; all checks empty on bust, woman and man; every gesture seen",
+          "evidence": ""
+        },
+        {
+          "from": "DONE",
+          "to": "BUILT",
+          "at": "2026-12-22T22:44:24+00:00",
+          "reason": "stage C reopened: review asked for close-ups of every gesture; code changed afterwards"
+        },
+        {
+          "from": "BUILT",
+          "to": "BUILT",
+          "at": "2026-12-22T22:44:24+00:00",
+          "reason": "task 06a.C.P1.T1 reopened (done): review asked for close-ups of every gesture; code changed afterwards"
+        },
+        {
+          "from": "BUILT",
+          "to": "BUILT",
+          "at": "2026-12-22T22:44:24+00:00",
+          "reason": "task 06a.C.P1.T2 reopened (done): review asked for close-ups of every gesture; code changed afterwards"
+        },
+        {
+          "from": "BUILT",
+          "to": "BUILT",
+          "at": "2026-12-22T22:44:24+00:00",
+          "reason": "task 06a.C.P1.T3 reopened (done): review asked for close-ups of every gesture; code changed afterwards"
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-22T22:44:24+00:00",
+          "reason": "Stage C Integrate complete: all checks empty on bust, woman and man (294 + 2 x 1155 values); build works; every gesture seen from near and far",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    }
+  }
+}

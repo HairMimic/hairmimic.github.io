@@ -74,9 +74,11 @@ drivers (head, body, hand, wind) -> solver.step -> strand texture -> vertex shad
 | `solver.js` | `createSolver(strands, sdf, { torso, free, ...settings })` | **no imports**, typed arrays only, so that it can move to a worker (§12) |
 | `follow.js` | `createFollow()` -> strand texture, hand, `attach(material)`; `followStrands(vertexShader)` | §6 |
 | `physics.js` | `createPhysics(system, { tier })` -> `{ update(dt, drivers), step(seconds, drivers), reset(), tune(), tier, stats, dispose() }` | fixed steps, tiers, sleep |
-| `gesture.js` | `createGesture(name, { points, field, side, hand })` -> `{ duration, at(t, joints), lean(t) }`, `createJoints()`, `handCapsules(joints, hand, out)` | §9 |
-| `motion.js`, `hand.js` | head motions, wind, head dragging; the drawn test hand | demo page only |
-| `character.js` | plan 2 | §8 |
+| `character.js` | `loadCharacter(name, bones)`, `createCharacter(object, measures, bones)` -> `{ object, anchor, field, arms, drivers, prepare(blocks), play(gesture, side), pose({ angles, gesture, t }) }`, `BODIES`, `BONES` | §8 |
+| `arm.js` | `createArm()` -> `reach(pose)`, `plan(poses)`, `room(poses, skin)`, `relax()`, `writeCapsules()`, `writeSides()`; `createHandPose()`, `LIMITS` | §8. Knows no bone names |
+| `gesture.js` | `GESTURES`, `createGesture(name, { touch, center, side, shape, arm })` -> `{ duration, poses, at(t, pose), lean(t, out) }` | §9 |
+| `touch.js` | `feelHair(blocks, body)` -> distance field of the hair's outer surface | §9 |
+| `motion.js`, `hand.js` | head motions, gaze, wind, head dragging; the bust's hand without an arm | demo page only |
 
 **Hair space** = the space of the bust mesh and of all presets: head centre (0, 9.5, -4), Y up, face +Z, ponytail tie
 (0, 17.8, -13.2). Solver, strand texture, colliders and shader uniforms all live there. The hair group hangs under the
@@ -87,8 +89,8 @@ physics.update(dt, {
 	head,      // Matrix4, hair space to world
 	torso,     // Matrix4 to world, or null (bust)
 	capsules,  // Float32Array [ax ay az ra, bx by bz rb] per capsule, world space; palm and fingers first, then the arm
-	side,      // Vector3 a flat palm presses towards, or null
-	flat,      // how many of the first capsules are one-sided (palm and fingers); the arm never is
+	sides,     // Float32Array, 4 numbers for each of the first capsules (palm and fingers), or null: where it presses, a unit vector,
+	           // and how far behind its middle hair is still taken to that side; the arm never has any
 	wind,      // Vector3, cm/s, world space
 })
 ```
@@ -156,15 +158,20 @@ No preset of plan 1 uses it: the stretch limit in §11 allows none.
 fits between two points. Closest points of the two segments give `s` on the hair, `t` on the capsule, `n` from capsule to
 hair, `depth = R - distance` with `R = radius + thickness`.
 
-- One-sided (the first `flat` capsules, when `side` is given): split `n` into `a = n . side` and the rest `l`; `f = |l|^2 / (1.7 R^2)`; skip if
-  `f >= 1` or `a < -3`; `depth = R sqrt(1 - f) - a`; `n = side`. The 1.7 closes the gaps between fingers.
-- Push: `k = min(depth, 150 h) / m`, `m = max(0.25, w0 (1-s)^2 + w1 s^2)`; ends move by `n w0 (1-s) k` and `n w1 s k`. The
+- One-sided (capsules with a `side`): split `n` into `a = n . side` and the rest `l`; `f = |l|^2 / (1.7 R^2)`; skip if `f >= 1`;
+  `depth = R sqrt(1 - f) - a`; `n = side`. The 1.7 closes the gaps between fingers. Hair farther behind than `a = -3` cm is not
+  touched. In a hand that closes around hair every bone has its own side, and beyond -0.3 cm it is an ordinary obstacle:
+  otherwise it pulls hair through itself [plan 2].
+- All capsules together push a segment by no more than the speed below allows, and the untouched rest of a strand near a hand
+  at most 1.6 times as fast: four bones pushing at once threw single locks half a metre high at 800 cm/s [plan 2].
+- Push: `k = min(depth, leave h) / m` with `leave` from 5.9, `m = max(0.25, w0 (1-s)^2 + w1 s^2)`; ends move by `n w0 (1-s) k` and `n w1 s k`. The
   0.25 matters: beside a pinned root the lever arm goes to zero and the push explodes.
 - Friction: slip of the contact point against the skin in this substep, split along and across the hair. Take back at most
   `muAlong (push + grip h^2)` and `muAcross (push + grip h^2)`. Hair slides along the hand easily and sideways hardly.
 
-**5.8 Head and body [tested].** After the hand, so that the body wins. For points closer than 3 cm at the start of the
-frame: if `sdf(x) < clear`, move along the gradient by at most `150 h`; friction the same way with `muSkin`. The push must
+**5.8 Head and body [tested].** After the hand, so that the body wins. For points that can get there within the frame, at one and a
+half times their speed, at most from 3 cm away; strands near a hand from 6 cm, because it can fold them down by 5 cm in one frame
+[plan 2]: if `sdf(x) < clear`, move along the gradient by at most `150 h`; friction the same way with `muSkin`. The push must
 stop hair, not throw it: move `xp` along by whatever goes beyond ending the approach, and divide the push by the squared
 slope of the field where that is above 1 (the rim of an open mesh). Without both, hair on the bust's cut edge trembles for
 ever. For the moving
@@ -255,74 +262,73 @@ the back of the shell beside the cut. One trilinear read gives distance and grad
 
 The bust is hollow and open at the bottom: hair can swing in from below. Judge penetration on it only above y = -8.
 
-## 8. Character
+## 8. Character [plan 2]
 
-**Source [tested]:** MakeHuman base mesh, rig and targets, CC0. `spike/make_human.py` (standard library only) turns five
-downloaded files into `woman.glb` (160.5 cm) and `man.glb` (174.8 cm): 163 bones with all finger joints, 10,643 vertices,
-0.8 MB, already in centimetres, face +Z. They load with the vendored `GLTFLoader`. Bone names use `_L` / `_R`:
-`head`, `neck01`-`neck03`, `clavicle_L`, `shoulder01_L`, `upperarm01_L`, `upperarm02_L`, `lowerarm01_L`, `lowerarm02_L`,
-`wrist_L`, `finger1-1_L` (thumb) to `finger5-3_L`. Every node stores its bone's direction and length in `extras.tail`.
+**Source:** MakeHuman base mesh, rig and targets, CC0, at a pinned commit with checksums. `scripts/make_bodies.py` (standard library
+only) makes `public/model/woman.glb` (160.5 cm, 0.69 MB) and `man.glb` (174.8 cm, 0.67 MB): upper body to the hips, 59 bones (all
+that nothing moves by itself is merged into the bone above), centimetres, face +Z. `extras.tail` holds the end of every bone,
+`extras.bare` how many triangles of a part are its outer surface.
 
-- **The figure is always clothed.** The script builds a top from MakeHuman's garment layer. Known flaw: a ragged neckline
-  and small holes at the shoulders, because faces are picked by bone weight. Cut by height above the collar instead, and
-  keep the skin for 4 cm under the edge.
-- Clay material like the bust. No skin textures, no eyes detail: the subject is hair.
+- **The figure is always clothed.** The T-shirt comes from the garment layer, cut along distance functions (a sphere for the
+  collar, planes for sleeves and hips) by splitting triangles, with a hem and a lid at the hips. Skin goes on for some
+  centimetres below it. Cloth and skin have the same weights, a vertex has at most four bones that fade out smoothly.
+- Clay material like the bust.
 
-**Hair space:** subtract (0, 140.94, 9.6) for the woman and (0, 155.24, 10.3) for the man from bind-pose coordinates. Skull
-width and depth then match the bust within 5%, so all presets fit. Only `hairline` needs a new fit per head.
+**Hair space:** `BODIES` has the place in the file that becomes its origin: (0, 140.94, 9.6) for the woman, (0, 155.24, 10.3) for the
+man. At rest hair space is the world. Only `hairline` is fitted per head; all presets fit both.
 
-**Colliders:** two mesh fields, one for head and neck (moves with `head`), one for trunk and shoulders (moves with the
-chest), split by strongest bone, neck in both. Arms and hands are capsules from the bones; radius = median distance of the
-bone's own vertices from its axis: 1 forearm, 4 palm, 2 thumb, 8 fingers per hand, 1 upper arm.
+**Scalp:** skin inside the hairline is bound to the skull when a figure is loaded (`bindScalp`); below it the neck takes over within some
+centimetres. Figures give the nape to the neck, and there the skin slid away under its hair by up to 1.7 cm when the head turned.
 
-**Head motion:** spread a turn over `neck01`-`neck03` and `head`, a quarter each. Idle motion, look-at, turn, nod, and
-dragging with the pointer.
+**Any skeleton:** `BONES` names the bones by role. Every joint is measured at rest and turned by `q` along the axes of the world, so
+names and axes of bones do not matter (`check("skeleton")` renames and turns them all).
 
-**Arm:** two-bone reach. Upper arm 23.4 cm, forearm 21.3 cm; the woman's palm needs 25.9 of 44.7 cm to reach the side of
-her head, the wrist met its target exactly [tested]. The elbow points outwards and a little forwards. Lift clavicle and
-shoulder by about 30% of the arm's rise, otherwise the armpit collapses (seen in the test). Give half of the wrist's twist
-to `lowerarm02`.
+**Colliders:** two mesh fields, head with upper neck and trunk with lower neck, 4 cm in both, made solid by lids and flood fill
+(`meshSdf(geometry, cell, true)`) from the outer surface only. The trunk field is baked with hanging arms; a lifted shoulder comes
+from its capsule. 24 capsules of the arm in use, fitted to the skin within 0.4 cm (deltoid 1.1 cm): 4 palm, 15 fingers, 2 forearm,
+2 upper arm, 1 shoulder.
 
-## 9. Hand gestures
+**Head motion:** a turn is shared between three neck bones and the head. The page adds idle, look at the pointer, turn, nod.
 
-`src/hair/gesture.js` [plan 1] has both gestures for both sides. Hand measurements go in (`HAND`), joints come out: elbow,
-wrist, three points of the thumb, four per finger, and where the palm presses. Plan 2 takes the joints as targets for its arm
-and fingers. Everything is counted outwards (h), up (u) and forwards (v) from the head's centre, so the right hand is the
-mirror image of the left. Gesture quality decides realism as much as the solver:
+**Arm:** two-bone reach with one free angle, where the elbow points. A cost decides it: bend of the wrist both ways, twist of the
+forearm, elbow too high, in front of the chest, behind the back or too close to the trunk, and joints near their limits. For a whole
+gesture the elbow gets a planned way (dynamic programming over the angle, cost + distance), or it jumps between two good places.
+Clavicle and shoulder take 30% of the arm's rise. The two bones of the upper arm share its roll, or the sleeve is wrung at the shoulder;
+it is counted from 105 degrees inwards to 255 outwards, because half of half a turn would flip otherwise. The forearm rolls along
+with the hand. What a wrist cannot do is taken off the hand (`mend`). Limits in degrees: wrist -70 to 80 and -35 to 22, twist +-85,
+elbow 148.
 
-- **Two different gestures.** *Stroke*: flat hand on the hair, every finger joint on the hair's surface, one-sided contact.
-  *Comb*: fingers point into the hair, across the strands, strands pass between them, two-sided contact. Fingertips that dig
-  into hair the hand lies on make strands weave between the fingers and kink.
-- **Touch surface:** seen from the side, a grid of 2 cm cells with the 90th percentile of all guide points, but at least **body
-  surface + 1 cm**, smoothed four times without going below that. Below a shoulder it may come back in by no more than a third of
-  the way down, or the hand dives in under the arm. A path that runs through the shoulder traps hair between two solids and
-  flings it.
-- A flat palm presses along minus the normal of this surface under the fingers, not along a fixed axis.
-- Fingers: from the knuckle on, put each joint at surface + its radius - `press` (0.8 cm), then restore bone lengths. Bend
-  only 0-90 degrees at the knuckle, 0-100 and 0-70 at the others.
-- **In front of the hair there is nothing to lie on.** Wrist and thumb must stay level with the knuckles there. Laid on the
-  surface like the rest, they sink towards the cheek and push the hair at the temple over the face.
-- Long hair falls in front of the shoulder: below the jaw the stroking hand drifts forward (knuckles from 4.5 to 9 cm in front of
-  the head's centre). Where the body still comes out farther than the knuckles, the whole hand lifts off, looking 6 cm ahead.
-- **How a person holds the combing hand:** it comes from below and outside, palm to head and shoulder, little finger in front,
-  fingers slanting 38 degrees to the back. The spike's hand (palm up, pointing straight in) only grazes the thin layer beside
-  the head and bends the wrist by 90 degrees. The stroking left hand has the thumb down.
-- Comb depth: at most 4.5 cm; the centre of a fingertip stays at least its radius + 0.3 cm above the skin of the next 6 cm of its
-  way. End the comb above the shoulder: hair combed over it gets caught behind and trembles, because the hold pulls it back
-  through the body.
-- Both ways end where the hair ends that the hand passes: 2nd percentile of the points that stand off the head, from 4 cm behind
-  its centre to 10 cm in front. Farther back come nape and tail, and the hand would stroke the bare neck.
-- Timing: approach 0.5 s, 23 cm/s on average, leave outwards 0.5 s, ease in and out. The head leans 4.5 degrees towards the hand.
+## 9. Hand gestures [plan 2]
 
-A style names its gesture as data [new]:
+A gesture is data: keys along a way over the hair. Places and directions are counted outwards, up and forwards from the head's
+centre, so the right hand is the mirror image of the left. `createGesture()` turns it into a take, 60 hand poses per second:
 
-| Gesture | Path | For |
-|---|---|---|
-| `stroke` | temple or crown, down the side, to the tips | long, bob |
-| `comb` | from the parting back and down through the hair | long, bob, medium men's |
-| `rake` | fingers from the forehead over the top to the nape | men's short and medium |
-| `tail` | hand closed loosely around the tail, sliding down | ponytail |
-| `tuck` | fingertips sweep a front lock behind the ear | long, bob; optional |
+1. **Touch surface** (`feelHair`): a distance field around 90% of the resting hair, united with the body + 1.2 cm, 50 to 65 ms per
+   hairstyle, usable from every side. The way ends where the hair does: too little hair, or the surface drops away.
+2. **Hand:** the palm is a rigid plate that settles on heel, knuckles and fingers, with the straight fingertips not below the hair;
+   then every finger bends joint by joint until its pad lies on the hair, but never so far that the rest of it would dive in: hair
+   would lie across its tip. The finger that lies on the hair leads, the others stay within 10 degrees per joint of the one beside
+   them, or a finger dips into a gap alone. The thumb keeps off the finger beside it. `comb` instead points spread fingers into the
+   hair, up to 4.5 cm deep, tips at least 0.8 cm off the skin.
+3. **Smoothing:** 0.12 s for the hand, 0.28 s for the fingers, or they snap open at the shoulder. Turning takes time on the way, too.
+4. **Room:** the real hand of the real arm stays 0.7 cm off head, trunk and its own raised shoulder; where it would not, it is moved
+   away early and softly. Closer, and hair is caught and flung. It goes along with the head just as the hair below its fingers does.
+5. **Arm:** up from hanging in 1.1 s, elbow first; down in 1.15 s, the hand lets go first. Hands that end beside or behind the head
+   go home around the neck to the front of the shoulder before the arm sinks.
+6. **Head:** leans towards the hand by up to 9 degrees just before it lands and comes back as it goes down.
+
+| Gesture | Path | Contact | For |
+|---|---|---|---|
+| `stroke` | temple, down the side, in front of the shoulder, to the tips; short hair only to the jaw | flat hand, one side | `long-waves` |
+| `comb` | beside the face down to above the shoulder, fingers in the hair, palm turning from head to shoulder | all sides, strands part around the fingers | `wavy-bob` |
+| `rake` | forehead, over the top, to the nape, elbow high | spread fingers, one side, fingertips as firm as the palm; hair stands up between them | `short-curly`, `afro-fade` |
+| `tail` | from behind around the ponytail, loosely closed, 20 cm down, thumb along it | every bone towards its own inside | `ponytail` |
+| `tuck` | fingertips sweep the hair beside the face back over the ear | one side | by button |
+
+What does not work, and why, is in `.plan/hair-physics-2-character/HARNESS.md`: above all a palm on the neck above the own shoulder
+(elbow or wrist would break: use the fingertips there), and any way that goes closer than 14 cm to the own shoulder joint.
+
+A style names its gesture in the field `gesture`.
 
 ## 10. Parameters
 
@@ -344,20 +350,28 @@ than from root to tip.
 
 All checked in the page with deterministic stepping (`physics.step(seconds)`, no clock, no `Math.random`).
 
-| Check | Limit | Spike | Plan 1, worst of 4 presets |
-|---|---|---|---|
-| drift, 4 s still | 0.15 cm | 0.07 | 0.05 |
-| average stretch / segments over 5% | 0.1% / 0.1% (short curls 1%) | 0.006% / 0.02% (0.5%) | 0.025% / 0.054% (0.069%) |
-| depth inside closed parts of the body | 0.4 cm (short curls under a palm 0.8) | 0.29 (0.76) | 0 (0) |
-| card rows inside the hand after push-out, counted from 1.5 cm off the root (§6) | 0 to 2 per frame | 0 (pushed at full strength everywhere) | 1.5 (bob, comb), else 0.3 |
-| gesture `stroke` moves long hair by | 4 to 20 cm | 9.6 | 8.7 (left hand), 4.3 (right) |
-| average distance from the style, 2 s after the hand has left, memory off | 0.1 cm | 0.01 | 0.027 |
-| fastest point 2.5 s after everything stopped | 5 cm/s | 3.2 | 4.4 (a lone lock of the bob), else 1.5 |
-| head snapped by 35 degrees in one frame | finite, settles | yes | yes, 1.7 cm/s after 3 s |
-| time per frame, p95, steps and card rotations without the texture upload: high, 1x / low, 4x slower / minimal, 6x slower | 7 / 12 / 13 ms | 5.8 / 10.8 / 12.3 | 5.7 / 10.2 / 10.9 |
-| textured ponytail and bob without physics | unchanged | - | unchanged, 64 pictures |
+| Check | Limit | Spike | Plan 1, worst of 4 presets | Plan 2, worst of woman and man, 5 gestures, both hands |
+|---|---|---|---|---|
+| drift, 4 s still | 0.15 cm | 0.07 | 0.05 | 0.05 |
+| average stretch / segments over 5% | 0.1% / 0.1% (short curls 1%) | 0.006% / 0.02% (0.5%) | 0.025% / 0.054% (0.069%) | 0.026% / 0.023% |
+| depth inside closed parts of the body | 0.4 cm (short curls under a palm 0.8) | 0.29 (0.76) | 0 (0) | 0 |
+| card rows inside the hand after push-out, counted from 1.5 cm off the root (§6) | 0 to 2 per frame | 0 (pushed at full strength everywhere) | 1.5 (bob, comb), else 0.3 | 0 (woman), 0.5 (man, `tail` on a bob), 0.02 for the gestures the styles name |
+| gesture `stroke` moves long hair by | 4 to 20 cm | 9.6 | 8.7 (left hand), 4.3 (right) | 12.9 (woman), 9.5 (man) |
+| average distance from the style, 2 s after the hand has left, memory off | 0.1 cm | 0.01 | 0.027 | 0.09 (`tail` on loose long hair), else 0.03 |
+| fastest point 2.5 s after everything stopped | 5 cm/s | 3.2 | 4.4 (a lone lock of the bob), else 1.5 | 3.8 |
+| head snapped by 35 degrees in one frame | finite, settles | yes | yes, 1.7 cm/s after 3 s | yes, 3.4 cm/s after 3 s; a single lock may slide off the shoulder later |
+| time per frame, p95, steps and card rotations without the texture upload: high, 1x / low, 4x slower / minimal, 6x slower | 7 / 12 / 13 ms | 5.8 / 10.8 / 12.3 | 5.7 / 10.2 / 10.9 | 6.4 / 11.4 / 11.6 ms |
+| textured ponytail and bob without physics | unchanged | - | unchanged, 64 pictures | bust identical byte for byte, at rest and in a nod with wind (its test hand plays the new gestures) |
+| hand inside head or trunk / inside its own arm | 0.3 cm | - | - | 0 / 0 |
+| hair caught between hand and body | 0.1 s | - | - | 0.03 |
+| fastest point of the hair during a gesture | 300 cm/s | - | - | 246 (`rake` through a bob), 159 for the gestures the styles name |
+| hand off its place; joints of the arm | 0.5 cm; §8 | - | - | 0; elbow 147, wrist 64 and 22 degrees |
+| thumb inside another finger; fastest bone of the arm | 0.5 cm; 500 degrees/s | - | - | 0.39; 360 |
+| a finger bent more than the one beside it, all its joints together | 30 degrees | - | - | 29 |
+| skin with hair on it moves against the head | 0.03 cm | - | - | 0 |
 
-`check("physics", style)` covers all rows but the last two; `check("speed")` measures the time in the tier the page runs in
+`check("physics", style)` covers the motions, and on the bust the gestures; `check("character", style)` all gestures of a figure, with
+the last seven rows; `check("speed")` measures the time in the tier the page runs in
 (`shot.mjs --throttle`), and `.plan/hair-physics-1-core/tools/compare.mjs` compares pictures. The solver stops stretching at 4.9%,
 so that segments at its limit do not count as over 5%.
 
@@ -382,7 +396,7 @@ ping-pong textures writing the same strand texture.
 - `shot.mjs --throttle <n>` slows the CPU down once the page is ready.
 - Doubles as arguments of a function that V8 does not inline are boxed: `sdf(x, y, z)` made 1.3 MB of garbage per frame. Hand
   over arrays and indices, and profile with `HeapProfiler` after changes; `usedJSHeapSize` does not show it.
-- What plan 1 ran into is in `.plan/hair-physics-1-core/HARNESS.md`.
+- What plan 1 ran into is in `.plan/hair-physics-1-core/HARNESS.md`, what plan 2 ran into in `.plan/hair-physics-2-character/HARNESS.md`.
 - Passing code to `--eval` works up to about 1 MB of arguments; assets must come from a URL.
 - Read `.plan/hair-cards/HARNESS.md` as well: it applies to all work in `src/hair`.
 

@@ -65,7 +65,7 @@ export function createHairSystem(head, { atlas, field = createHeadField(head) } 
 			for (const block of system.blocks) turnOutward(block, field)
 			system.build()
 			system.setColors(style)
-			paintCap(cap, style.cap)
+			paintCap(cap, style)
 			system.stats = {
 				style: style.style,
 				guides: system.blocks.reduce((sum, b) => sum + b.count, 0),
@@ -180,6 +180,7 @@ function createCap(field) {
 	const position = []
 	const normal = []
 	const inside = []
+	const height = [] // cm above the head's centre
 	const nape = [] // 0 at the front and sides, 1 at the back
 	for (let t = 0; t < index.count; t += 3) {
 		const corners = [index.getX(t), index.getX(t + 1), index.getX(t + 2)]
@@ -191,6 +192,7 @@ function createCap(field) {
 				normal.push(attributes.normal[axis](i))
 			}
 			inside.push(distances[k])
+			height.push(attributes.position.getY(i) - center.y)
 			nape.push(MathUtils.smoothstep(Math.abs(ask("azimuth", i)), 105, 140))
 		})
 	}
@@ -198,16 +200,22 @@ function createCap(field) {
 	geometry.setAttribute("position", new BufferAttribute(new Float32Array(position), 3))
 	geometry.setAttribute("normal", new BufferAttribute(new Float32Array(normal), 3))
 	geometry.setAttribute("color", new BufferAttribute(new Float32Array(inside.length * 4).fill(1), 4))
-	geometry.userData = { inside, nape }
+	geometry.userData = { inside, height, nape }
 	const cap = new Mesh(geometry, createCapMaterial())
 	cap.receiveShadow = true
 	return cap
 }
 
-/** Fades the cap in between two distances from the hairline (cm), the second of which may differ at the nape. */
-function paintCap(cap, [from, to, toNape = to]) {
+/**
+ * Fades the cap in between two distances from the hairline (cm), the second of which may differ at the nape, and with the hair where
+ * the style has a `fade`.
+ */
+function paintCap(cap, { cap: [from, to, toNape = to], fade }) {
 	const { color } = cap.geometry.attributes
-	const { inside, nape } = cap.geometry.userData
-	inside.forEach((d, i) => color.setW(i, (d - from) / (MathUtils.lerp(to, toNape, nape[i]) - from)))
+	const { inside, height, nape } = cap.geometry.userData
+	inside.forEach((d, i) => {
+		const edge = (d - from) / (MathUtils.lerp(to, toNape, nape[i]) - from)
+		color.setW(i, fade ? Math.min(edge, (height[i] - fade[0]) / (fade[1] - fade[0])) : edge)
+	})
 	color.needsUpdate = true
 }

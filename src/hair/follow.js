@@ -11,7 +11,8 @@ const FUNCTIONS = /* glsl */ `
 	uniform highp sampler2D strandMap; // per particle: where the styled origin went, and the rotation
 	uniform vec4 hand[${MAX_CAPSULES * 2}]; // capsules: one end and its radius, the other end and its radius
 	uniform int capsules;
-	uniform vec4 palm; // where a flat hand presses; the first palm.w capsules belong to it
+	uniform vec4 presses[${MAX_CAPSULES}]; // where each of the first capsules presses hair, and from how far behind its middle
+	uniform int pressing; // how many these are
 	uniform vec4 around; // sphere around all capsules: most hair is nowhere near
 	attribute vec2 bind;
 	#ifndef LINES
@@ -37,8 +38,8 @@ const FUNCTIONS = /* glsl */ `
 	}
 
 	// Out of the hand: the few cards that the strands did not take along. Twice, because the way out of one finger may lead into
-	// the next.
-	vec3 pushed(vec3 p, const in float give) {
+	// the next. No part of a card may lie in a finger, so half of its width counts, which is the vector wide.
+	vec3 pushed(vec3 p, const in float give, const in vec3 wide) {
 		if (capsules == 0 || distance(p, around.xyz) > around.w) return p;
 		for (int k = 0; k < 2 * capsules; k++) {
 			int m = k % capsules;
@@ -48,16 +49,26 @@ const FUNCTIONS = /* glsl */ `
 			vec3 n = p - a.xyz;
 			float t = clamp(dot(n, along) / dot(along, along), 0.0, 1.0);
 			float radius = mix(a.w, b.w, t);
-			n -= along * t;
-			if (float(m) < palm.w) {
-				float side = dot(n, palm.xyz);
-				vec3 l = n - side * palm.xyz;
-				float f = dot(l, l) / (radius * radius * 1.7);
-				if (f < 1.0 && side > -3.0) p += palm.xyz * max(0.0, radius * sqrt(1.0 - f) + 0.05 - side) * give;
-			} else {
-				float d = length(n);
-				if (d < radius + 0.1) p += n / max(d, 1e-4) * (radius + 0.1 - d) * give;
+			if (m < pressing) {
+				// Where the way out in this direction is longest: on a slanting finger that is not the point nearest to p
+				vec3 side = presses[m].xyz;
+				float down = dot(along, side);
+				vec3 level = along - down * side;
+				float w = max(length(level), 1e-3);
+				float u = clamp((dot(n, level) / w + radius * down / length(along)) / w, 0.0, 1.0);
+				float r = mix(a.w, b.w, u);
+				vec3 q = n - along * u;
+				float at = dot(q, side);
+				if (at > -presses[m].w) {
+					float l = max(0.0, length(q - at * side) - 0.8 * length(wide));
+					float f = l * l / (r * r * 1.7);
+					if (f < 1.0) p += side * max(0.0, r * sqrt(1.0 - f) + 0.05 - at) * give;
+					continue;
+				}
 			}
+			n -= along * t;
+			float d = max(length(n), 1e-4);
+			p += n / d * max(0.0, radius + 0.1 + abs(dot(n, wide)) / d - d) * give;
 		}
 		return p;
 	}
@@ -67,7 +78,7 @@ const PLACE = /* glsl */ `
 		vec4 turn = vec4(0.0, 0.0, 0.0, 1.0);
 		vec3 styled = core;
 		vec3 centre = bind.x < 0.0 ? styled : follow(bind.x, styled, turn);
-		centre = pushed(centre, bind.y);
+		centre = pushed(centre, bind.y, turned(turn, position - styled));
 `
 
 /** Makes a vertex shader built from three's chunks follow the strands. `turned(turn, v)` then turns any other direction. */
@@ -85,7 +96,8 @@ export function createFollow() {
 		strandMap: { value: null },
 		hand: { value: new Float32Array(MAX_CAPSULES * 8) },
 		capsules: { value: 0 },
-		palm: { value: new Float32Array(4) },
+		presses: { value: new Float32Array(MAX_CAPSULES * 4) },
+		pressing: { value: 0 },
 		around: { value: new Float32Array(4) },
 	}
 
@@ -132,14 +144,14 @@ export function createFollow() {
 			texture.needsUpdate = true
 		},
 
-		/** Capsules of the hand, 8 numbers each, of which the first `flat` press only towards `side`. Without any: no hand. */
-		setHand(capsules, count = 0, side = null, flat = 0) {
+		/** Capsules of the hand, 8 numbers each, of which the first `flat` press towards their side, 4 numbers each. Without any: no hand. */
+		setHand(capsules, count = 0, sides = null, flat = 0) {
 			const used = Math.min(count, MAX_CAPSULES)
 			uniforms.capsules.value = used
 			for (let i = 0; i < used * 8; i++) uniforms.hand.value[i] = capsules[i]
-			for (let c = 0; c < 3; c++) uniforms.palm.value[c] = side ? side[c] : 0
-			uniforms.palm.value[3] = side ? flat : 0
-			// 3 cm more than the capsules, because a flat hand also takes hair along that is this deep below it
+			uniforms.pressing.value = sides ? flat : 0
+			for (let i = 0; sides && i < flat * 4; i++) uniforms.presses.value[i] = sides[i]
+			// 3 cm more than the capsules, because a pressing hand also takes hair along that is this deep below it
 			let [x, y, z, reach] = [0, 0, 0, 0]
 			for (let i = 0; i < used * 8; i += 4) {
 				x += capsules[i] / (used * 2)

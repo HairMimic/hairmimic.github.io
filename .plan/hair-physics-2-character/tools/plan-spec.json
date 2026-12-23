@@ -1,0 +1,979 @@
+{
+ "plan": {
+  "slug": "hair-physics-2-character",
+  "title": "A woman and a man who stroke their own hair",
+  "version": "2026-12-22.1",
+  "master_document": "docs/hair-physics/PLAN-2-CHARACTER.md",
+  "objective": "The bust gives way to an upper body with head, neck, arms and fingers. The character moves its head and strokes its hair with its own hand, and hair falls over its shoulders."
+ },
+ "requirements": [
+  {
+   "id": "R01",
+   "source": "C-01",
+   "text": "public/model/woman.glb and man.glb are made by a script in the repository that documents its CC0 sources."
+  },
+  {
+   "id": "R02",
+   "source": "C-01",
+   "text": "Each body file is at most 1.5 MB and contains nothing below the hips."
+  },
+  {
+   "id": "R03",
+   "source": "C-02",
+   "text": "Both figures are clothed at every moment, with a clean neckline."
+  },
+  {
+   "id": "R04",
+   "source": "C-02",
+   "text": "Clothing and skin show no hole at the shoulders in any pose the character takes."
+  },
+  {
+   "id": "R05",
+   "source": "C-03",
+   "text": "src/hair/character.js loads a body and hangs the hair under its head bone in hair space."
+  },
+  {
+   "id": "R06",
+   "source": "C-03",
+   "text": "character.js works with any skeleton through a table of bone names."
+  },
+  {
+   "id": "R07",
+   "source": "C-04",
+   "text": "The hairline is fitted to both heads and all existing presets sit correctly on both, seen from front, side, back and above."
+  },
+  {
+   "id": "R08",
+   "source": "C-05",
+   "text": "Head with neck and trunk with shoulders are two mesh distance fields; the trunk moves relative to the hair and its motion counts in friction."
+  },
+  {
+   "id": "R09",
+   "source": "C-06",
+   "text": "Arm and hand capsules come from the skeleton, with radii measured from the skin; at most 24 are active and only the stroking arm collides."
+  },
+  {
+   "id": "R10",
+   "source": "C-07",
+   "text": "Head motion is spread over neck and head: idle, look at the pointer, turn, nod."
+  },
+  {
+   "id": "R11",
+   "source": "C-07",
+   "text": "Resting arms hang relaxed, not in the A-pose."
+  },
+  {
+   "id": "R12",
+   "source": "C-08",
+   "text": "A two-bone reach sets elbow direction, clavicle and shoulder lift, wrist orientation and forearm twist."
+  },
+  {
+   "id": "R13",
+   "source": "C-08",
+   "text": "No collapsed armpit, no broken wrist, and the elbow is never inside the body."
+  },
+  {
+   "id": "R14",
+   "source": "C-09",
+   "text": "Fingers follow the hair surface joint by joint within human limits."
+  },
+  {
+   "id": "R15",
+   "source": "C-10",
+   "text": "Gestures stroke, comb and rake exist for the left and the right hand, with approach, contact, release and return to rest."
+  },
+  {
+   "id": "R16",
+   "source": "C-10",
+   "text": "The head leans into the stroking hand."
+  },
+  {
+   "id": "R17",
+   "source": "C-12",
+   "text": "The hand never enters skull, neck or shoulder by more than 0.3 cm."
+  },
+  {
+   "id": "R18",
+   "source": "C-12",
+   "text": "The hand never traps hair between itself and the body."
+  },
+  {
+   "id": "R19",
+   "source": "C-11",
+   "text": "A style names its gesture as data; long-waves, wavy-bob, ponytail, short-curly and afro-fade get fitting ones."
+  },
+  {
+   "id": "R20",
+   "source": "C-13",
+   "text": "The page takes body=woman, man or bust, has a button per gesture, a loop of idle, stroke and idle, and frames the upper body; the bust stays as the reference."
+  },
+  {
+   "id": "R21",
+   "source": "C-14",
+   "text": "check.js part character covers DESIGN 11 on both bodies during every gesture, plus R17, R18, wrist error under 0.5 cm and joint limits."
+  },
+  {
+   "id": "R22",
+   "source": "C-15",
+   "priority": "could",
+   "text": "Gestures tail and tuck exist."
+  },
+  {
+   "id": "R23",
+   "source": "Constraints",
+   "text": "Bodies load only when chosen, and the bust page gets neither slower nor different."
+  },
+  {
+   "id": "R24",
+   "source": "Constraints",
+   "text": "Skinning stays on the GPU; the solver sees bones, never skinned vertices, while the character moves."
+  },
+  {
+   "id": "R25",
+   "source": "Constraints",
+   "text": "The timing rows of DESIGN 11 hold with the character on screen."
+  }
+ ],
+ "waves": [
+  {
+   "id": 0,
+   "focus": "Bodies as assets",
+   "gate": "two GLB files that look clothed and whole in every tested pose"
+  },
+  {
+   "id": 1,
+   "focus": "Hair on both heads",
+   "gate": "all presets sit right on both bodies from four sides"
+  },
+  {
+   "id": 2,
+   "focus": "Hair collides with the body",
+   "gate": "long hair lies on the shoulders while the head turns, within the limits of DESIGN 11"
+  },
+  {
+   "id": 3,
+   "focus": "The body moves",
+   "gate": "the hand reaches every place around the head and chest with a natural arm"
+  },
+  {
+   "id": 4,
+   "focus": "The hand on the hair",
+   "gate": "stroke on the woman looks like a person doing it, then the same for the others"
+  },
+  {
+   "id": 5,
+   "focus": "Page, checks, remaining gestures",
+   "gate": "check(character) and check(physics) are empty on both bodies with all presets"
+  }
+ ],
+ "modules": [
+  {
+   "id": "01a",
+   "slug": "bodies",
+   "title": "Woman and man as clothed, rigged assets",
+   "kind": "foundation",
+   "master_sections": [
+    "C-01",
+    "C-02"
+   ],
+   "wave": 0,
+   "complexity": "M",
+   "requirements": [
+    "R01",
+    "R02",
+    "R03",
+    "R04"
+   ],
+   "goal": "A script turns CC0 MakeHuman data into two small GLB files whose clothing has smooth edges and never opens.",
+   "deliverables": [
+    "scripts/make_bodies.py",
+    "public/model/woman.glb",
+    "public/model/man.glb"
+   ],
+   "write_set": [
+    "scripts/make_bodies.py",
+    "public/model/woman.glb",
+    "public/model/man.glb",
+    ".plan/hair-physics-2-character/tools/"
+   ],
+   "non_goals": [
+    "Skin textures, eye detail, legs, facial animation (master: out)"
+   ],
+   "skip_stages": {
+    "A": "The design is DESIGN.md section 8 and this module's DESIGN.md, both written before the first task"
+   },
+   "stages": {
+    "B": {
+     "phases": [
+      {
+       "title": "Converter",
+       "tasks": [
+        {
+         "text": "Write scripts/make_bodies.py from the spike: fetch and verify the five sources by SHA-256, cut cloth and skin along smooth curves by splitting triangles (neckline, sleeves, hips) with interpolated weights, add a hem and a closed bottom, keep skin for 4 cm under every edge",
+         "verify": "`python3 -I scripts/make_bodies.py <sources> public/model` exits 0 and reports for each body: at most 1.5 MB, lowest vertex at the hip cut, every rim vertex of the cloth on its curve within 0.1 cm",
+         "requirements": [
+          "R01",
+          "R02",
+          "R03"
+         ]
+        },
+        {
+         "text": "Write tools/poses.js, which shows a body in the page in chosen arm poses and views, and render both bodies at rest: front, side, back, above, close to the neckline",
+         "verify": "Sheets of both bodies opened and judged: smooth neckline and sleeves, no skin through the cloth, no gap",
+         "requirements": [
+          "R03"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove in motion",
+       "tasks": [
+        {
+         "text": "Render both bodies with hanging arms, a hand at the head, an arm over the head and a turned head; fix every hole or fold",
+         "verify": "Sheets of 4 poses x 4 views per body opened and judged: no hole at shoulder, armpit or neckline",
+         "requirements": [
+          "R04"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "Both bodies are clothed and closed in every tested pose, with a clean neckline",
+     "requirements": [
+      "R03",
+      "R04"
+     ],
+     "verified_by": "01a.C.P1.T1"
+    },
+    {
+     "text": "One command rebuilds both files from documented CC0 sources, each at most 1.5 MB and cut at the hips",
+     "requirements": [
+      "R01",
+      "R02"
+     ],
+     "verified_by": "01a.B.P1.T1"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "Cloth and skin have different weights and cross in strong poses",
+     "response": "Give the cloth the weights of the nearest skin and hide skin that is covered by more than 4 cm"
+    }
+   ]
+  },
+  {
+   "id": "02a",
+   "slug": "fit",
+   "title": "Body in the page, hair on its head",
+   "kind": "feature",
+   "master_sections": [
+    "C-03",
+    "C-04"
+   ],
+   "wave": 1,
+   "complexity": "M",
+   "depends_on": [
+    "01a"
+   ],
+   "dependency_reasons": {
+    "01a": "loads its GLB files"
+   },
+   "requirements": [
+    "R05",
+    "R07"
+   ],
+   "goal": "character.js loads a body so that hair space at rest equals world space, and every preset sits right on both heads.",
+   "deliverables": [
+    "src/hair/character.js",
+    "hairline, centre and crown of both heads",
+    "page parameter body"
+   ],
+   "write_set": [
+    "src/hair/character.js",
+    "src/hair/head.js",
+    "src/hair/main.js",
+    "src/hair/index.js",
+    "src/hair/styles.js",
+    "src/hair/guides.js",
+    ".plan/hair-physics-2-character/tools/"
+   ],
+   "skip_stages": {
+    "A": "The design is DESIGN.md sections 4 and 8 and this module's DESIGN.md, both written before the first task"
+   },
+   "stages": {
+    "B": {
+     "phases": [
+      {
+       "title": "Load",
+       "tasks": [
+        {
+         "text": "src/hair/character.js: loadCharacter(name) with the bone table, clay and cloth materials, the head's mesh in hair space and the hair anchor under the head bone; hair.html takes body=woman or man",
+         "verify": "hair.html?body=woman and body=man with style=long-waves show hair on the head; the bust page requests no body file and a body page no bust file",
+         "requirements": [
+          "R05"
+         ]
+        }
+       ]
+      },
+      {
+       "title": "Hairline",
+       "tasks": [
+        {
+         "text": "Fit centre, crown, hairline and ponytail tie of both heads; correct presets only through data",
+         "verify": "Sheets of the bald cap and of ponytail and short-curly on both heads from front, side, back and above opened: forehead, temple, ear and nape edges run where a person's do",
+         "requirements": [
+          "R07"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "All five presets on both bodies from front, side, back and above",
+         "verify": "Ten sheets opened; each fault named and fixed; check('guides') and check('roots') are empty with body=woman and body=man",
+         "requirements": [
+          "R05",
+          "R07"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "Every preset sits correctly on both heads from four sides",
+     "requirements": [
+      "R07"
+     ],
+     "verified_by": "02a.C.P1.T1"
+    },
+    {
+     "text": "The hair group hangs under the head bone and follows it",
+     "requirements": [
+      "R05"
+     ],
+     "verified_by": "02a.B.P1.T1"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "The nape or the ears of the new heads break the radial field",
+     "response": "Move the field's centre; the field needs every scalp point visible from it"
+    }
+   ]
+  },
+  {
+   "id": "03a",
+   "slug": "colliders",
+   "title": "Hair meets head, trunk, arm and hand",
+   "kind": "feature",
+   "master_sections": [
+    "C-05",
+    "C-06"
+   ],
+   "wave": 2,
+   "complexity": "M",
+   "depends_on": [
+    "02a"
+   ],
+   "dependency_reasons": {
+    "02a": "bakes fields from the loaded body"
+   },
+   "requirements": [
+    "R08",
+    "R09",
+    "R24"
+   ],
+   "goal": "Two distance fields and up to 24 capsules stand for the body in the solver, all driven by bones.",
+   "deliverables": [
+    "head and trunk fields",
+    "capsules with measured radii"
+   ],
+   "write_set": [
+    "src/hair/character.js",
+    "src/hair/sdf.js",
+    "src/hair/head.js",
+    "src/hair/physics.js",
+    "src/hair/solver.js",
+    "src/hair/main.js",
+    ".plan/hair-physics-2-character/tools/"
+   ],
+   "skip_stages": {
+    "A": "The design is DESIGN.md sections 7 and 8 and this module's DESIGN.md, both written before the first task"
+   },
+   "stages": {
+    "B": {
+     "phases": [
+      {
+       "title": "Fields",
+       "tasks": [
+        {
+         "text": "Bake one field of head and neck and one of trunk and shoulders with hanging arms, from the visible surface; only hips, arm ends and neck ends count as open edges",
+         "verify": "Printed for both bodies: 1 cm under every vertex away from the cuts is inside, 1 cm above outside (at most 0.5% exceptions, none on the shoulders); both fields bake in under 600 ms",
+         "requirements": [
+          "R08",
+          "R24"
+         ]
+        },
+        {
+         "text": "Drive the trunk against the head and let long hair drape over the shoulders",
+         "verify": "Filmstrips of turn and nod with long-waves on both bodies opened: hair lies on the shoulders and slides; depth in head and trunk at most 0.4 cm, printed",
+         "requirements": [
+          "R08"
+         ]
+        }
+       ]
+      },
+      {
+       "title": "Capsules",
+       "tasks": [
+        {
+         "text": "Capsules for upper arm, shoulder, forearm, palm, thumb and fingers from the bones, radii from the skin's median distance",
+         "verify": "Printed: at most 24 capsules, median gap between skin and capsule at most 0.3 cm per bone; picture with capsules drawn over the hand opened",
+         "requirements": [
+          "R09",
+          "R24"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Measure the time per frame with trunk field and a full set of capsules around long hair",
+         "verify": "p95 of steps and rotations with long-waves at most 7 ms at 1x, 12 ms at 4x in low, 13 ms at 6x in minimal",
+         "requirements": [
+          "R08",
+          "R09"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "Long hair lies on the moving shoulders with at most 0.4 cm of depth and within the time limits",
+     "requirements": [
+      "R08"
+     ],
+     "verified_by": "03a.C.P1.T1"
+    },
+    {
+     "text": "At most 24 capsules, fitted to the skin, come from bones alone",
+     "requirements": [
+      "R09",
+      "R24"
+     ],
+     "verified_by": "03a.B.P2.T1"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "The neck in the head's field leaves the real neck when the head nods",
+     "response": "Give the lower neck to the trunk only, the upper neck to the head only, with a short overlap"
+    }
+   ]
+  },
+  {
+   "id": "04a",
+   "slug": "body-motion",
+   "title": "Head, neck and arms move like a person's",
+   "kind": "feature",
+   "master_sections": [
+    "C-07",
+    "C-08",
+    "C-03"
+   ],
+   "wave": 3,
+   "complexity": "L",
+   "depends_on": [
+    "02a",
+    "03a"
+   ],
+   "dependency_reasons": {
+    "02a": "poses the loaded skeleton",
+    "03a": "capsules follow the posed bones"
+   },
+   "requirements": [
+    "R06",
+    "R10",
+    "R11",
+    "R12",
+    "R13"
+   ],
+   "goal": "The head moves through the neck, the arms hang relaxed, and a hand can be brought to any place around head and chest with a natural elbow, shoulder and wrist.",
+   "deliverables": [
+    "pose of head and neck",
+    "hanging arms",
+    "two-bone reach"
+   ],
+   "write_set": [
+    "src/hair/character.js",
+    "src/hair/motion.js",
+    "src/hair/main.js",
+    "scripts/make_bodies.py",
+    "public/model/woman.glb",
+    "public/model/man.glb",
+    ".plan/hair-physics-2-character/tools/"
+   ],
+   "skip_stages": {
+    "A": "The design is DESIGN.md section 8 and this module's DESIGN.md, both written before the first task"
+   },
+   "stages": {
+    "B": {
+     "phases": [
+      {
+       "title": "Head and rest",
+       "tasks": [
+        {
+         "text": "Spread head motion over neck01 to neck03 and head: idle, look at the pointer, turn, nod, shift-drag",
+         "verify": "Filmstrips of idle, turn and nod on both bodies opened: the neck bends without a kink, the hair stays on the head; the pointer turns the head towards it",
+         "requirements": [
+          "R10"
+         ]
+        },
+        {
+         "text": "Arms hang at the sides with slightly bent elbows and curled fingers",
+         "verify": "Sheets of both bodies from front, side and back opened: hands beside the thighs, nothing inside the body, no fold at the armpit",
+         "requirements": [
+          "R11"
+         ]
+        }
+       ]
+      },
+      {
+       "title": "Reach",
+       "tasks": [
+        {
+         "text": "Two-bone reach: wrist place and hand orientation in, bone rotations out; elbow angle chosen for a comfortable wrist, clavicle and shoulder take part of the rise, twist shared over upper arm and forearm bones",
+         "verify": "Printed over at least 200 places around head and chest per body: wrist error under 0.5 cm, wrist, elbow and twist angles inside the limits of this module's DESIGN.md, elbow outside the trunk field",
+         "requirements": [
+          "R12",
+          "R13"
+         ]
+        },
+        {
+         "text": "Prove the bone table: the same body with other bone names and turned rest axes",
+         "verify": "Printed: every joint of the renamed and turned skeleton within 0.05 cm of the original in the same pose",
+         "requirements": [
+          "R06"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Pictures of both bodies with the hand at crown, temple, nape, neck, shoulder and chest, both arms",
+         "verify": "Sheets opened and judged: armpit full, wrist unbroken, elbow where a person has it, sleeve closed",
+         "requirements": [
+          "R12",
+          "R13"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "The hand reaches six places around head and chest with a natural arm on both bodies",
+     "requirements": [
+      "R12",
+      "R13"
+     ],
+     "verified_by": "04a.C.P1.T1"
+    },
+    {
+     "text": "A skeleton with other names and axes takes the same pose",
+     "requirements": [
+      "R06"
+     ],
+     "verified_by": "04a.B.P2.T2"
+    },
+    {
+     "text": "The head turns and nods through the neck without a kink, and looks at the pointer",
+     "requirements": [
+      "R10"
+     ],
+     "verified_by": "04a.B.P1.T1"
+    },
+    {
+     "text": "Resting arms hang at the sides on both bodies",
+     "requirements": [
+      "R11"
+     ],
+     "verified_by": "04a.B.P1.T2"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "The armpit collapses when the arm rises above the shoulder",
+     "response": "More clavicle and shoulder lift; share twist over both upper arm bones; only then change weights in make_bodies.py"
+    }
+   ]
+  },
+  {
+   "id": "05a",
+   "slug": "hand",
+   "title": "The hand on the hair",
+   "kind": "feature",
+   "master_sections": [
+    "C-09",
+    "C-10",
+    "C-12"
+   ],
+   "wave": 4,
+   "complexity": "L",
+   "depends_on": [
+    "03a",
+    "04a"
+   ],
+   "dependency_reasons": {
+    "03a": "its capsules move the hair",
+    "04a": "its reach carries the hand"
+   },
+   "requirements": [
+    "R14",
+    "R15",
+    "R16",
+    "R17",
+    "R18"
+   ],
+   "goal": "One gesture on one body until it looks like a person stroking their own hair; then the others.",
+   "deliverables": [
+    "touch surface in every direction",
+    "gestures stroke, comb and rake for both hands"
+   ],
+   "write_set": [
+    "src/hair/gesture.js",
+    "src/hair/character.js",
+    "src/hair/hand.js",
+    "src/hair/main.js",
+    "src/hair/check.js",
+    "src/hair/solver.js",
+    "src/hair/follow.js",
+    "src/hair/physics.js",
+    ".plan/hair-physics-2-character/tools/"
+   ],
+   "non_goals": [
+    "Gestures tail and tuck (06a)",
+    "Page buttons and the loop (06a)"
+   ],
+   "stages": {
+    "A": {
+     "phases": [
+      {
+       "title": "Way of the hand",
+       "tasks": [
+        {
+         "text": "With the real arm of both bodies, choose the direction of fingers and palm along the way of stroke, comb and rake; write the keys and the resulting angles into this module's DESIGN.md",
+         "verify": "DESIGN.md has a table per gesture with wrist bend and twist at 6 or more places for both bodies, all inside the limits of 04a",
+         "requirements": [
+          "R14",
+          "R15"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "B": {
+     "phases": [
+      {
+       "title": "One gesture until it is right",
+       "tasks": [
+        {
+         "text": "Touch surface: a distance field around the resting hair and 1 cm above the body, usable from every direction",
+         "verify": "Printed for long-waves on the woman: 85 to 95% of the hair lies below it, it is nowhere under skin + 0.9 cm, it takes under 120 ms",
+         "requirements": [
+          "R14"
+         ]
+        },
+        {
+         "text": "Palm as a rigid plate on that surface; every finger joint bends within its limits until its pad meets the hair",
+         "verify": "Close-up pictures at three places of the way opened, and the gap between every pad and the hair printed: 0 to 0.4 cm where there is hair to lie on",
+         "requirements": [
+          "R14"
+         ]
+        },
+        {
+         "text": "stroke, left hand, woman, long-waves: approach from the hanging arm, contact, release, return, head leaning into the hand",
+         "verify": "Strips of 8 moments from the side and the front quarter and a close-up strip opened; the four questions of the master answered in this module's DESIGN.md with nothing left to name",
+         "requirements": [
+          "R14",
+          "R15",
+          "R16"
+         ]
+        }
+       ]
+      },
+      {
+       "title": "The others",
+       "tasks": [
+        {
+         "text": "stroke with the right hand, on the man and on wavy-bob",
+         "verify": "Two strips of 8 moments per case opened, four questions answered",
+         "requirements": [
+          "R15",
+          "R16"
+         ]
+        },
+        {
+         "text": "comb with both hands on both bodies: fingers go into the hair, strands part around them",
+         "verify": "Two strips of 8 moments per hand and body opened, four questions answered",
+         "requirements": [
+          "R14",
+          "R15",
+          "R16"
+         ]
+        },
+        {
+         "text": "rake with both hands on both bodies: fingers from the forehead over the top to the nape, on short-curly and wavy-bob",
+         "verify": "Two strips of 8 moments per hand and body opened, four questions answered",
+         "requirements": [
+          "R14",
+          "R15",
+          "R16"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Measure every gesture, hand and body: depth of the hand in skull, neck and trunk, and room left for hair between hand and body",
+         "verify": "Printed: depth at most 0.3 cm everywhere; no hair point is closer than its thickness to hand and body at once for more than 0.1 s",
+         "requirements": [
+          "R17",
+          "R18"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "stroke on the woman passes the four questions in both strips",
+     "requirements": [
+      "R14",
+      "R15",
+      "R16"
+     ],
+     "verified_by": "05a.B.P1.T3"
+    },
+    {
+     "text": "The hand stays out of the body and traps no hair, in every gesture on both bodies",
+     "requirements": [
+      "R17",
+      "R18"
+     ],
+     "verified_by": "05a.C.P1.T1"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "Numbers pass but the motion looks like a machine",
+     "response": "Name the fault from the strip first (elbow, wrist, speed, head), then change one thing"
+    },
+    {
+     "blocker": "Hair shows through the hand although the solver keeps it out",
+     "response": "Compare capsule and skin in the close-up; widen the capsule or the shader push before touching the solver"
+    }
+   ]
+  },
+  {
+   "id": "06a",
+   "slug": "finish",
+   "title": "Page, checks and the remaining gestures",
+   "kind": "integration",
+   "master_sections": [
+    "C-11",
+    "C-13",
+    "C-14",
+    "C-15"
+   ],
+   "wave": 5,
+   "complexity": "L",
+   "depends_on": [
+    "05a"
+   ],
+   "dependency_reasons": {
+    "05a": "shows and checks its gestures"
+   },
+   "requirements": [
+    "R19",
+    "R20",
+    "R21",
+    "R22",
+    "R23",
+    "R25"
+   ],
+   "goal": "Anyone can open the page, choose a body and watch it stroke its hair; checks guard every limit on both bodies.",
+   "deliverables": [
+    "style field gesture",
+    "page controls",
+    "check('character')",
+    "gestures tail and tuck",
+    "README"
+   ],
+   "write_set": [
+    "src/hair/",
+    "hair.html",
+    "docs/hair-physics/DESIGN.md",
+    ".plan/hair-physics-2-character/tools/"
+   ],
+   "skip_stages": {
+    "A": "The page and the checks extend what plan 1 built; the choices are in this module's DESIGN.md"
+   },
+   "stages": {
+    "B": {
+     "phases": [
+      {
+       "title": "Styles and page",
+       "tasks": [
+        {
+         "text": "Style field `gesture` for all five presets, used by page and checks without any branch on a style name",
+         "verify": "`rg -n 'long-waves|wavy-bob|ponytail|short-curly|afro-fade' src/hair --glob '!styles.js' --glob '!README.md'` shows only defaults and check data; each preset plays its own gesture with hand=auto",
+         "requirements": [
+          "R19"
+         ]
+        },
+        {
+         "text": "Page: body choice, a button per gesture, a loop of idle, gesture and idle, looking at the pointer, framing of the upper body, URL parameters; README",
+         "verify": "Screenshots at 1440x900 and 390x844 with body=woman, man and bust opened; the buttons start their gesture; no console error",
+         "requirements": [
+          "R20",
+          "R23"
+         ]
+        },
+        {
+         "text": "Gestures tail (hand closed loosely around the tail) and tuck (front lock behind the ear), both hands",
+         "verify": "Two strips of 8 moments per gesture and body opened, four questions answered",
+         "requirements": [
+          "R22"
+         ]
+        }
+       ]
+      },
+      {
+       "title": "Checks",
+       "tasks": [
+        {
+         "text": "check('character') for every gesture, hand, preset and body, and check('physics') with the body's own head, trunk and hand",
+         "verify": "`await __hair.check('character')` and `check('physics')` return [] on body=woman and body=man; a limit that cannot be met is reported to the user with its value",
+         "requirements": [
+          "R21"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Timing rows of DESIGN 11 with the character on screen",
+         "verify": "check('speed') is empty at 1x, at 4x in low and at 6x in minimal on both bodies, run alone",
+         "requirements": [
+          "R25"
+         ]
+        },
+        {
+         "text": "The bust page as before, and the built page",
+         "verify": "compare.mjs against the pictures from before: 60 of 60 bust pictures unchanged; all check parts empty on the bust; `npx vite build` into a scratch folder works and its page passes check('character')",
+         "requirements": [
+          "R20",
+          "R23"
+         ]
+        },
+        {
+         "text": "Film every gesture on both bodies with the styles that name it, judge each strip by the four questions, fix what is wrong, and bring DESIGN.md up to date",
+         "verify": "All strips opened, findings and fixes listed in this module's DESIGN.md; DESIGN.md sections 8, 9 and 11 state what was built and measured",
+         "requirements": [
+          "R19",
+          "R20",
+          "R21",
+          "R22"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "check('character') and check('physics') are empty on both bodies with all presets",
+     "requirements": [
+      "R21"
+     ],
+     "verified_by": "06a.B.P2.T1"
+    },
+    {
+     "text": "Every gesture on both bodies passes the four questions",
+     "requirements": [
+      "R19",
+      "R20",
+      "R22"
+     ],
+     "verified_by": "06a.C.P1.T3"
+    },
+    {
+     "text": "The bust page is unchanged and the timing rows hold with the character on screen",
+     "requirements": [
+      "R23",
+      "R25"
+     ],
+     "verified_by": "06a.C.P1.T2"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "A limit of DESIGN 11 cannot be met with a moving trunk (plan 1 measured 5.4 cm/s against 5)",
+     "response": "Try once more, then report the measured value to the user; the limit stays"
+    }
+   ]
+  }
+ ]
+}

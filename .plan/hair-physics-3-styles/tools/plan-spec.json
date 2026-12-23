@@ -1,0 +1,1161 @@
+{
+ "plan": {
+  "slug": "hair-physics-3-styles",
+  "title": "The full set of women's and men's styles",
+  "version": "2026-12-23.1",
+  "master_document": "docs/hair-physics/PLAN-3-STYLES.md",
+  "objective": "A complete catalogue: eight women's and eight men's styles that look like real hairstyles, move like them, and have a fitting hand gesture."
+ },
+ "requirements": [
+  {
+   "id": "S-01",
+   "text": "Hair falls to both sides of a parting line on the scalp (side, centre or none), given as an angle and a length, with no bald stripe.",
+   "source": "S-01"
+  },
+  {
+   "id": "S-02",
+   "text": "A combing direction field that styles set as data (back, across, forward) is blended over regions of the scalp.",
+   "source": "S-02"
+  },
+  {
+   "id": "S-03",
+   "text": "Root lift: hair rises and curves back over a chosen height, for quiff and volume.",
+   "source": "S-03"
+  },
+  {
+   "id": "S-04",
+   "text": "Fade: length and density shrink towards the ears and nape over a chosen height, with one setting for all men's fades.",
+   "source": "S-04"
+  },
+  {
+   "id": "S-05",
+   "text": "A bun is a growth path that winds hair around a tie.",
+   "source": "S-05"
+  },
+  {
+   "id": "S-06",
+   "text": "Springy curls stretch along their axis and bounce after a turn (DESIGN 5.6).",
+   "source": "S-06"
+  },
+  {
+   "id": "S-07-long-waves",
+   "source": "S-07, table",
+   "text": "`long-waves` (centre part, over the shoulders) is data only: layers, physics values, gesture `stroke`, default body woman; it reads as its name at first sight."
+  },
+  {
+   "id": "S-07-long-straight",
+   "source": "S-07, table",
+   "text": "`long-straight` (sleek, side part, to the chest) is data only: layers, physics values, gesture `stroke`, default body woman; it reads as its name at first sight."
+  },
+  {
+   "id": "S-07-long-curls",
+   "source": "S-07, table",
+   "text": "`long-curls` (springy ringlets) is data only: layers, physics values, gesture `comb`, default body woman; it reads as its name at first sight."
+  },
+  {
+   "id": "S-07-lob-bangs",
+   "source": "S-07, table",
+   "text": "`lob-bangs` (to the collarbone, curtain fringe) is data only: layers, physics values, gesture `comb`, default body woman; it reads as its name at first sight."
+  },
+  {
+   "id": "S-07-wavy-bob",
+   "source": "S-07, table",
+   "text": "`wavy-bob` (jaw length) is data only: layers, physics values, gesture `stroke`, default body woman; it reads as its name at first sight."
+  },
+  {
+   "id": "S-07-pixie",
+   "source": "S-07, table",
+   "text": "`pixie` (short, side-swept front) is data only: layers, physics values, gesture `rake`, default body woman; it reads as its name at first sight."
+  },
+  {
+   "id": "S-07-ponytail",
+   "source": "S-07, table",
+   "text": "`ponytail` (high, wavy) is data only: layers, physics values, gesture `tail or stroke`, default body woman; it reads as its name at first sight."
+  },
+  {
+   "id": "S-07-low-bun",
+   "source": "S-07, table",
+   "text": "`low-bun` (gathered at the nape, loose front strands) is data only: layers, physics values, gesture `stroke`, default body woman; it reads as its name at first sight."
+  },
+  {
+   "id": "S-07-buzz",
+   "source": "S-07, table",
+   "text": "`buzz` (0.6 cm all over) is data only: layers, physics values, gesture `stroke`, default body man; it reads as its name at first sight."
+  },
+  {
+   "id": "S-07-crop",
+   "source": "S-07, table",
+   "text": "`crop` (textured top 4 cm, short sides) is data only: layers, physics values, gesture `rake`, default body man; it reads as its name at first sight."
+  },
+  {
+   "id": "S-07-side-part",
+   "source": "S-07, table",
+   "text": "`side-part` (classic, 6 cm, combed over) is data only: layers, physics values, gesture `rake`, default body man; it reads as its name at first sight."
+  },
+  {
+   "id": "S-07-quiff",
+   "source": "S-07, table",
+   "text": "`quiff` (volume in front, faded sides) is data only: layers, physics values, gesture `rake`, default body man; it reads as its name at first sight."
+  },
+  {
+   "id": "S-07-slick-back",
+   "source": "S-07, table",
+   "text": "`slick-back` (combed back, undercut) is data only: layers, physics values, gesture `rake`, default body man; it reads as its name at first sight."
+  },
+  {
+   "id": "S-07-short-curly",
+   "source": "S-07, table",
+   "text": "`short-curly` (3-4 cm coils) is data only: layers, physics values, gesture `stroke`, default body man; it reads as its name at first sight."
+  },
+  {
+   "id": "S-07-afro-fade",
+   "source": "S-07, table",
+   "text": "`afro-fade` (round top, faded sides) is data only: layers, physics values, gesture `stroke`, default body man; it reads as its name at first sight."
+  },
+  {
+   "id": "S-07-curtains",
+   "source": "S-07, table",
+   "text": "`curtains` (middle part, 14 cm, to the ears) is data only: layers, physics values, gesture `comb`, default body man; it reads as its name at first sight."
+  },
+  {
+   "id": "S-08",
+   "source": "S-08",
+   "text": "The style picker is grouped into women and men; choosing a style also chooses its default body; every style also works on the other body."
+  },
+  {
+   "id": "S-09",
+   "source": "S-09",
+   "text": "All checks pass for every style on its default body, within 90,000 triangles for long loose hair and 60,000 for the others, and a rebuild takes at most 150 ms without draping."
+  },
+  {
+   "id": "S-10",
+   "source": "S-10",
+   "text": "There is one contact sheet of all styles, front quarter and back, and one filmstrip per style of a head turn and its gesture."
+  },
+  {
+   "id": "S-11",
+   "source": "S-11",
+   "priority": "could",
+   "text": "`braid` (three strands woven) and `man-bun` exist."
+  }
+ ],
+ "waves": [
+  {
+   "id": 1,
+   "focus": "Tools",
+   "gate": "drafts of real styles show parting, combing, lift, fade and springy ringlets without a bald stripe, seam or step"
+  },
+  {
+   "id": 2,
+   "focus": "Women, loose",
+   "gate": "long-straight, long-curls, lob-bangs and long-waves are recognised without their names"
+  },
+  {
+   "id": 3,
+   "focus": "Women, short and tied",
+   "gate": "pixie, low-bun, wavy-bob and ponytail are recognised without their names"
+  },
+  {
+   "id": 4,
+   "focus": "Men, short",
+   "gate": "buzz, crop, side-part, short-curly and afro-fade are recognised without their names"
+  },
+  {
+   "id": 5,
+   "focus": "Men, longer",
+   "gate": "quiff, slick-back and curtains are recognised without their names"
+  },
+  {
+   "id": 6,
+   "focus": "Finish",
+   "gate": "all sixteen styles are in the picker, pass their checks, and their sheets and strips were reviewed"
+  }
+ ],
+ "modules": [
+  {
+   "id": "01a",
+   "slug": "tools",
+   "title": "Growth tools: parting, combing, root lift, fade, springy curls",
+   "kind": "foundation",
+   "master_sections": [
+    "S-01",
+    "S-02",
+    "S-03",
+    "S-04",
+    "S-06"
+   ],
+   "wave": 1,
+   "complexity": "L",
+   "requirements": [
+    "S-01",
+    "S-02",
+    "S-03",
+    "S-04",
+    "S-06"
+   ],
+   "goal": "What the sixteen styles need from the generator, as data fields of layers and styles, each tried on a rough draft of a real style.",
+   "write_set": [
+    "src/hair/styles.js",
+    "src/hair/guides.js",
+    "src/hair/roots.js",
+    "src/hair/cards.js",
+    "src/hair/index.js",
+    "src/hair/strands.js",
+    "src/hair/check.js",
+    "src/hair/README.md",
+    "src/hair/solver.js",
+    ".plan/hair-physics-3-styles/tools/"
+   ],
+   "deliverables": [
+    "fields for parting angle, combing, root lift and fade in src/hair/styles.js",
+    "tools/look.py: one command per style"
+   ],
+   "non_goals": [
+    "Finished styles (02a to 05a)",
+    "The bun (03a)"
+   ],
+   "stages": {
+    "A": {
+     "phases": [
+      {
+       "title": "Data form",
+       "tasks": [
+        {
+         "text": "Write the fields of all five tools into DESIGN.md: name, unit, default, file that reads it, and how they combine",
+         "requirements": [
+          "S-01",
+          "S-02",
+          "S-03",
+          "S-04",
+          "S-06"
+         ],
+         "verify": "DESIGN.md names field, unit, default and file for S-01, S-02, S-03, S-04 and S-06"
+        }
+       ]
+      }
+     ]
+    },
+    "B": {
+     "phases": [
+      {
+       "title": "See and measure",
+       "tasks": [
+        {
+         "text": "Write tools/look.py with sheet.js (eight views from all sides, hairline close up), strip of a turn, strip of the style's gesture, checks and budget for one style on its default or the other body; and tools/hash.js (one hash per style and body)",
+         "requirements": [
+          "S-01"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> long-waves` writes a sheet and two strips and prints checks, triangles and rebuild time; hash.js prints the same hashes twice"
+        }
+       ]
+      },
+      {
+       "title": "Growth",
+       "tasks": [
+        {
+         "text": "Parting line at an angle (S-01) in src/hair/guides.js and roots along the line in src/hair/roots.js, tried on `long-waves` with a centre and a side parting",
+         "requirements": [
+          "S-01"
+         ],
+         "verify": "From above and from the front, hair of long-waves leaves the line to both sides at 0 and at 30 degrees, and the bare line is at most 0.4 cm wide"
+        },
+        {
+         "text": "Combing field (S-02) in src/hair/guides.js, blended by place on the scalp, tried on a draft of `slick-back`",
+         "requirements": [
+          "S-02"
+         ],
+         "verify": "In curves mode the guides of the draft run from the forehead over the top to the nape without a seam or a whorl, from the front, side and above"
+        },
+        {
+         "text": "Root lift (S-03) in src/hair/guides.js, blended like the combing, tried on a draft of `quiff`",
+         "requirements": [
+          "S-03"
+         ],
+         "verify": "From the side the draft rises at the hairline by the given height within 0.5 cm and curves back"
+        },
+        {
+         "text": "Fade (S-04) as one style field that drives root density, length, stubble and painted scalp, tried on `afro-fade`",
+         "requirements": [
+          "S-04"
+         ],
+         "verify": "One field of `afro-fade` moves its fade up and down; from the side and behind it runs from skin to full hair without a step"
+        },
+        {
+         "text": "Springy curls (S-06): ringlets as cards on springy strands and their own stretch limit in src/hair/check.js, by field and not by name, tried on a draft of `long-curls`",
+         "requirements": [
+          "S-06"
+         ],
+         "verify": "In a filmstrip of a turn the ringlets get longer and shorter and bounce at least once; `check(\"physics\")` passes for the draft"
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Nothing broken",
+       "tasks": [
+        {
+         "text": "Compare the five old styles with the state before this plan and document the new fields in src/hair/README.md",
+         "requirements": [
+          "S-01",
+          "S-02",
+          "S-03",
+          "S-04",
+          "S-06"
+         ],
+         "verify": "hash.js differs only where the look was meant to change; `check()` finds nothing in long-waves, wavy-bob, ponytail (woman), short-curly and afro-fade (man)"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "Every tool is a field of a layer or a style and has no bald stripe, seam or step in its draft",
+     "requirements": [
+      "S-01",
+      "S-02",
+      "S-03",
+      "S-04",
+      "S-06"
+     ],
+     "verified_by": "01a.C.P1.T1"
+    },
+    {
+     "text": "No existing style lost its look or a check",
+     "requirements": [
+      "S-01"
+     ],
+     "verified_by": "01a.C.P1.T1"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "Springy hair cannot keep the 0.1% stretch limit by design",
+     "response": "Own limit for layers with `spring`, reported to the user with the measured value"
+    }
+   ]
+  },
+  {
+   "id": "02a",
+   "slug": "women-loose",
+   "title": "Women, loose hair",
+   "kind": "feature",
+   "master_sections": [
+    "Suggested modules",
+    "S-07"
+   ],
+   "wave": 2,
+   "complexity": "L",
+   "depends_on": [
+    "01a"
+   ],
+   "dependency_reasons": {
+    "01a": "its tools and the look of its styles are the starting point"
+   },
+   "requirements": [
+    "S-07-long-straight",
+    "S-07-long-curls",
+    "S-07-lob-bangs",
+    "S-07-long-waves"
+   ],
+   "goal": "Three new long styles and a better parting for the old one.",
+   "write_set": [
+    "src/hair/styles.js",
+    "src/hair/guides.js",
+    "src/hair/roots.js",
+    "src/hair/cards.js",
+    "src/hair/index.js",
+    "src/hair/strands.js",
+    "src/hair/check.js",
+    "src/hair/README.md",
+    "src/hair/solver.js",
+    ".plan/hair-physics-3-styles/tools/"
+   ],
+   "deliverables": [
+    "style `long-straight` in src/hair/styles.js",
+    "style `long-curls` in src/hair/styles.js",
+    "style `lob-bangs` in src/hair/styles.js",
+    "style `long-waves` in src/hair/styles.js"
+   ],
+   "non_goals": [
+    "Picker and final sheets (06a)",
+    "New gestures"
+   ],
+   "stages": {
+    "A": {
+     "phases": [
+      {
+       "title": "References",
+       "tasks": [
+        {
+         "text": "Look at two or three reference photos each for long-straight, long-curls, lob-bangs, long-waves on the web and write three features that must be visible per style into DESIGN.md, without copying a photo into the repository",
+         "requirements": [
+          "S-07-long-straight",
+          "S-07-long-curls",
+          "S-07-lob-bangs",
+          "S-07-long-waves"
+         ],
+         "verify": "DESIGN.md has three features and the addresses of the photos for every style of the module; `git status` shows no new picture"
+        }
+       ]
+      }
+     ]
+    },
+    "B": {
+     "phases": [
+      {
+       "title": "One style after the other",
+       "tasks": [
+        {
+         "text": "Build `long-straight` (sleek, side part, to the chest; gesture stroke; on the woman) in src/hair/styles.js. Finish and look at it before the next style",
+         "requirements": [
+          "S-07-long-straight"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> long-straight` prints no failure and is within budget; its sheet and both strips were looked at and show the three features of DESIGN.md, a natural hairline, no bare scalp from above or behind, no flat cards, and the right weight in motion"
+        },
+        {
+         "text": "Build `long-curls` (springy ringlets; gesture comb; on the woman) in src/hair/styles.js. Finish and look at it before the next style",
+         "requirements": [
+          "S-07-long-curls"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> long-curls` prints no failure and is within budget; its sheet and both strips were looked at and show the three features of DESIGN.md, a natural hairline, no bare scalp from above or behind, no flat cards, and the right weight in motion"
+        },
+        {
+         "text": "Build `lob-bangs` (to the collarbone, curtain fringe; gesture comb; on the woman) in src/hair/styles.js. Finish and look at it before the next style",
+         "requirements": [
+          "S-07-lob-bangs"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> lob-bangs` prints no failure and is within budget; its sheet and both strips were looked at and show the three features of DESIGN.md, a natural hairline, no bare scalp from above or behind, no flat cards, and the right weight in motion"
+        },
+        {
+         "text": "Polish `long-waves` (centre part, over the shoulders; gesture stroke; on the woman) in src/hair/styles.js. Finish and look at it before the next style",
+         "requirements": [
+          "S-07-long-waves"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> long-waves` prints no failure and is within budget; its sheet and both strips were looked at and show the three features of DESIGN.md, a natural hairline, no bare scalp from above or behind, no flat cards, and the right weight in motion"
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Look at every style of the module on the other body, and at every older style whose hash changed; fix what is wrong",
+         "requirements": [
+          "S-07-long-straight",
+          "S-07-long-curls",
+          "S-07-lob-bangs",
+          "S-07-long-waves"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> <styles> --other` prints no failure for the hair itself; tools/hash.js differs only for styles that were meant to change, and those were looked at again"
+        },
+        {
+         "text": "Let a fresh agent name the styles from sheets without names, and rework any style it does not recognise",
+         "requirements": [
+          "S-07-long-straight",
+          "S-07-long-curls",
+          "S-07-lob-bangs",
+          "S-07-long-waves"
+         ],
+         "verify": "The agent's free answer for every sheet means the same hairstyle as its name"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "Every style of the module passes its checks on its default body and is within its budget",
+     "requirements": [
+      "S-07-long-straight",
+      "S-07-long-curls",
+      "S-07-lob-bangs",
+      "S-07-long-waves"
+     ],
+     "verified_by": "02a.C.P1.T1"
+    },
+    {
+     "text": "Someone who does not know the names recognises every style",
+     "requirements": [
+      "S-07-long-straight",
+      "S-07-long-curls",
+      "S-07-lob-bangs",
+      "S-07-long-waves"
+     ],
+     "verified_by": "02a.C.P1.T2"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "A style looks right only with something the layers cannot say",
+     "response": "Change the tool of module 01a that is closest; no code that knows a style's name"
+    }
+   ]
+  },
+  {
+   "id": "03a",
+   "slug": "women-short-tied",
+   "title": "Women, short and tied hair",
+   "kind": "feature",
+   "master_sections": [
+    "Suggested modules",
+    "S-07"
+   ],
+   "wave": 3,
+   "complexity": "L",
+   "depends_on": [
+    "02a"
+   ],
+   "dependency_reasons": {
+    "02a": "its tools and the look of its styles are the starting point"
+   },
+   "requirements": [
+    "S-07-pixie",
+    "S-07-low-bun",
+    "S-07-wavy-bob",
+    "S-07-ponytail",
+    "S-05"
+   ],
+   "goal": "A pixie, a bun that winds around its tie, and the two old styles without holes and within budget.",
+   "write_set": [
+    "src/hair/styles.js",
+    "src/hair/guides.js",
+    "src/hair/roots.js",
+    "src/hair/cards.js",
+    "src/hair/index.js",
+    "src/hair/strands.js",
+    "src/hair/check.js",
+    "src/hair/README.md",
+    "src/hair/solver.js",
+    ".plan/hair-physics-3-styles/tools/"
+   ],
+   "deliverables": [
+    "style `pixie` in src/hair/styles.js",
+    "style `low-bun` in src/hair/styles.js",
+    "style `wavy-bob` in src/hair/styles.js",
+    "style `ponytail` in src/hair/styles.js"
+   ],
+   "non_goals": [
+    "Picker and final sheets (06a)",
+    "New gestures"
+   ],
+   "stages": {
+    "A": {
+     "phases": [
+      {
+       "title": "References",
+       "tasks": [
+        {
+         "text": "Look at two or three reference photos each for pixie, low-bun, wavy-bob, ponytail on the web and write three features that must be visible per style into DESIGN.md, without copying a photo into the repository",
+         "requirements": [
+          "S-07-pixie",
+          "S-07-low-bun",
+          "S-07-wavy-bob",
+          "S-07-ponytail"
+         ],
+         "verify": "DESIGN.md has three features and the addresses of the photos for every style of the module; `git status` shows no new picture"
+        }
+       ]
+      }
+     ]
+    },
+    "B": {
+     "phases": [
+      {
+       "title": "One style after the other",
+       "tasks": [
+        {
+         "text": "Build `pixie` (short, side-swept front; gesture rake; on the woman) in src/hair/styles.js. Finish and look at it before the next style",
+         "requirements": [
+          "S-07-pixie"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> pixie` prints no failure and is within budget; its sheet and both strips were looked at and show the three features of DESIGN.md, a natural hairline, no bare scalp from above or behind, no flat cards, and the right weight in motion"
+        },
+        {
+         "text": "Bun (S-05): a growth path in src/hair/guides.js that winds hair around a tie, known to every rule about hair that is held at both ends",
+         "requirements": [
+          "S-05"
+         ],
+         "verify": "On a draft of `low-bun`, seen from behind and from the side, strands wind around the tie into a closed round bun; nodding back does not push it into neck or collar"
+        },
+        {
+         "text": "Build `low-bun` (gathered at the nape, loose front strands; gesture stroke; on the woman) in src/hair/styles.js. Finish and look at it before the next style",
+         "requirements": [
+          "S-07-low-bun"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> low-bun` prints no failure and is within budget; its sheet and both strips were looked at and show the three features of DESIGN.md, a natural hairline, no bare scalp from above or behind, no flat cards, and the right weight in motion"
+        },
+        {
+         "text": "Polish `wavy-bob` (jaw length; gesture stroke; on the woman) in src/hair/styles.js. Finish and look at it before the next style",
+         "requirements": [
+          "S-07-wavy-bob"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> wavy-bob` prints no failure and is within budget; its sheet and both strips were looked at and show the three features of DESIGN.md, a natural hairline, no bare scalp from above or behind, no flat cards, and the right weight in motion"
+        },
+        {
+         "text": "Polish `ponytail` (high, wavy; gesture tail or stroke; on the woman) in src/hair/styles.js. Finish and look at it before the next style",
+         "requirements": [
+          "S-07-ponytail"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> ponytail` prints no failure and is within budget; its sheet and both strips were looked at and show the three features of DESIGN.md, a natural hairline, no bare scalp from above or behind, no flat cards, and the right weight in motion"
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Look at every style of the module on the other body, and at every older style whose hash changed; fix what is wrong",
+         "requirements": [
+          "S-07-pixie",
+          "S-07-low-bun",
+          "S-07-wavy-bob",
+          "S-07-ponytail"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> <styles> --other` prints no failure for the hair itself; tools/hash.js differs only for styles that were meant to change, and those were looked at again"
+        },
+        {
+         "text": "Let a fresh agent name the styles from sheets without names, and rework any style it does not recognise",
+         "requirements": [
+          "S-07-pixie",
+          "S-07-low-bun",
+          "S-07-wavy-bob",
+          "S-07-ponytail"
+         ],
+         "verify": "The agent's free answer for every sheet means the same hairstyle as its name"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "Every style of the module passes its checks on its default body and is within its budget",
+     "requirements": [
+      "S-07-pixie",
+      "S-07-low-bun",
+      "S-07-wavy-bob",
+      "S-07-ponytail"
+     ],
+     "verified_by": "03a.C.P1.T1"
+    },
+    {
+     "text": "Someone who does not know the names recognises every style",
+     "requirements": [
+      "S-07-pixie",
+      "S-07-low-bun",
+      "S-07-wavy-bob",
+      "S-07-ponytail"
+     ],
+     "verified_by": "03a.C.P1.T2"
+    },
+    {
+     "text": "Hair winds around the tie of `low-bun` as strands, seen from behind and from the side",
+     "requirements": [
+      "S-05"
+     ],
+     "verified_by": "03a.B.P1.T2"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "A style looks right only with something the layers cannot say",
+     "response": "Change the tool of module 01a that is closest; no code that knows a style's name"
+    }
+   ]
+  },
+  {
+   "id": "04a",
+   "slug": "men-short",
+   "title": "Men, short hair",
+   "kind": "feature",
+   "master_sections": [
+    "Suggested modules",
+    "S-07"
+   ],
+   "wave": 4,
+   "complexity": "L",
+   "depends_on": [
+    "03a"
+   ],
+   "dependency_reasons": {
+    "03a": "its tools and the look of its styles are the starting point"
+   },
+   "requirements": [
+    "S-07-buzz",
+    "S-07-crop",
+    "S-07-side-part",
+    "S-07-short-curly",
+    "S-07-afro-fade"
+   ],
+   "goal": "Three new short styles, and the two old ones with fade and gesture as the master wants them.",
+   "write_set": [
+    "src/hair/styles.js",
+    "src/hair/guides.js",
+    "src/hair/roots.js",
+    "src/hair/cards.js",
+    "src/hair/index.js",
+    "src/hair/strands.js",
+    "src/hair/check.js",
+    "src/hair/README.md",
+    "src/hair/solver.js",
+    ".plan/hair-physics-3-styles/tools/"
+   ],
+   "deliverables": [
+    "style `buzz` in src/hair/styles.js",
+    "style `crop` in src/hair/styles.js",
+    "style `side-part` in src/hair/styles.js",
+    "style `short-curly` in src/hair/styles.js",
+    "style `afro-fade` in src/hair/styles.js"
+   ],
+   "non_goals": [
+    "Picker and final sheets (06a)",
+    "New gestures"
+   ],
+   "stages": {
+    "A": {
+     "phases": [
+      {
+       "title": "References",
+       "tasks": [
+        {
+         "text": "Look at two or three reference photos each for buzz, crop, side-part, short-curly, afro-fade on the web and write three features that must be visible per style into DESIGN.md, without copying a photo into the repository",
+         "requirements": [
+          "S-07-buzz",
+          "S-07-crop",
+          "S-07-side-part",
+          "S-07-short-curly",
+          "S-07-afro-fade"
+         ],
+         "verify": "DESIGN.md has three features and the addresses of the photos for every style of the module; `git status` shows no new picture"
+        }
+       ]
+      }
+     ]
+    },
+    "B": {
+     "phases": [
+      {
+       "title": "One style after the other",
+       "tasks": [
+        {
+         "text": "Build `buzz` (0.6 cm all over; gesture stroke; on the man) in src/hair/styles.js. Finish and look at it before the next style",
+         "requirements": [
+          "S-07-buzz"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> buzz` prints no failure and is within budget; its sheet and both strips were looked at and show the three features of DESIGN.md, a natural hairline, no bare scalp from above or behind, no flat cards, and the right weight in motion"
+        },
+        {
+         "text": "Build `crop` (textured top 4 cm, short sides; gesture rake; on the man) in src/hair/styles.js. Finish and look at it before the next style",
+         "requirements": [
+          "S-07-crop"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> crop` prints no failure and is within budget; its sheet and both strips were looked at and show the three features of DESIGN.md, a natural hairline, no bare scalp from above or behind, no flat cards, and the right weight in motion"
+        },
+        {
+         "text": "Build `side-part` (classic, 6 cm, combed over; gesture rake; on the man) in src/hair/styles.js. Finish and look at it before the next style",
+         "requirements": [
+          "S-07-side-part"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> side-part` prints no failure and is within budget; its sheet and both strips were looked at and show the three features of DESIGN.md, a natural hairline, no bare scalp from above or behind, no flat cards, and the right weight in motion"
+        },
+        {
+         "text": "Polish `short-curly` (3-4 cm coils; gesture stroke; on the man) in src/hair/styles.js. Finish and look at it before the next style",
+         "requirements": [
+          "S-07-short-curly"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> short-curly` prints no failure and is within budget; its sheet and both strips were looked at and show the three features of DESIGN.md, a natural hairline, no bare scalp from above or behind, no flat cards, and the right weight in motion"
+        },
+        {
+         "text": "Polish `afro-fade` (round top, faded sides; gesture stroke; on the man) in src/hair/styles.js. Finish and look at it before the next style",
+         "requirements": [
+          "S-07-afro-fade"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> afro-fade` prints no failure and is within budget; its sheet and both strips were looked at and show the three features of DESIGN.md, a natural hairline, no bare scalp from above or behind, no flat cards, and the right weight in motion"
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Look at every style of the module on the other body, and at every older style whose hash changed; fix what is wrong",
+         "requirements": [
+          "S-07-buzz",
+          "S-07-crop",
+          "S-07-side-part",
+          "S-07-short-curly",
+          "S-07-afro-fade"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> <styles> --other` prints no failure for the hair itself; tools/hash.js differs only for styles that were meant to change, and those were looked at again"
+        },
+        {
+         "text": "Let a fresh agent name the styles from sheets without names, and rework any style it does not recognise",
+         "requirements": [
+          "S-07-buzz",
+          "S-07-crop",
+          "S-07-side-part",
+          "S-07-short-curly",
+          "S-07-afro-fade"
+         ],
+         "verify": "The agent's free answer for every sheet means the same hairstyle as its name"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "Every style of the module passes its checks on its default body and is within its budget",
+     "requirements": [
+      "S-07-buzz",
+      "S-07-crop",
+      "S-07-side-part",
+      "S-07-short-curly",
+      "S-07-afro-fade"
+     ],
+     "verified_by": "04a.C.P1.T1"
+    },
+    {
+     "text": "Someone who does not know the names recognises every style",
+     "requirements": [
+      "S-07-buzz",
+      "S-07-crop",
+      "S-07-side-part",
+      "S-07-short-curly",
+      "S-07-afro-fade"
+     ],
+     "verified_by": "04a.C.P1.T2"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "A style looks right only with something the layers cannot say",
+     "response": "Change the tool of module 01a that is closest; no code that knows a style's name"
+    }
+   ]
+  },
+  {
+   "id": "05a",
+   "slug": "men-longer",
+   "title": "Men, longer hair",
+   "kind": "feature",
+   "master_sections": [
+    "Suggested modules",
+    "S-07"
+   ],
+   "wave": 5,
+   "complexity": "L",
+   "depends_on": [
+    "04a"
+   ],
+   "dependency_reasons": {
+    "04a": "its tools and the look of its styles are the starting point"
+   },
+   "requirements": [
+    "S-07-quiff",
+    "S-07-slick-back",
+    "S-07-curtains"
+   ],
+   "goal": "The three styles that live from lift, combing and parting.",
+   "write_set": [
+    "src/hair/styles.js",
+    "src/hair/guides.js",
+    "src/hair/roots.js",
+    "src/hair/cards.js",
+    "src/hair/index.js",
+    "src/hair/strands.js",
+    "src/hair/check.js",
+    "src/hair/README.md",
+    "src/hair/solver.js",
+    ".plan/hair-physics-3-styles/tools/"
+   ],
+   "deliverables": [
+    "style `quiff` in src/hair/styles.js",
+    "style `slick-back` in src/hair/styles.js",
+    "style `curtains` in src/hair/styles.js"
+   ],
+   "non_goals": [
+    "Picker and final sheets (06a)",
+    "New gestures"
+   ],
+   "stages": {
+    "A": {
+     "phases": [
+      {
+       "title": "References",
+       "tasks": [
+        {
+         "text": "Look at two or three reference photos each for quiff, slick-back, curtains on the web and write three features that must be visible per style into DESIGN.md, without copying a photo into the repository",
+         "requirements": [
+          "S-07-quiff",
+          "S-07-slick-back",
+          "S-07-curtains"
+         ],
+         "verify": "DESIGN.md has three features and the addresses of the photos for every style of the module; `git status` shows no new picture"
+        }
+       ]
+      }
+     ]
+    },
+    "B": {
+     "phases": [
+      {
+       "title": "One style after the other",
+       "tasks": [
+        {
+         "text": "Build `quiff` (volume in front, faded sides; gesture rake; on the man) in src/hair/styles.js. Finish and look at it before the next style",
+         "requirements": [
+          "S-07-quiff"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> quiff` prints no failure and is within budget; its sheet and both strips were looked at and show the three features of DESIGN.md, a natural hairline, no bare scalp from above or behind, no flat cards, and the right weight in motion"
+        },
+        {
+         "text": "Build `slick-back` (combed back, undercut; gesture rake; on the man) in src/hair/styles.js. Finish and look at it before the next style",
+         "requirements": [
+          "S-07-slick-back"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> slick-back` prints no failure and is within budget; its sheet and both strips were looked at and show the three features of DESIGN.md, a natural hairline, no bare scalp from above or behind, no flat cards, and the right weight in motion"
+        },
+        {
+         "text": "Build `curtains` (middle part, 14 cm, to the ears; gesture comb; on the man) in src/hair/styles.js. Finish and look at it before the next style",
+         "requirements": [
+          "S-07-curtains"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> curtains` prints no failure and is within budget; its sheet and both strips were looked at and show the three features of DESIGN.md, a natural hairline, no bare scalp from above or behind, no flat cards, and the right weight in motion"
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Prove",
+       "tasks": [
+        {
+         "text": "Look at every style of the module on the other body, and at every older style whose hash changed; fix what is wrong",
+         "requirements": [
+          "S-07-quiff",
+          "S-07-slick-back",
+          "S-07-curtains"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> <styles> --other` prints no failure for the hair itself; tools/hash.js differs only for styles that were meant to change, and those were looked at again"
+        },
+        {
+         "text": "Let a fresh agent name the styles from sheets without names, and rework any style it does not recognise",
+         "requirements": [
+          "S-07-quiff",
+          "S-07-slick-back",
+          "S-07-curtains"
+         ],
+         "verify": "The agent's free answer for every sheet means the same hairstyle as its name"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "Every style of the module passes its checks on its default body and is within its budget",
+     "requirements": [
+      "S-07-quiff",
+      "S-07-slick-back",
+      "S-07-curtains"
+     ],
+     "verified_by": "05a.C.P1.T1"
+    },
+    {
+     "text": "Someone who does not know the names recognises every style",
+     "requirements": [
+      "S-07-quiff",
+      "S-07-slick-back",
+      "S-07-curtains"
+     ],
+     "verified_by": "05a.C.P1.T2"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "A style looks right only with something the layers cannot say",
+     "response": "Change the tool of module 01a that is closest; no code that knows a style's name"
+    }
+   ]
+  },
+  {
+   "id": "06a",
+   "slug": "finish",
+   "title": "Picker, budgets, sheets, braid and man-bun",
+   "kind": "validation",
+   "master_sections": [
+    "S-08",
+    "S-09",
+    "S-10",
+    "S-11"
+   ],
+   "wave": 6,
+   "complexity": "M",
+   "depends_on": [
+    "05a"
+   ],
+   "dependency_reasons": {
+    "05a": "needs all sixteen styles"
+   },
+   "requirements": [
+    "S-08",
+    "S-09",
+    "S-10",
+    "S-11"
+   ],
+   "goal": "All styles can be chosen by group with their figure, keep their limits, and were seen side by side.",
+   "write_set": [
+    "src/hair/styles.js",
+    "src/hair/guides.js",
+    "src/hair/roots.js",
+    "src/hair/cards.js",
+    "src/hair/index.js",
+    "src/hair/strands.js",
+    "src/hair/check.js",
+    "src/hair/README.md",
+    "src/hair/gui.js",
+    "src/hair/main.js",
+    "hair.html",
+    "docs/hair-physics/",
+    ".plan/hair-physics-3-styles/tools/"
+   ],
+   "deliverables": [
+    "grouped picker",
+    "budget check",
+    "docs/hair-physics/styles/ with contact sheet and strips"
+   ],
+   "skip_stages": {
+    "A": "the master fixes what is wanted; there is no design surface"
+   },
+   "stages": {
+    "B": {
+     "phases": [
+      {
+       "title": "Page and limits",
+       "tasks": [
+        {
+         "text": "Group the style picker into women and men in src/hair/gui.js; choosing a style also chooses its default body in src/hair/main.js; the first visit stays on the bust",
+         "requirements": [
+          "S-08"
+         ],
+         "verify": "In the page the picker shows two groups with eight styles each; picking `quiff` from the bust and from the woman ends on the man with `quiff`; the first visit loads no figure"
+        },
+        {
+         "text": "Add the budgets of S-09 to src/hair/check.js: triangles in check(), rebuild time in check(\"speed\")",
+         "requirements": [
+          "S-09"
+         ],
+         "verify": "`check(\"cards\")` reports a style above its limit when its density is raised, and none as it is"
+        }
+       ]
+      },
+      {
+       "title": "Optional styles",
+       "tasks": [
+        {
+         "text": "Build `man-bun` from the bun and the fade",
+         "requirements": [
+          "S-11"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> man-bun` prints no failure; sheet and strips were looked at"
+        },
+        {
+         "text": "Build `braid` with three strands woven along a tail",
+         "requirements": [
+          "S-11"
+         ],
+         "verify": "`python3 .plan/hair-physics-3-styles/tools/look.py <new folder> braid` prints no failure; the three strands cross over and under each other in the picture from behind"
+        }
+       ]
+      }
+     ]
+    },
+    "C": {
+     "phases": [
+      {
+       "title": "Everything together",
+       "tasks": [
+        {
+         "text": "Run all checks for every style on its default body and fix what fails",
+         "requirements": [
+          "S-09"
+         ],
+         "verify": "`check()` on the woman and on the man and `check(\"speed\")` (alone on the machine) report no failure for any style on its default body"
+        },
+        {
+         "text": "Make the contact sheet of all styles and one filmstrip per style of a turn and its gesture in docs/hair-physics/styles/, look at all of them and fix what is wrong",
+         "requirements": [
+          "S-10",
+          "S-08"
+         ],
+         "verify": "docs/hair-physics/styles/ holds the contact sheet and one strip per style, made after the last change of src/hair; every one was looked at"
+        },
+        {
+         "text": "Bring src/hair/README.md and docs/hair-physics/DESIGN.md up to date: list of styles, new fields, measured values",
+         "requirements": [
+          "S-08",
+          "S-09"
+         ],
+         "verify": "README.md names every style of the picker; DESIGN.md section 11 has the worst values of plan 3"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "acceptance": [
+    {
+     "text": "All sixteen styles are in the picker under women and men and come with their body",
+     "requirements": [
+      "S-08"
+     ],
+     "verified_by": "06a.B.P1.T1"
+    },
+    {
+     "text": "No style fails a check or a budget on its default body",
+     "requirements": [
+      "S-09"
+     ],
+     "verified_by": "06a.C.P1.T1"
+    },
+    {
+     "text": "Contact sheet and strips exist and were reviewed",
+     "requirements": [
+      "S-10"
+     ],
+     "verified_by": "06a.C.P1.T2"
+    }
+   ],
+   "blockers": [
+    {
+     "blocker": "A braid needs more than data",
+     "response": "A field of the tail path is enough; if it cannot look right within one task, skip it with a reason: S-11 is optional"
+    }
+   ]
+  }
+ ]
+}

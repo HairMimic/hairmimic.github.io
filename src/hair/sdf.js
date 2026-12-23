@@ -18,9 +18,10 @@ const RIM = 1.2 // on squared distances: how much farther than the surface its r
  * distance jumps from inside to outside, and the way out is shorter than it says. Passing single numbers would create garbage
  * on every call.
  *
- * The mesh may be open, like a bust or a head cut off at the neck: beyond an open edge everything is outside.
+ * The mesh may be open, like a bust or a head cut off at the neck: beyond an open edge everything is outside. For a
+ * `closed` body open edges are only seams between pieces that meet, like skin and a shirt, with gaps narrower than a cell.
  */
-export function meshSdf(geometry, cell = 0.8) {
+export function meshSdf(geometry, cell = 0.8, closed = false) {
 	const { position, index, normal, rim } = readSurface(geometry)
 	const min = [Infinity, Infinity, Infinity]
 	const max = [-Infinity, -Infinity, -Infinity]
@@ -76,6 +77,10 @@ export function meshSdf(geometry, cell = 0.8) {
 	// there is nothing to be inside of: from below a bust, the nearest point may be the back of its shell right beside the cut.
 	// ponytail: a margin on the rim's distance, tested on the bust cut at five heights; it gives up the insides within 2 cm of a
 	// cut. Use winding numbers if that is ever too much.
+	// In a closed body, inside is what cannot be reached from outside. Normals only decide right at the surface: farther in they fail
+	// where two surfaces touch, like a hanging arm and the flank.
+	const near = (0.7 * cell) ** 2
+	const outside = closed && reachable(distance, size, near)
 	for (let k = 0, at = 0; k < nz; k++)
 		for (let j = 0; j < ny; j++)
 			for (let i = 0; i < nx; i++, at++) {
@@ -93,10 +98,19 @@ export function meshSdf(geometry, cell = 0.8) {
 					}
 					along += (p[c] - surface) * facing
 				}
-				const inside = along < 0 && toRim(rim, ...p) > distance[at] * RIM
+				const inside = closed ? (distance[at] > near ? !outside[at] : along < 0) : along < 0 && toRim(rim, ...p) > distance[at] * RIM
 				distance[at] = Math.sqrt(distance[at]) * (inside ? -1 : 1)
 			}
 
+	// Where clothing begins, the surface has a step finer than a cell, and hair would tremble on it.
+	if (closed) for (const step of [1, nx, nx * ny]) soften(distance, step)
+
+	return gridField(distance, size, [ox, oy, oz], cell)
+}
+
+/** Reads a grid of distances: what meshSdf() returns. The grid starts at `origin` and has size[0] x size[1] x size[2] cells. */
+export function gridField(distance, size, [ox, oy, oz], cell) {
+	const [nx, ny, nz] = size
 	const inverse = 1 / cell
 	const layer = nx * ny
 	function probe(points, at, out, direction) {
@@ -155,6 +169,36 @@ export function meshSdf(geometry, cell = 0.8) {
 	read.size = size
 	read.probe = probe
 	return read
+}
+
+/** Averages every cell with its two neighbours along one axis, `step` cells apart, in the shares 1:2:1. */
+export function soften(distance, step) {
+	const old = distance.slice()
+	for (let at = step; at < distance.length - step; at++) distance[at] = (old[at - step] + 2 * old[at] + old[at + step]) / 4
+}
+
+/** Marks the cells that can be reached from a corner of the grid without coming closer to the surface than `near`, squared. */
+function reachable(distance, [nx, ny, nz], near) {
+	const reached = new Uint8Array(distance.length)
+	const open = [0]
+	const visit = (at) => {
+		if (reached[at] || distance[at] <= near) return
+		reached[at] = 1
+		open.push(at)
+	}
+	while (open.length) {
+		const at = open.pop()
+		const i = at % nx
+		const j = Math.floor(at / nx) % ny
+		const k = Math.floor(at / (nx * ny))
+		if (i > 0) visit(at - 1)
+		if (i < nx - 1) visit(at + 1)
+		if (j > 0) visit(at - nx)
+		if (j < ny - 1) visit(at + nx)
+		if (k > 0) visit(at - nx * ny)
+		if (k < nz - 1) visit(at + nx * ny)
+	}
+	return reached
 }
 
 /** Positions, triangles, smooth normals, and the edges where the surface ends. Seams are welded by position. */
