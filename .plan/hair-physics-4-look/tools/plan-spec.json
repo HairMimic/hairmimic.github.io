@@ -1,0 +1,1007 @@
+{
+	"plan": {
+		"slug": "hair-physics-4-look",
+		"title": "Hair that looks real close up",
+		"version": "2026-12-23.1",
+		"master_document": "docs/hair-physics/PLAN-4-LOOK.md",
+		"objective": "The hair of hair.html holds up in a portrait: curves without corners, a hairline that grows out of skin, highlights and back light as on real hair, with the motion as it is; and thin strands in close-ups if they can be made fast enough."
+	},
+	"requirements": [
+		{
+			"id": "R01",
+			"text": "Cards follow refined guides: no corner in the outline of any style in a close-up, triangle limits of DESIGN 11 hold, the places in system.blocks are the same as before.",
+			"source": "L-01, DESIGN 15.1",
+			"priority": "must"
+		},
+		{
+			"id": "R02",
+			"text": "The crumpled patch where long hair bends over a shoulder is gone.",
+			"source": "L-02, DESIGN 15.1",
+			"priority": "must"
+		},
+		{
+			"id": "R03",
+			"text": "see() takes the place of occlude(): light from a direction, for direct light, ambient light, wind and export.",
+			"source": "L-03, DESIGN 15.3",
+			"priority": "must"
+		},
+		{
+			"id": "R04",
+			"text": "R, TT and TRT take the place of the two old highlights: light hair glows evenly when lit from behind (crown under a high light, whole outline under one at head height), the page has a light that shows it, nothing shines through the head.",
+			"source": "L-04, DESIGN 15.2",
+			"priority": "must"
+		},
+		{
+			"id": "R05",
+			"text": "Every style keeps its colour and character under the page's lights.",
+			"source": "L-05",
+			"priority": "must"
+		},
+		{
+			"id": "R06",
+			"text": "Tone mapping on the page keeps light hair from clipping to white; the library works with and without it.",
+			"source": "L-06, DESIGN 15.2",
+			"priority": "must"
+		},
+		{
+			"id": "R07",
+			"text": "Loose styles have a hairline of fine uneven hairs, thinner at the edge, without a notch where a parting meets the forehead.",
+			"source": "L-07, DESIGN 15.5",
+			"priority": "must"
+		},
+		{
+			"id": "R08",
+			"text": "Painted scalp and stubble end together, without a hard or angular edge, on all styles with short sides.",
+			"source": "L-08, DESIGN 15.5",
+			"priority": "must"
+		},
+		{
+			"id": "R09",
+			"text": "Blond and white hair look right on one long, one curly and one short style, set through the colours of page and URL.",
+			"source": "L-09",
+			"priority": "must"
+		},
+		{
+			"id": "R10",
+			"text": "check.js covers DESIGN 15.6 (rows, directions, rebuild, frame) and all parts of plans 1 to 3 still pass for all 18 styles.",
+			"source": "L-10, DESIGN 11 and 15.6",
+			"priority": "must"
+		},
+		{
+			"id": "R11",
+			"text": "The README says what changed for users of the library, and docs/hair-physics/styles/ has new pictures of all styles.",
+			"source": "L-11",
+			"priority": "must"
+		},
+		{
+			"id": "R12",
+			"text": "Before strands are built, a frame with them is measured at 1400 x 1000 and pixel ratio 2 on the M3 Pro against 16 ms; if it takes longer, work stops there and the user decides on times and pictures at pixel ratio 1 and 2.",
+			"source": "Gate of module 5",
+			"priority": "must"
+		},
+		{
+			"id": "R13",
+			"text": "Close-ups show thin strands instead of cards, driven by the same simulated strands and shader; cards stay for distance and weak hardware, and strands are off by default in the library.",
+			"source": "L-12, DESIGN 15.4",
+			"priority": "could"
+		}
+	],
+	"waves": [
+		{
+			"id": 1,
+			"focus": "Smooth curves",
+			"gate": "no corners at jaw and shoulder of long-waves, long-curls and short-curly, triangles under their limits on all bodies"
+		},
+		{
+			"id": 2,
+			"focus": "Light",
+			"gate": "blond long-waves glow evenly when lit from behind, and every style keeps its colour under the page's lights"
+		},
+		{
+			"id": 3,
+			"focus": "Hairline",
+			"gate": "a blind reader finds the new hairlines more natural in every group"
+		},
+		{
+			"id": 4,
+			"focus": "Checks, README, pictures",
+			"gate": "all checks pass for all styles on the page and on the built page"
+		},
+		{
+			"id": 5,
+			"focus": "The gate of the strands",
+			"gate": "times and pictures of strands beside cards at pixel ratio 1 and 2"
+		},
+		{
+			"id": 6,
+			"focus": "Strands, only if the gate is passed",
+			"gate": "a frame with strands takes at most 16 ms at 1400 x 1000 and pixel ratio 2"
+		}
+	],
+	"modules": [
+		{
+			"id": "01a",
+			"slug": "curves",
+			"title": "Smooth curves and rows where a card would leave them",
+			"kind": "feature",
+			"master_sections": [
+				"§L-01",
+				"§L-02",
+				"§15.1"
+			],
+			"wave": 1,
+			"complexity": "M",
+			"requirements": [
+				"R01",
+				"R02"
+			],
+			"goal": "Cards are built from guides refined on a Catmull-Rom curve, with rows where the card would leave the curve, and no crumpled patch at the shoulder.",
+			"deliverables": [
+				"refine() and a new chooseSections() in src/hair/cards.js",
+				"a width axis that stays calm where hair runs along its outward direction"
+			],
+			"write_set": [
+				"src/hair/cards.js",
+				"src/hair/index.js",
+				"docs/hair-physics/DESIGN.md",
+				".plan/hair-physics-4-look/tools"
+			],
+			"non_goals": [
+				"The shader (02a)",
+				"Any change to system.blocks: places stay as they are"
+			],
+			"stages": {
+				"A": {
+					"phases": [
+						{
+							"title": "Count and find",
+							"tasks": [
+								{
+									"text": "Count hero triangles of all 18 styles on woman, man and bust for the rule '0.05 cm off the curve, at the latest after 20 degrees', and for the levers that save rows (hidden hair, spacing, factor); choose the rule",
+									"verify": "DESIGN.md of 01a has the table, and the chosen rule stays under 90,000 / 60,000 everywhere with at least 2,000 to spare for module 03a",
+									"requirements": [
+										"R01"
+									]
+								},
+								{
+									"text": "Find out what crumples hair at the shoulder: angle between strand and outward direction, and turn of the width axis per row, on long-waves",
+									"verify": "DESIGN.md of 01a names the cause with numbers, and a picture with one change shows it gone",
+									"requirements": [
+										"R02"
+									]
+								}
+							]
+						}
+					]
+				},
+				"B": {
+					"phases": [
+						{
+							"title": "Cards",
+							"tasks": [
+								{
+									"text": "Port refine() from spike/look.js into cards.js; index.js refines once per rebuild and builds all three levels from that, system.blocks stay untouched",
+									"verify": "tools/hashes: places of all styles on all bodies equal the copy from before",
+									"requirements": [
+										"R01"
+									]
+								},
+								{
+									"text": "Choose rows by distance from the curve and turn in chooseSections(), for all three levels, twist included",
+									"verify": "`python3 .plan/hair-physics-4-look/tools/checks.py rows` prints at most 0.05 cm and 20 degrees for every style, and triangles under their limits on all three bodies",
+									"requirements": [
+										"R01"
+									]
+								},
+								{
+									"text": "Fix the width axis in writeCard() after the cause found in stage A",
+									"verify": "`python3 .plan/hair-physics-4-look/tools/look.py curves` picture of the shoulder of long-waves, long-straight and long-curls shows no crumpled patch",
+									"requirements": [
+										"R02"
+									]
+								}
+							]
+						}
+					]
+				},
+				"C": {
+					"phases": [
+						{
+							"title": "Prove",
+							"tasks": [
+								{
+									"text": "Compare old and new close-ups of jaw, shoulder and outline of all 18 styles at pixel ratio 2, and repair what looks worse",
+									"verify": "every picture of `python3 .plan/hair-physics-4-look/tools/look.py curves` was opened: no corners in any outline, nothing worse than before",
+									"requirements": [
+										"R01",
+										"R02"
+									]
+								},
+								{
+									"text": "Compare filmstrips of a head turn and of stroke on long-waves and long-curls, old and new",
+									"verify": "strips opened: hair bends in motion without corners or gaps",
+									"requirements": [
+										"R01"
+									]
+								},
+								{
+									"text": "Run every check for all styles",
+									"verify": "`python3 .plan/hair-physics-4-look/tools/checks.py` ends with 0 failed",
+									"requirements": [
+										"R01"
+									]
+								}
+							]
+						}
+					]
+				}
+			},
+			"acceptance": [
+				{
+					"text": "No outline of any style shows corners in a close-up at pixel ratio 2",
+					"requirements": [
+						"R01"
+					],
+					"verified_by": "01a.C.P1.T1"
+				},
+				{
+					"text": "Long hair bends over the shoulder without a crumpled patch",
+					"requirements": [
+						"R02"
+					],
+					"verified_by": "01a.C.P1.T1"
+				},
+				{
+					"text": "All checks pass, triangle limits included, and places of all guides are the same as before",
+					"requirements": [
+						"R01"
+					],
+					"verified_by": "01a.C.P1.T3"
+				}
+			],
+			"blockers": [
+				{
+					"blocker": "long-waves on the man or afro-fade stay over their limit with every lever",
+					"response": "Tell the user the measured number; do not raise the limit"
+				}
+			]
+		},
+		{
+			"id": "02a",
+			"slug": "light",
+			"title": "Light from a direction, and light through hair",
+			"kind": "feature",
+			"master_sections": [
+				"§L-03",
+				"§L-04",
+				"§L-05",
+				"§L-06",
+				"§L-09",
+				"§15.2",
+				"§15.3"
+			],
+			"wave": 2,
+			"complexity": "L",
+			"depends_on": [
+				"01a"
+			],
+			"dependency_reasons": {
+				"01a": "refined blocks carry the four numbers of see() to the cards"
+			},
+			"requirements": [
+				"R03",
+				"R04",
+				"R05",
+				"R06",
+				"R09"
+			],
+			"goal": "Every point of hair knows from which side light reaches it; the shader reflects light, lets it through and gives it back from the far wall; the page shows it without clipping.",
+			"deliverables": [
+				"see() instead of occlude() in src/hair/cards.js",
+				"R, TT and TRT in src/hair/material.js",
+				"tone mapping and a light for the glow in src/hair/main.js"
+			],
+			"write_set": [
+				"src/hair/cards.js",
+				"src/hair/material.js",
+				"src/hair/index.js",
+				"src/hair/physics.js",
+				"src/hair/export.js",
+				"src/hair/main.js",
+				"docs/hair-physics/DESIGN.md"
+			],
+			"non_goals": [
+				"New colours for the styles",
+				"Hairline and scalp (03a)",
+				"The solver"
+			],
+			"stages": {
+				"A": {
+					"phases": [
+						{
+							"title": "Settle what DESIGN marks new",
+							"tasks": [
+								{
+									"text": "Compare no tone mapping, NeutralToneMapping and the same highlight shoulder without its offset on dark, brown and blond hair; choose one and correct DESIGN 15.2",
+									"verify": "DESIGN 15.2 states the colour that #442b1d hair gets with each, and which one the page uses",
+									"requirements": [
+										"R06"
+									]
+								},
+								{
+									"text": "Try see() small: four numbers per grid cell, blended at the guide points; draw the share of light as colour to see whether the blotches come from there",
+									"verify": "DESIGN.md of 02a has time per style, the averages of DESIGN 15.6 for three styles, and a picture of the shares, spike against new",
+									"requirements": [
+										"R03",
+										"R04"
+									]
+								}
+							]
+						}
+					]
+				},
+				"B": {
+					"phases": [
+						{
+							"title": "Shares of light",
+							"tasks": [
+								{
+									"text": "Write see() in cards.js in place of occlude(): fills block.seen and block.open (wind, export and ambient light read that), and is not run again on a change of tier",
+									"verify": "`python3 .plan/hair-physics-4-look/tools/checks.py shares` : front/back averages within 0.1 / 0.1 / at least 0.6, open within 10% of before on outer hair",
+									"requirements": [
+										"R03"
+									]
+								},
+								{
+									"text": "Carry seen to the cards as an attribute, with a fallback for blocks without it, turned with strand, instance and head",
+									"verify": "check(\"cards\") passes; an InstancedMesh and a head scaled by 2 are lit like the plain one",
+									"requirements": [
+										"R03"
+									]
+								}
+							]
+						},
+						{
+							"title": "Light through hair",
+							"tasks": [
+								{
+									"text": "Set the page's tone mapping in main.js",
+									"verify": "pictures of blond hair show no clipped areas; the library draws the same hair with toneMapping off",
+									"requirements": [
+										"R06"
+									]
+								},
+								{
+									"text": "Port the three lobes into material.js in place of lobe(), and give direct light its share from seen",
+									"verify": "`python3 .plan/hair-physics-4-look/tools/look.py light` draws all styles without shader errors",
+									"requirements": [
+										"R04"
+									]
+								},
+								{
+									"text": "Tune the factors of R, TT, TRT, diffuse and ambient light on a dark, a brown and a blond style together",
+									"verify": "mean colour of hair under the page's lights within about 10% of before for the three styles, and highlights look like hair, not grease",
+									"requirements": [
+										"R04",
+										"R05"
+									]
+								},
+								{
+									"text": "Give the page a light that shows the glow: lower the rim light or widen the TT lobe, try both",
+									"verify": "picture of blond long-waves from the front quarter on the page: a glowing, even outline",
+									"requirements": [
+										"R04"
+									]
+								}
+							]
+						}
+					]
+				},
+				"C": {
+					"phases": [
+						{
+							"title": "Prove",
+							"tasks": [
+								{
+									"text": "Compare all 18 styles old and new under the page's lights, in their own colours",
+									"verify": "every picture of `python3 .plan/hair-physics-4-look/tools/look.py light` was opened: same colour and character, better light",
+									"requirements": [
+										"R05"
+									]
+								},
+								{
+									"text": "Look at all 18 styles lit from behind, high and at head height, in their own colour and blond",
+									"verify": "every picture was opened: an even glow, no blotches, nothing through the head",
+									"requirements": [
+										"R04"
+									]
+								},
+								{
+									"text": "Look at blond and white hair on long-waves, short-curly or long-curls, and pixie or crop, through colours in the URL",
+									"verify": "pictures opened: no grey, green or clipped patches",
+									"requirements": [
+										"R09"
+									]
+								},
+								{
+									"text": "Compare filmstrips of a head turn and of stroke on long-waves",
+									"verify": "strips opened: highlights glide along the hair, light does not stick to locks a hand has lifted",
+									"requirements": [
+										"R04"
+									]
+								},
+								{
+									"text": "Run every check for all styles, and time a rebuild and a frame against the copy from before",
+									"verify": "`python3 .plan/hair-physics-4-look/tools/checks.py` ends with 0 failed; a rebuild takes at most 150 ms, a frame at pixel ratio 2 at most 3 ms more than before",
+									"requirements": [
+										"R03"
+									]
+								}
+							]
+						}
+					]
+				}
+			},
+			"acceptance": [
+				{
+					"text": "Lit from behind, light hair glows evenly at the crown or along the whole outline, and nothing shines through the head",
+					"requirements": [
+						"R04"
+					],
+					"verified_by": "02a.C.P1.T2"
+				},
+				{
+					"text": "Side by side, every style has its colour and character",
+					"requirements": [
+						"R05"
+					],
+					"verified_by": "02a.C.P1.T1"
+				},
+				{
+					"text": "Blond and white hair look right on a long, a curly and a short style and do not clip",
+					"requirements": [
+						"R06",
+						"R09"
+					],
+					"verified_by": "02a.C.P1.T3"
+				},
+				{
+					"text": "Shares of light, rebuild and frame keep to DESIGN 15.6",
+					"requirements": [
+						"R03"
+					],
+					"verified_by": "02a.C.P1.T5"
+				}
+			],
+			"blockers": [
+				{
+					"blocker": "see() stays too slow for the 150 ms of a rebuild",
+					"response": "Bake it per grid cell; then fewer directions; then tell the user the number"
+				}
+			]
+		},
+		{
+			"id": "03a",
+			"slug": "hairline",
+			"title": "Hairline and painted scalp of all styles",
+			"kind": "feature",
+			"master_sections": [
+				"§L-07",
+				"§L-08",
+				"§15.5"
+			],
+			"wave": 3,
+			"complexity": "L",
+			"depends_on": [
+				"02a"
+			],
+			"dependency_reasons": {
+				"02a": "how fine hairs and paint look depends on the light"
+			},
+			"requirements": [
+				"R07",
+				"R08"
+			],
+			"goal": "Hair grows out of skin: loose styles begin with fine uneven hairs, and on short sides paint and stubble fade out together.",
+			"deliverables": [
+				"a shared layer of fine hairs for loose styles in src/hair/styles.js",
+				"cap, thin and fade of all styles matched to what grows there"
+			],
+			"write_set": [
+				"src/hair/styles.js",
+				"src/hair/index.js",
+				"docs/hair-physics/DESIGN.md"
+			],
+			"non_goals": [
+				"New hairstyles",
+				"Eyebrows, beards and skin",
+				"Hair longer than 2.5 cm in the new layers: it would be simulated"
+			],
+			"stages": {
+				"A": {
+					"phases": [
+						{
+							"title": "See the faults",
+							"tasks": [
+								{
+									"text": "Look at both temples and the forehead of all 18 styles close up, and find out why the paint's edge is angular (triangles, clipping, fade)",
+									"verify": "DESIGN.md of 03a lists the fault of every style and the cause of the angular edge",
+									"requirements": [
+										"R07",
+										"R08"
+									]
+								}
+							]
+						}
+					]
+				},
+				"B": {
+					"phases": [
+						{
+							"title": "Shared",
+							"tasks": [
+								{
+									"text": "Give the painted scalp a smooth edge that ends where the stubble ends; code only for what data cannot do",
+									"verify": "close-ups of slick-back, buzz and quiff show no hard or angular edge",
+									"requirements": [
+										"R08"
+									]
+								},
+								{
+									"text": "Write the shared layer of fine, short, uneven hairs for loose styles in styles.js and tune it on long-waves",
+									"verify": "close-up of long-waves: fine hairs, thinner at the edge, no notch at the parting",
+									"requirements": [
+										"R07"
+									]
+								}
+							]
+						},
+						{
+							"title": "Groups",
+							"tasks": [
+								{
+									"text": "Long loose: long-waves, long-straight, long-curls",
+									"verify": "close-ups of both temples and the forehead opened, old beside new: better, none looks like a wig or cap",
+									"requirements": [
+										"R07"
+									]
+								},
+								{
+									"text": "Bob and lob: wavy-bob, lob-bangs",
+									"verify": "close-ups opened, old beside new: better, none looks like a wig or cap",
+									"requirements": [
+										"R07"
+									]
+								},
+								{
+									"text": "Pixie and crop: pixie, crop, short-curly, curtains",
+									"verify": "close-ups opened, old beside new: better, none looks like a wig or cap",
+									"requirements": [
+										"R07",
+										"R08"
+									]
+								},
+								{
+									"text": "Faded sides: buzz, side-part, quiff, slick-back, afro-fade",
+									"verify": "close-ups of temple, ear and nape opened: paint and stubble end together",
+									"requirements": [
+										"R08"
+									]
+								},
+								{
+									"text": "Tied hair: ponytail, low-bun, braid, man-bun",
+									"verify": "close-ups opened, old beside new: better, none looks like a wig or cap",
+									"requirements": [
+										"R07",
+										"R08"
+									]
+								}
+							]
+						}
+					]
+				},
+				"C": {
+					"phases": [
+						{
+							"title": "Prove",
+							"tasks": [
+								{
+									"text": "Give a fresh agent old and new close-ups of every style without names and in mixed order: which one looks like a wig or cap? Repair and ask again until new wins in every group",
+									"verify": "the reader finds the new hairline more natural for every group of styles",
+									"requirements": [
+										"R07",
+										"R08"
+									]
+								},
+								{
+									"text": "Run every check for all styles",
+									"verify": "`python3 .plan/hair-physics-4-look/tools/checks.py` ends with 0 failed, triangles under their limits on all bodies, strands of the solver the same as before",
+									"requirements": [
+										"R07"
+									]
+								}
+							]
+						}
+					]
+				}
+			},
+			"acceptance": [
+				{
+					"text": "A reader who does not know what was changed finds the new hairlines more natural in every group",
+					"requirements": [
+						"R07",
+						"R08"
+					],
+					"verified_by": "03a.C.P1.T1"
+				},
+				{
+					"text": "All checks pass and the motion is the same",
+					"requirements": [
+						"R07"
+					],
+					"verified_by": "03a.C.P1.T2"
+				}
+			],
+			"blockers": [
+				{
+					"blocker": "The paint is as coarse as the head's triangles",
+					"response": "Decide the opacity per pixel or on finer triangles in index.js; tell the user that data was not enough"
+				}
+			]
+		},
+		{
+			"id": "04a",
+			"slug": "finish",
+			"title": "Checks, README, pictures",
+			"kind": "integration",
+			"master_sections": [
+				"§L-10",
+				"§L-11",
+				"§15.6"
+			],
+			"wave": 4,
+			"complexity": "M",
+			"depends_on": [
+				"03a"
+			],
+			"dependency_reasons": {
+				"03a": "pictures and numbers are of the finished look"
+			},
+			"requirements": [
+				"R10",
+				"R11"
+			],
+			"goal": "The new limits are checked, users of the library know what changed, and the documentation shows the hair as it is.",
+			"deliverables": [
+				"DESIGN 15.6 in src/hair/check.js",
+				"src/hair/README.md",
+				"docs/hair-physics/styles/",
+				"DESIGN.md with what was built and measured"
+			],
+			"write_set": [
+				"src/hair/check.js",
+				"src/hair/README.md",
+				"docs/hair-physics",
+				"src/hair"
+			],
+			"non_goals": [
+				"New features"
+			],
+			"skip_stages": {
+				"A": "no design surface: DESIGN 15.6 fixes the limits"
+			},
+			"stages": {
+				"B": {
+					"phases": [
+						{
+							"title": "Checks and words",
+							"tasks": [
+								{
+									"text": "Add DESIGN 15.6 to check.js: rows off the curve, light from behind and in front, ambient light, rebuild and frame",
+									"verify": "each new rule passes, and fails when its limit is halved or its code is broken once",
+									"requirements": [
+										"R10"
+									]
+								},
+								{
+									"text": "Say in README.md what changed: light needs, tone mapping, own shaders, seen, colours",
+									"verify": "README names every changed export, attribute and default that a user of the library meets",
+									"requirements": [
+										"R11"
+									]
+								},
+								{
+									"text": "Bring DESIGN.md 4, 6, 11 and 15 up to what was built, with the measured numbers",
+									"verify": "no [new] is left in 15.1 to 15.3 and 15.5, and 11 and 15.6 have a column for plan 4",
+									"requirements": [
+										"R10"
+									]
+								},
+								{
+									"text": "Make new pictures of all styles in docs/hair-physics/styles/ with tools/pictures.py of plan 3",
+									"verify": "all 19 files are new, and each was opened",
+									"requirements": [
+										"R11"
+									]
+								}
+							]
+						}
+					]
+				},
+				"C": {
+					"phases": [
+						{
+							"title": "Prove",
+							"tasks": [
+								{
+									"text": "Run every check for all styles on all bodies, and all times alone on the machine",
+									"verify": "`python3 .plan/hair-physics-4-look/tools/checks.py` ends with 0 failed; `python3 .plan/hair-physics-3-styles/tools/all.py speed` prints no 'at most'",
+									"requirements": [
+										"R10"
+									]
+								},
+								{
+									"text": "Look at old and new sheets of all 18 styles side by side, uncropped",
+									"verify": "all sheets opened; faults repaired or told to the user",
+									"requirements": [
+										"R10"
+									]
+								},
+								{
+									"text": "Build the site and run the same checks on the built page",
+									"verify": "`npx vite build` succeeds, and the built page passes check() and draws the same pictures",
+									"requirements": [
+										"R10"
+									]
+								}
+							]
+						}
+					]
+				}
+			},
+			"acceptance": [
+				{
+					"text": "No row of DESIGN 11 or 15.6 is over its limit for any of the 18 styles, or the user has been told the value",
+					"requirements": [
+						"R10"
+					],
+					"verified_by": "04a.C.P1.T1"
+				},
+				{
+					"text": "The built page passes the same checks",
+					"requirements": [
+						"R10"
+					],
+					"verified_by": "04a.C.P1.T3"
+				},
+				{
+					"text": "README and pictures show the new look",
+					"requirements": [
+						"R11"
+					],
+					"verified_by": "04a.C.P1.T2"
+				}
+			]
+		},
+		{
+			"id": "05a",
+			"slug": "strands-gate",
+			"title": "The gate: can thin strands be fast enough",
+			"kind": "slice",
+			"master_sections": [
+				"§L-12",
+				"§15.4"
+			],
+			"wave": 5,
+			"complexity": "M",
+			"depends_on": [
+				"04a"
+			],
+			"dependency_reasons": {
+				"04a": "strands use the refined curves, the new light and the new hairline"
+			},
+			"requirements": [
+				"R12"
+			],
+			"goal": "A measured answer: how long a frame with strands takes at 1400 x 1000 and pixel ratio 1 and 2, and what it looks like.",
+			"deliverables": [
+				"a test bench in the plan's tools",
+				"times and pictures"
+			],
+			"write_set": [
+				".plan/hair-physics-4-look/tools",
+				"docs/hair-physics/DESIGN.md"
+			],
+			"non_goals": [
+				"Changing src/hair",
+				"Fewer than 15,000 strands without pictures that show the gain over cards"
+			],
+			"skip_stages": {
+				"A": "the ways to try and their order are fixed by DESIGN 15.4"
+			},
+			"stages": {
+				"B": {
+					"phases": [
+						{
+							"title": "Measure",
+							"tasks": [
+								{
+									"text": "Bring split() of spike/look.js to the new cards in a test bench: strands from refined blocks, with the new shader",
+									"verify": "bench draws 30,000 strands on long-waves and prints the time of a frame beside that of the cards",
+									"requirements": [
+										"R12"
+									]
+								},
+								{
+									"text": "Try in this order: fewer rows per strand, light per vertex, no strands deep inside, fewer and wider ones with distance; and each together with the ones that helped",
+									"verify": "DESIGN 15.4 has a table with triangles and times at pixel ratio 1 and 2 for every way, cards and strands from the same run",
+									"requirements": [
+										"R12"
+									]
+								}
+							]
+						}
+					]
+				},
+				"C": {
+					"phases": [
+						{
+							"title": "Decide",
+							"tasks": [
+								{
+									"text": "Compare the fastest strands that look better than cards with the limit of 16 ms",
+									"verify": "DESIGN 15.4 states the verdict with times and pictures at pixel ratio 1 and 2; if over 16 ms, the user has them and decides about 05b",
+									"requirements": [
+										"R12"
+									]
+								}
+							]
+						}
+					]
+				}
+			},
+			"acceptance": [
+				{
+					"text": "Times at pixel ratio 1 and 2 and pictures of strands beside cards exist, from one run on an otherwise idle machine",
+					"requirements": [
+						"R12"
+					],
+					"verified_by": "05a.C.P1.T1"
+				}
+			]
+		},
+		{
+			"id": "05b",
+			"slug": "strands",
+			"title": "Thin strands in close-ups",
+			"kind": "feature",
+			"master_sections": [
+				"§L-12",
+				"§15.4"
+			],
+			"wave": 6,
+			"complexity": "L",
+			"depends_on": [
+				"05a"
+			],
+			"dependency_reasons": {
+				"05a": "only if the gate is passed, or the user says so"
+			},
+			"requirements": [
+				"R13"
+			],
+			"goal": "Close up, hair is drawn as thin strands that move with the same physics and take the same light.",
+			"deliverables": [
+				"strands as a finer level of detail in src/hair"
+			],
+			"write_set": [
+				"src/hair",
+				"docs/hair-physics"
+			],
+			"non_goals": [
+				"Hair-hair friction",
+				"WebGPU"
+			],
+			"stages": {
+				"A": {
+					"phases": [
+						{
+							"title": "Design",
+							"tasks": [
+								{
+									"text": "Decide how strands enter the hair system: option, level of detail, when they are built, what weak hardware gets",
+									"verify": "DESIGN.md of 05b names the option, its default (off) and the fallback",
+									"requirements": [
+										"R13"
+									]
+								}
+							]
+						}
+					]
+				},
+				"B": {
+					"phases": [
+						{
+							"title": "Strands",
+							"tasks": [
+								{
+									"text": "Build strands from the refined blocks, as many per card as its tile shows hairs, without holding up the rebuild",
+									"verify": "a rebuild stays under 150 ms; strands of 30,000 are there within a second",
+									"requirements": [
+										"R13"
+									]
+								},
+								{
+									"text": "Draw them with the hair shader, shadows and hand included",
+									"verify": "stroke on long-waves close up: strands move, are pushed and cast shadows like the cards",
+									"requirements": [
+										"R13"
+									]
+								},
+								{
+									"text": "Switch between strands and cards by distance, and by hardware",
+									"verify": "zooming out shows no jump; tier low and minimal draw cards",
+									"requirements": [
+										"R13"
+									]
+								},
+								{
+									"text": "Add the option to the page and to the README",
+									"verify": "hair.html?strands=1 shows them, README names the option and its price",
+									"requirements": [
+										"R13"
+									]
+								}
+							]
+						}
+					]
+				},
+				"C": {
+					"phases": [
+						{
+							"title": "Prove",
+							"tasks": [
+								{
+									"text": "Compare strands and cards on all 18 styles close up",
+									"verify": "every picture was opened: strands look better, nowhere sparse, dotted or too bright",
+									"requirements": [
+										"R13"
+									]
+								},
+								{
+									"text": "Run every check with strands on, and time a frame",
+									"verify": "`python3 .plan/hair-physics-4-look/tools/checks.py` ends with 0 failed; a frame at 1400 x 1000 and pixel ratio 2 takes at most 16 ms",
+									"requirements": [
+										"R13"
+									]
+								}
+							]
+						}
+					]
+				}
+			},
+			"acceptance": [
+				{
+					"text": "In a close-up all styles show strands that look better than cards",
+					"requirements": [
+						"R13"
+					],
+					"verified_by": "05b.C.P1.T1"
+				},
+				{
+					"text": "A frame with strands takes at most 16 ms at 1400 x 1000 and pixel ratio 2",
+					"requirements": [
+						"R13"
+					],
+					"verified_by": "05b.C.P1.T2"
+				}
+			],
+			"blockers": [
+				{
+					"blocker": "The gate of 05a is not passed",
+					"response": "Leave this module open, give the user times and pictures, and wait for a decision"
+				}
+			]
+		}
+	]
+}

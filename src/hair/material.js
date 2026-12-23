@@ -19,9 +19,11 @@ import { followStrands } from "./follow.js"
 const vertexShader = followStrands(/* glsl */ `
 	attribute vec3 strand;
 	attribute vec3 shade;
+	attribute vec4 seen;
 	varying vec2 vAtlasUv;
 	varying float vAlong; // 0 at the root, 1 at the tip
 	varying vec3 vShade; // openness, brightness (negative = mirrored), length in cm
+	varying vec4 vSeen; // light from direction l gets here with the share w + dot(xyz, l)
 	varying vec3 vStrand;
 	varying vec3 vNormal;
 	varying vec3 vViewPosition;
@@ -36,10 +38,14 @@ const vertexShader = followStrands(/* glsl */ `
 		#include <defaultnormal_vertex>
 		vNormal = transformedNormal;
 		vec3 direction = turned(turn, strand);
+		vec3 side = turned(turn, seen.xyz);
 		#ifdef USE_INSTANCING
 			direction = mat3(instanceMatrix) * direction;
+			side = mat3(instanceMatrix) * side;
 		#endif
 		vStrand = normalMatrix * direction;
+		side = normalMatrix * side;
+		vSeen = vec4(side * length(seen.xyz) / max(length(side), 1e-6), seen.w); // the head may be scaled, light is not
 		#include <begin_vertex>
 		#include <project_vertex>
 		#include <worldpos_vertex>
@@ -63,6 +69,7 @@ const fragmentShader = /* glsl */ `
 	varying vec2 vAtlasUv;
 	varying float vAlong;
 	varying vec3 vShade;
+	varying vec4 vSeen;
 	varying vec3 vStrand;
 	varying vec3 vNormal;
 	varying vec3 vViewPosition;
@@ -77,23 +84,50 @@ const fragmentShader = /* glsl */ `
 		vec3 strand;
 		float shift; // moves the highlight along the strand, different for every hair
 		float open; // 1 on the surface of the hairstyle, towards 0 deep inside
+		float rooted; // roots sit in each other's shade
+		vec3 sheen; // colour of the highlight: white mixed with the hair's own, as bright as the card
 	};
 
-	// Kajiya-Kay: a strand is brightest where the half vector is perpendicular to it.
-	float lobe(const in vec3 strand, const in vec3 halfway, const in float exponent) {
-		float along = dot(strand, halfway);
-		return smoothstep(-1.0, 0.0, along) * pow(max(0.0, 1.0 - along * along), exponent * 0.5);
+	float bell(const in float width, const in float x) {
+		return exp(-0.5 * x * x / (width * width)) / (2.5066 * width);
+	}
+
+	float fresnel(const in float c) {
+		return 0.0466 + 0.9534 * pow(1.0 - c, 5.0);
+	}
+
+	// The three ways of light through a hair: x = off its surface (R), y = straight through (TT), z = in, off the back wall and out again (TRT). On the
+	// last two it takes on colour, tt and trt. After Marschner 2003, in the cheap form of Karis 2016, but wider: the hairs of a lock do not all lie in the
+	// same direction, and light that shines through has passed more than one of them.
+	vec3 ways(const in vec3 T, const in vec3 L, const in vec3 V, const in vec3 color, const in float shift, out vec3 tt, out vec3 trt) {
+		float sl = dot(T, L);
+		float sv = dot(T, V);
+		float cd = cos(0.5 * abs(asin(clamp(sv, -1.0, 1.0)) - asin(clamp(sl, -1.0, 1.0))));
+		vec3 lp = L - sl * T;
+		vec3 vp = V - sv * T;
+		float cp = dot(lp, vp) * inversesqrt(dot(lp, lp) * dot(vp, vp) + 1e-4); // 1 = light and eye on the same side of the hair, -1 = light behind it
+		float ch = sqrt(saturate(0.5 + 0.5 * cp));
+		float along = sl + sv - shift; // 0 where a hair mirrors the light
+		float r = 0.38 * bell(0.14, along + 0.07 * ch) * ch * fresnel(sqrt(saturate(0.5 + 0.5 * dot(V, L))));
+		float a = 1.0 / (1.19 / cd + 0.36 * cd);
+		float h = ch * (1.0 + a * (0.6 - 0.8 * cp));
+		float f = fresnel(cd * sqrt(saturate(1.0 - h * h)));
+		tt = pow(color, vec3(1.3 * sqrt(max(0.0, 1.0 - h * h * a * a)) / cd));
+		float through = 1.2 * bell(0.25, along - 0.035) * exp(-3.65 * cp - 3.98) * (1.0 - f) * (1.0 - f);
+		f = fresnel(cd * 0.5);
+		trt = pow(color, vec3(0.8 / cd));
+		return vec3(r, through, 6.0 * bell(0.4, along - 0.14) * exp(4.0 * cp - 3.95) * (1.0 - f) * (1.0 - f) * f);
 	}
 
 	void RE_Direct_Hair(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in HairMaterial material, inout ReflectedLight reflectedLight) {
-		float wrapped = saturate((dot(geometryNormal, directLight.direction) + 0.3) / 1.3);
-		vec3 light = directLight.color * wrapped * material.open;
-		vec3 halfway = normalize(directLight.direction + geometryViewDir);
-		float sharp = lobe(normalize(material.strand + geometryNormal * (material.shift - 0.1)), halfway, 120.0);
-		float wide = lobe(normalize(material.strand + geometryNormal * (material.shift + 0.1)), halfway, 18.0);
-		reflectedLight.directDiffuse += light * BRDF_Lambert(material.color);
-		vec3 tint = mix(vec3(1.0), tipColor / max(max(tipColor.r, tipColor.g), max(tipColor.b, 1e-3)), 0.6);
-		reflectedLight.directSpecular += light * shine * tint * (0.055 * sharp + (0.008 + 0.2 * material.color) * wide);
+		vec3 light = directLight.color * saturate(vSeen.w + dot(vSeen.xyz, directLight.direction));
+		float wrapped = saturate((dot(geometryNormal, directLight.direction) + 0.3) / 1.3) * material.rooted;
+		vec3 tt, trt;
+		vec3 way = ways(material.strand, directLight.direction, geometryViewDir, clamp(material.color, 0.001, 0.99), material.shift, tt, trt);
+		// Hairs pass light on to each other: dark hair looks brighter for it, white hair can only give back what it gets
+		reflectedLight.directDiffuse += light * wrapped * BRDF_Lambert(material.color * 1.6 / (1.0 + 0.6 * material.color));
+		// What comes through from behind does so wherever a lock faces, and at the roots as well, where hair is thinnest: only the rest is wrapped around it
+		reflectedLight.directSpecular += light * shine * (wrapped * (way.x * material.sheen + way.z * trt) + way.y * tt);
 	}
 
 	void RE_IndirectDiffuse_Hair(const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in HairMaterial material, inout ReflectedLight reflectedLight) {
@@ -128,7 +162,9 @@ const fragmentShader = /* glsl */ `
 		material.color = pow(mix(rootColor, tipColor, vAlong), vec3(inversesqrt(abs(vShade.y)))) * brightness;
 		material.strand = strand;
 		material.shift = (brightness - 1.0) * 0.14 + (fract(vShade.y * 31.0) - 0.5) * 0.06;
-		material.open = vShade.x * mix(0.5, 1.0, smoothstep(0.0, 0.35, vAlong)); // roots sit in each other's shade
+		material.rooted = mix(0.5, 1.0, smoothstep(0.0, 0.35, vAlong));
+		material.open = vShade.x * material.rooted;
+		material.sheen = mix(vec3(1.0), tipColor / max(max(tipColor.r, tipColor.g), max(tipColor.b, 1e-3)), 0.6) * abs(vShade.y);
 
 		ReflectedLight reflectedLight = ReflectedLight(vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0));
 		#include <lights_fragment_begin>

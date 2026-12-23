@@ -1,0 +1,324 @@
+{
+  "modules": {
+    "01a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "done",
+          "reason": "rule and cause settled with numbers in DESIGN.md",
+          "evidence": "",
+          "at": "2026-12-23T16:21:12+00:00"
+        },
+        "B": {
+          "status": "done",
+          "reason": "cards follow smooth curves",
+          "evidence": "",
+          "at": "2026-12-23T16:21:12+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "done",
+          "evidence": "",
+          "at": "2026-12-23T16:21:12+00:00"
+        }
+      },
+      "tasks": {
+        "01a.A.P1.T1": {
+          "status": "done",
+          "reason": "counted on 3 bodies; rule 0.03 cm / 18 degrees, hidden hair counts 0.4; at least 2,000 to spare except short-curly 2,264 and afro-fade 624",
+          "evidence": "",
+          "at": "2026-12-23T16:21:12+00:00"
+        },
+        "01a.A.P1.T2": {
+          "status": "done",
+          "reason": "cause: 61 guides double back by over 100 degrees at the shoulder; strand and outward direction are parallel at 0 to 4% of points only",
+          "evidence": "",
+          "at": "2026-12-23T16:21:12+00:00"
+        },
+        "01a.B.P1.T1": {
+          "status": "done",
+          "reason": "curve instead of refine(): onCurve/measure in cards.js, block.curve; places of 54 heads as before",
+          "evidence": "",
+          "at": "2026-12-23T16:21:12+00:00"
+        },
+        "01a.B.P1.T2": {
+          "status": "done",
+          "reason": "check(cards): 0.045 of 0.05 cm, 19.7 of 20 degrees; short-curly 22.8, afro-fade 37.1; triangles under all limits",
+          "evidence": "",
+          "at": "2026-12-23T16:21:12+00:00"
+        },
+        "01a.B.P1.T3": {
+          "status": "done",
+          "reason": "ease() in guides.js; no crumpled patch on long-waves, long-straight, long-curls",
+          "evidence": "",
+          "at": "2026-12-23T16:21:12+00:00"
+        },
+        "01a.C.P1.T1": {
+          "status": "done",
+          "reason": "all 18 styles opened, old above new: smoother or equal, none worse",
+          "evidence": "",
+          "at": "2026-12-23T16:21:12+00:00"
+        },
+        "01a.C.P1.T2": {
+          "status": "done",
+          "reason": "turn and stroke on long-waves opened: same motion, no gaps",
+          "evidence": "",
+          "at": "2026-12-23T16:21:12+00:00"
+        },
+        "01a.C.P1.T3": {
+          "status": "done",
+          "reason": "checks.py: 52 pages, 0 failed; motion numbers identical to before",
+          "evidence": "",
+          "at": "2026-12-23T16:21:12+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "IN_PROGRESS",
+          "at": "2026-12-23T16:21:12+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "IN_PROGRESS",
+          "to": "DESIGNED",
+          "at": "2026-12-23T16:21:12+00:00",
+          "reason": "Stage A Design complete: rule and cause settled with numbers in DESIGN.md",
+          "evidence": ""
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-23T16:21:12+00:00",
+          "reason": "Stage B Build complete: cards follow smooth curves",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-23T16:21:12+00:00",
+          "reason": "Stage C Integrate complete: done",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "02a": {
+      "state": "DONE",
+      "stages": {
+        "A": {
+          "status": "done",
+          "reason": "tone mapping and see() settled",
+          "evidence": "",
+          "at": "2026-12-23T16:52:04+00:00"
+        },
+        "B": {
+          "status": "done",
+          "reason": "light from a direction and through hair",
+          "evidence": "",
+          "at": "2026-12-23T16:52:05+00:00"
+        },
+        "C": {
+          "status": "done",
+          "reason": "done",
+          "evidence": "",
+          "at": "2026-12-23T16:52:05+00:00"
+        }
+      },
+      "tasks": {
+        "02a.A.P1.T1": {
+          "status": "done",
+          "reason": "none, Neutral, shoulder compared: Neutral turns brown hair orange; the page uses the shoulder alone; DESIGN 15.2 corrected",
+          "evidence": "",
+          "at": "2026-12-23T16:52:04+00:00"
+        },
+        "02a.A.P1.T2": {
+          "status": "done",
+          "reason": "see() on the grid: 8-20 ms, neighbours differ half as much, averages in DESIGN.md",
+          "evidence": "",
+          "at": "2026-12-23T16:52:04+00:00"
+        },
+        "02a.B.P1.T1": {
+          "status": "done",
+          "reason": "see() in place of occlude(); front/back 0.08/0.03/0.95; open of outer hair 0.94 (0.95)",
+          "evidence": "",
+          "at": "2026-12-23T16:52:04+00:00"
+        },
+        "02a.B.P1.T2": {
+          "status": "done",
+          "reason": "attribute seen; instance differs in 0.01%, head twice as large in 0.04% of pixels; check(cards) passes",
+          "evidence": "",
+          "at": "2026-12-23T16:52:04+00:00"
+        },
+        "02a.B.P2.T1": {
+          "status": "done",
+          "reason": "CustomToneMapping in main.js; white hair clips on 0% of its pixels (38% before)",
+          "evidence": "",
+          "at": "2026-12-23T16:52:04+00:00"
+        },
+        "02a.B.P2.T2": {
+          "status": "done",
+          "reason": "ways() in material.js; all 18 styles draw",
+          "evidence": "",
+          "at": "2026-12-23T16:52:04+00:00"
+        },
+        "02a.B.P2.T3": {
+          "status": "done",
+          "reason": "mean colour 0.99 of before, front and back; 100 of 108 channels within 15%",
+          "evidence": "",
+          "at": "2026-12-23T16:52:04+00:00"
+        },
+        "02a.B.P2.T4": {
+          "status": "done",
+          "reason": "rim light at 14 instead of 42 cm, 1.6; blond hair has a bright edge on the page",
+          "evidence": "",
+          "at": "2026-12-23T16:52:04+00:00"
+        },
+        "02a.C.P1.T1": {
+          "status": "done",
+          "reason": "all 18 opened, front and back, old above new",
+          "evidence": "",
+          "at": "2026-12-23T16:52:05+00:00"
+        },
+        "02a.C.P1.T2": {
+          "status": "done",
+          "reason": "all 18 opened, back and low, own and blond: even glow, no blotches",
+          "evidence": "",
+          "at": "2026-12-23T16:52:05+00:00"
+        },
+        "02a.C.P1.T3": {
+          "status": "done",
+          "reason": "long-waves, short-curly, pixie in blond and white opened, and through the URL",
+          "evidence": "",
+          "at": "2026-12-23T16:52:05+00:00"
+        },
+        "02a.C.P1.T4": {
+          "status": "done",
+          "reason": "turn and stroke opened: highlights glide, no stuck light",
+          "evidence": "",
+          "at": "2026-12-23T16:52:05+00:00"
+        },
+        "02a.C.P1.T5": {
+          "status": "done",
+          "reason": "52 pages, 0 failed; rebuild 98-123 ms of 150; frame +2.2 ms of 3",
+          "evidence": "",
+          "at": "2026-12-23T16:52:05+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "IN_PROGRESS",
+          "at": "2026-12-23T16:52:04+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "IN_PROGRESS",
+          "to": "DESIGNED",
+          "at": "2026-12-23T16:52:04+00:00",
+          "reason": "Stage A Design complete: tone mapping and see() settled",
+          "evidence": ""
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-23T16:52:05+00:00",
+          "reason": "Stage B Build complete: light from a direction and through hair",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-23T16:52:05+00:00",
+          "reason": "Stage C Integrate complete: done",
+          "evidence": ""
+        }
+      ],
+      "blocked": null
+    },
+    "03a": {
+      "state": "NOT_STARTED",
+      "stages": {
+        "A": {
+          "status": "pending"
+        },
+        "B": {
+          "status": "pending"
+        },
+        "C": {
+          "status": "pending"
+        }
+      },
+      "tasks": {},
+      "transitions": [],
+      "blocked": null
+    },
+    "04a": {
+      "state": "DESIGNED",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "no design surface: DESIGN 15.6 fixes the limits"
+        },
+        "B": {
+          "status": "pending"
+        },
+        "C": {
+          "status": "pending"
+        }
+      },
+      "tasks": {},
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-23T15:45:22+00:00",
+          "reason": "derived from stage progress"
+        }
+      ],
+      "blocked": null
+    },
+    "05a": {
+      "state": "DESIGNED",
+      "stages": {
+        "A": {
+          "status": "skipped",
+          "reason": "the ways to try and their order are fixed by DESIGN 15.4"
+        },
+        "B": {
+          "status": "pending"
+        },
+        "C": {
+          "status": "pending"
+        }
+      },
+      "tasks": {},
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "DESIGNED",
+          "at": "2026-12-23T15:45:22+00:00",
+          "reason": "derived from stage progress"
+        }
+      ],
+      "blocked": null
+    },
+    "05b": {
+      "state": "NOT_STARTED",
+      "stages": {
+        "A": {
+          "status": "pending"
+        },
+        "B": {
+          "status": "pending"
+        },
+        "C": {
+          "status": "pending"
+        }
+      },
+      "tasks": {},
+      "transitions": [],
+      "blocked": null
+    }
+  }
+}

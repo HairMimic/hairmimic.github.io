@@ -1,5 +1,18 @@
 // The hair page: a lit stage, named views, and the generator wired to the URL.
-import { CanvasTexture, DirectionalLight, HemisphereLight, MathUtils, PCFSoftShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from "three"
+import {
+	CanvasTexture,
+	CustomToneMapping,
+	DirectionalLight,
+	HemisphereLight,
+	MathUtils,
+	PCFSoftShadowMap,
+	PerspectiveCamera,
+	Scene,
+	ShaderChunk,
+	SRGBColorSpace,
+	Vector3,
+	WebGLRenderer,
+} from "three"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { createGui } from "./gui.js"
 import { createHairSystem, createHeadField, createPhysics, loadAtlas, loadHead, MODES, presetConfig, resolveStyle } from "./index.js"
@@ -20,6 +33,19 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = PCFSoftShadowMap
 renderer.shadowMap.autoUpdate = false // shadows are drawn only after a rebuild and while something moves
+// Light hair is brighter than white where light falls on it or shines through. This is the shoulder of three's NeutralToneMapping, begun a little earlier so that
+// strands stay visible there; the whole of it also takes 4% off all other colours, and that turns brown hair orange.
+renderer.toneMapping = CustomToneMapping
+ShaderChunk.tonemapping_pars_fragment = ShaderChunk.tonemapping_pars_fragment.replace(
+	"vec3 CustomToneMapping( vec3 color ) { return color; }",
+	/* glsl */ `vec3 CustomToneMapping( vec3 color ) {
+		color *= toneMappingExposure;
+		float peak = max( color.r, max( color.g, color.b ) );
+		if ( peak < 0.55 ) return color;
+		float held = 1.0 - 0.2025 / ( peak - 0.1 );
+		return mix( color * held / peak, vec3( held ), 1.0 - 1.0 / ( 0.15 * ( peak - held ) + 1.0 ) );
+	}`
+)
 
 const scene = new Scene()
 scene.background = createBackdrop()
@@ -33,7 +59,7 @@ controls.maxDistance = 300
 
 const key = addLight(0xfff6ec, 2.6, 38, 46, 52)
 addLight(0xe4eaf5, 1.1, -60, 14, 25) // fill
-addLight(0xffffff, 1.9, -22, 42, -70) // rim
+addLight(0xffffff, 1.6, -22, 14, -70) // rim, hardly higher than the head: light hair glows all along its outline
 scene.add(new HemisphereLight(0xdfe3ea, 0x4a4643, 1.2))
 
 key.castShadow = true

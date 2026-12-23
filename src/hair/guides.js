@@ -8,6 +8,7 @@
 //   clump                  per guide, the guide at the centre of its clump
 //   away                   per guide, how many cm from the crown or parting it falls from it grows; 0 for other paths
 //   id                     identity per guide, for every later random choice
+//   curve                  the points that cards go through, see ease(); the same as `position`, but for a few
 import { Color, MathUtils, Vector3 } from "three"
 import { hash, scatterRoots } from "./roots.js"
 
@@ -116,7 +117,7 @@ function combing(layer, line) {
  * The parting line of a layer: an arc over the scalp from the crown, `parting` degrees long, forwards and turned by `side` around the
  * crown. Everything here is a direction from the head's centre: on the forehead, any difference of places points down over the face.
  */
-function partingLine({ parting, side }, { crown }) {
+export function partingLine({ parting, side }, { crown }) {
 	const left = new Vector3(1, 0, 0).applyAxisAngle(crown, MathUtils.degToRad(side)) // off the line, towards the left of the head
 	const ahead = new Vector3().crossVectors(left, crown)
 	const end = MathUtils.degToRad(parting)
@@ -628,6 +629,37 @@ export function turnOutward({ layer, position, normal }, { center }) {
 		q.set(position[o] - center.x, 0, position[o + 2] - center.z + 2).normalize()
 		n.fromArray(normal, o).lerp(q, amount).normalize().toArray(normal, o)
 	}
+}
+
+/**
+ * Adds `curve`: the points of the guides, eased where they bend so sharply that a card would crumple. Draped hair does on a shoulder: on the inside
+ * of a bending lock it doubles back like a hairpin. Hair that is pulled to a tie does beside the ear, but being taut it only ever leaves the
+ * head, and spans the dents. Strands and hands go by the guides themselves.
+ */
+export function ease(block, { center, body }) {
+	const { layer, count, samples, position } = block
+	const taut = layer.path === "gather"
+	block.curve = position
+	if (!taut && !isLong(layer)) return
+	const sharpest = Math.cos(MathUtils.degToRad(taut ? 20 : 45)) // at one point
+	const curve = (block.curve = position.slice())
+	for (let g = 0; g < count; g++)
+		for (let round = 0, sharp = true; sharp && round < 20; round++) {
+			sharp = false
+			for (let o = (g * samples + 1) * 3; o < ((g + 1) * samples - 1) * 3; o += 3) {
+				p.fromArray(curve, o)
+				from.fromArray(curve, o - 3)
+				to.fromArray(curve, o + 3)
+				t.subVectors(p, from)
+				n.subVectors(to, p)
+				if (t.dot(n) >= sharpest * Math.sqrt(t.lengthSq() * n.lengthSq())) continue
+				if (!taut && (p.y > center.y - 9 || body(p.x, p.y, p.z) > 3)) continue // waves may be tight where nothing is in the way
+				from.lerp(to, 0.5).sub(p)
+				if (taut && from.dot(normal.fromArray(block.normal, o)) < 0) continue
+				p.addScaledVector(from, 0.5).toArray(curve, o)
+				sharp = true
+			}
+		}
 }
 
 /** Pushes every point that ended up inside the head back out, and hanging hair also out of the shoulders. */

@@ -3,7 +3,7 @@ import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from "three"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { createHandPose, LIMITS as JOINTS } from "./arm.js"
 import { TILES } from "./atlas.js"
-import { buildCards } from "./cards.js"
+import { buildCards, onCurve } from "./cards.js"
 import { BODIES, BONES, createCharacter } from "./character.js"
 import { GESTURES } from "./gesture.js"
 import { growGuides } from "./guides.js"
@@ -42,6 +42,8 @@ const LIMITS = {
 const TIMES = { high: 7, low: 12, minimal: 13 }
 const REBUILD = 150 // ms on a desktop for another hairstyle, without draping it
 const TRIANGLES = { long: 90000, other: 60000 } // long = hair that hangs onto the shoulders, on any head
+const ROWS = { strays: 0.05, turn: 20 } // cm by which a curve may leave its finest card and degrees it may turn between two cross-sections, where hair can be seen
+const SEEN = 0.8 // openness from which hair counts as seen
 const ON_REQUEST = ["speed"] // depends on the machine, so check() leaves it out
 const chosen = { gestures: [], hands: [] } // what a check plays, see check()
 
@@ -148,14 +150,21 @@ const parts = {
 		}
 	},
 
-	cards({ field, generateHair }, expect) {
+	cards({ system, field, generateHair }, expect, only, report) {
 		for (const style of Object.keys(STYLES)) {
 			const blocks = grow(field, { style })
 			const { attributes, index, userData } = buildCards(blocks)
 			const { uv, uv1, normal } = attributes
 			const { triangles } = generateHair({ style }) // more than above: hair that moves gets more rows
-			const most = TRIANGLES[blocks.some(hangsLow) ? "long" : "other"]
-			expect(triangles <= most, `${style}: ${triangles} triangles, at most ${most}`)
+			const no = (value, most, what) => {
+				report?.push({ style, what, value, most })
+				expect(value <= most, `${style}: ${what}: ${+value.toFixed(3)}, at most ${most}`)
+			}
+			no(triangles, TRIANGLES[blocks.some(hangsLow) ? "long" : "other"], "triangles")
+			for (const { layer, strays, turn } of offCurves(system.blocks, system.textured.levels[0].object.geometry)) {
+				no(strays, ROWS.strays, `cm between a card and its curve, ${layer.name}`)
+				no(turn, Math.max(ROWS.turn, layer.kink * 1.1), `degrees between two cross-sections, ${layer.name}`)
+			}
 			expect(userData.cards === blocks.reduce((sum, b) => sum + b.count, 0), `${style}: a guide has no card`)
 			for (const name in attributes) expect(attributes[name].array.every(Number.isFinite), `${style}: ${name} is not a number`)
 			expect(
@@ -751,6 +760,51 @@ function rowsInHand(system, { position, styled, rotation }, { head, capsules: in
 		inside += meet(false)
 	}
 	return inside
+}
+
+/**
+ * How well the finest cards follow the curves of their guides where hair can be seen, per layer: the farthest that a curve gets from its card (cm), and
+ * the most that it turns from one cross-section to the next (degrees).
+ */
+function offCurves(blocks, { attributes: { core, uv, strand } }) {
+	const FINE = 8 // places between two points of a guide
+	const [a, b, p, d, before] = Array.from({ length: 5 }, () => new Vector3())
+	let row = 0
+	return blocks.map((block) => {
+		const { layer, count, samples, open } = block
+		const steps = (samples - 1) * FINE
+		const run = new Float32Array(steps + 1)
+		const worst = { layer, strays: 0, turn: 0 }
+		for (let g = 0; g < count; g++, row++) {
+			onCurve(block, g, 0, before, d)
+			for (let k = 1; k <= steps; k++) {
+				onCurve(block, g, k / FINE, p, d)
+				run[k] = run[k - 1] + p.distanceTo(before)
+				before.copy(p)
+			}
+			const jumps = run.some((far, k) => k >= FINE && far - run[k - FINE] > 5) // one hair at the bust's nape is flung through the neck as it grows
+			// From one cross-section to the next; `uv` says how far from the root they are
+			for (let k = 0; uv.getX(row * 2) < 1; row++) {
+				a.fromBufferAttribute(core, row * 2)
+				b.fromBufferAttribute(core, row * 2 + 2).sub(a)
+				const end = uv.getX(row * 2 + 2) * run[steps]
+				let strays = 0
+				let seen = !jumps
+				for (; k <= steps && run[k] <= end; k++) {
+					const n = g * samples + Math.min(Math.floor(k / FINE), samples - 2)
+					seen &&= open[n] >= SEEN && open[n + 1] >= SEEN
+					onCurve(block, g, k / FINE, p, d)
+					p.sub(a)
+					strays = Math.max(strays, p.addScaledVector(b, -clamp(p.dot(b) / b.lengthSq(), 0, 1)).length())
+				}
+				if (!seen) continue
+				worst.strays = Math.max(worst.strays, strays)
+				// A bend that hardly moves the card off its curve cannot be seen, however sharp it is
+				if (strays > 0.01) worst.turn = Math.max(worst.turn, d.fromBufferAttribute(strand, row * 2).angleTo(p.fromBufferAttribute(strand, row * 2 + 2)) * 57.3)
+			}
+		}
+		return worst
+	})
 }
 
 /** The picture just drawn; only valid in the same task as the render call. */

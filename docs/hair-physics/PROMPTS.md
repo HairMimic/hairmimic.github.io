@@ -1,6 +1,6 @@
 # Prompts
 
-One fresh session per plan, started in the repository root. Paste a block as it is. Order: 1, 2, 3.
+One fresh session per plan, started in the repository root. Paste a block as it is. Order: 1, 2, 3, 4.
 
 ## Plan 1: hair physics core
 
@@ -70,6 +70,31 @@ Rules:
 - Do not commit or push unless I ask. Pushing main deploys the public site.
 - Do not copy reference photos into the repository.
 - Look at every sheet and filmstrip. If a style does not read as its name at first sight, it is not done.
+```
+
+## Plan 4: hair that looks real close up
+
+```text
+Use the create-plan skill on docs/hair-physics/PLAN-4-LOOK.md with --out .plan/hair-physics-4-look
+
+Create the lean, sequential plan from that master, using the modules it suggests. Then carry it out: follow
+.plan/hair-physics-4-look/CONTINUE.md and keep going, module after module, until STATUS.md shows every task done.
+Goal set: until all tasks in the plan are finished. Do not stop after planning. The one exception is the gate in module 5:
+if strands stay too slow, stop there, show me the measured times and pictures, and let me decide.
+
+To save tokens, read only:
+- docs/hair-physics/PLAN-4-LOOK.md and the sections of docs/hair-physics/DESIGN.md it names, section 15 above all
+- docs/hair-physics/spike/look.js when you port that part. It is tested: port it, do not derive it again.
+- the files in src/hair that a task touches
+- the HARNESS.md files of .plan/hair-cards and .plan/hair-physics-1-core, -2-character and -3-styles
+Do not open docs/papers, reference/PhysX, the research reports in the repository root or the module folders of earlier plans.
+
+Rules:
+- Do not commit or push unless I ask. Pushing main deploys the public site.
+- Keep a copy of src/hair and pictures of all 18 styles from before in the scratchpad, and compare with them after every module.
+- Where DESIGN.md says [new], it has not run yet: try it small first, and correct DESIGN.md if reality differs.
+- Look at every picture. A passing number is not proof that hair looks right.
+- If a limit in DESIGN.md section 11 or 15.6 cannot be met, tell me the measured value. Do not loosen the limit silently.
 ```
 
 ## If a session stops or runs out of context

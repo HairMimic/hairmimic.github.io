@@ -1,10 +1,10 @@
 // The generator behind one function: generateHair(styleConfig).
-import { BufferAttribute, BufferGeometry, DoubleSide, Group, LineBasicMaterial, LineSegments, LOD, MathUtils, Mesh, MeshStandardMaterial } from "three"
-import { buildCards, occlude, pushable, reach, reserve } from "./cards.js"
+import { BufferAttribute, BufferGeometry, DoubleSide, Group, LineBasicMaterial, LineSegments, LOD, MathUtils, Mesh, MeshStandardMaterial, Vector3 } from "three"
+import { buildCards, pushable, reach, reserve, see } from "./cards.js"
 import { makeAtlas } from "./atlas.js"
 import { createFollow } from "./follow.js"
 import { createHeadField } from "./head.js"
-import { debugColor, growGuides, turnOutward } from "./guides.js"
+import { debugColor, ease, growGuides, partingLine, turnOutward } from "./guides.js"
 import { createCapMaterial, createHairDepthMaterial, createHairMaterial } from "./material.js"
 import { resolveStyle } from "./styles.js"
 
@@ -15,12 +15,12 @@ export { PARAMETERS, presetConfig, resolveStyle, STYLES } from "./styles.js"
 
 export const MODES = ["curves", "solid", "textured"]
 
-// Hero, mid and far: from which camera distance (cm) they are used and how their cards are built. Fewer cards are made
-// wider, so that the hair keeps its volume. `spacing` only counts for hair that is simulated.
+// Hero, mid and far: from which camera distance (cm) they are used and how their cards are built, see buildCards(). Fewer cards are
+// made wider, so that the hair keeps its volume. `spacing` only counts for hair that is simulated.
 const DETAIL = [
-	{ distance: 0, tolerance: 6, spacing: 2.2, keep: 1, widthScale: 1 },
-	{ distance: 190, tolerance: 14, spacing: 4.5, keep: 0.45, widthScale: 1.7 },
-	{ distance: 340, tolerance: 30, spacing: 9, keep: 0.2, widthScale: 2.8 },
+	{ distance: 0, error: 0.03, tolerance: 18, spacing: 2.2, keep: 1, widthScale: 1 },
+	{ distance: 190, error: 0.08, tolerance: 30, spacing: 4.5, keep: 0.45, widthScale: 1.7 },
+	{ distance: 340, error: 0.15, tolerance: 45, spacing: 9, keep: 0.2, widthScale: 2.8 },
 ]
 
 /**
@@ -62,10 +62,14 @@ export function createHairSystem(head, { atlas, field = createHeadField(head) } 
 			const style = resolveStyle(styleConfig)
 			system.blocks = style.layers.map((layer) => growGuides(layer, field, style))
 			system.physics?.arrange(style, drape)
-			for (const block of system.blocks) turnOutward(block, field)
+			for (const block of system.blocks) {
+				turnOutward(block, field)
+				ease(block, field)
+			}
+			see(system.blocks, field)
 			system.build()
 			system.setColors(style)
-			paintCap(cap, style)
+			paintCap(cap, style, field)
 			system.stats = {
 				style: style.style,
 				guides: system.blocks.reduce((sum, b) => sum + b.count, 0),
@@ -78,10 +82,9 @@ export function createHairSystem(head, { atlas, field = createHeadField(head) } 
 			return system.stats
 		},
 
-		/** Makes lines and cards from `blocks`, the guides. */
+		/** Makes lines and cards from `blocks`, the guides. Physics does so again when it changes its tier. */
 		build() {
 			drawCurves(curves.geometry, system.blocks)
-			occlude(system.blocks)
 			geometries.forEach((geometry, i) => buildCards(system.blocks, DETAIL[i], geometry))
 			system.physics?.start()
 		},
@@ -172,49 +175,72 @@ function drawCurves(geometry, blocks) {
 	geometry.boundingSphere.radius += reach(blocks)
 }
 
-/** The scalp triangles, lifted off the skin. Vertex colours carry the opacity that paintCap() sets. */
+const OUTSIDE = 0.6 // cm outside the hairline up to which the scalp can be painted
+
+/**
+ * The scalp triangles, lifted off the skin. Vertex colours carry the opacity that paintCap() sets. Each triangle of the head is cut into four, or the
+ * edge of the paint would show their corners.
+ */
 function createCap(field) {
 	const { index, attributes } = field.mesh.geometry
 	const { center } = field
-	const ask = (question, i) => field[question](attributes.position.getX(i) - center.x, attributes.position.getY(i) - center.y, attributes.position.getZ(i) - center.z)
 	const position = []
 	const normal = []
 	const inside = []
 	const height = [] // cm above the head's centre
-	const nape = [] // 0 at the front and sides, 1 at the back
+	const sides = [] // 0 above the forehead, 1 from the temples to the nape
+	const place = new Vector3()
 	for (let t = 0; t < index.count; t += 3) {
-		const corners = [index.getX(t), index.getX(t + 1), index.getX(t + 2)]
-		const distances = corners.map((i) => ask("hairline", i))
-		if (Math.max(...distances) < 0) continue
-		corners.forEach((i, k) => {
-			for (const axis of ["getX", "getY", "getZ"]) {
-				position.push(attributes.position[axis](i) + attributes.normal[axis](i) * 0.04)
-				normal.push(attributes.normal[axis](i))
-			}
-			inside.push(distances[k])
-			height.push(attributes.position.getY(i) - center.y)
-			nape.push(MathUtils.smoothstep(Math.abs(ask("azimuth", i)), 105, 140))
+		// Its corners, then the middles of its sides
+		const points = [0, 1, 2].map((k) => {
+			const n = new Vector3().fromBufferAttribute(attributes.normal, index.getX(t + k))
+			return { p: new Vector3().fromBufferAttribute(attributes.position, index.getX(t + k)).addScaledVector(n, 0.04), n }
 		})
+		for (const k of [0, 1, 2])
+			points.push({
+				p: points[k].p.clone().lerp(points[(k + 1) % 3].p, 0.5),
+				n: points[k].n
+					.clone()
+					.add(points[(k + 1) % 3].n)
+					.normalize(),
+			})
+		for (const point of points) point.inside = field.hairline(...place.subVectors(point.p, center).toArray())
+		if (Math.max(...points.map((point) => point.inside)) < -OUTSIDE) continue
+		for (const k of [0, 3, 5, 3, 1, 4, 5, 4, 2, 3, 4, 5]) {
+			const { p, n, inside: distance } = points[k]
+			position.push(...p.toArray())
+			normal.push(...n.toArray())
+			inside.push(distance)
+			place.subVectors(p, center)
+			height.push(place.y)
+			sides.push(MathUtils.smoothstep(Math.abs(field.azimuth(...place.toArray())), 35, 55))
+		}
 	}
 	const geometry = new BufferGeometry()
 	geometry.setAttribute("position", new BufferAttribute(new Float32Array(position), 3))
 	geometry.setAttribute("normal", new BufferAttribute(new Float32Array(normal), 3))
 	geometry.setAttribute("color", new BufferAttribute(new Float32Array(inside.length * 4).fill(1), 4))
-	geometry.userData = { inside, height, nape }
+	geometry.userData = { inside, height, sides }
 	const cap = new Mesh(geometry, createCapMaterial())
 	cap.receiveShadow = true
 	return cap
 }
 
 /**
- * Fades the cap in between two distances from the hairline (cm), the second of which may differ at the nape, and with the hair where
- * the style has a `fade`.
+ * Fades the cap in between two distances from the hairline (cm), which may be others at the sides and the nape, and with the hair where the style has
+ * a `fade`. Where a parting meets the forehead hair leaves a notch: there the paint goes on beyond the hairline.
  */
-function paintCap(cap, { cap: [from, to, toNape = to], fade }) {
-	const { color } = cap.geometry.attributes
-	const { inside, height, nape } = cap.geometry.userData
+function paintCap(cap, { cap: [from, to, fromSide = from, toSide = to], fade, layers }, field) {
+	const { color, position } = cap.geometry.attributes
+	const { inside, height, sides } = cap.geometry.userData
+	const parted = layers.find(({ parting }) => parting)
+	const line = parted && partingLine(parted, field)
+	const place = new Vector3()
 	inside.forEach((d, i) => {
-		const edge = (d - from) / (MathUtils.lerp(to, toNape, nape[i]) - from)
+		const notch = line ? 1 - MathUtils.smoothstep(Math.abs(line.distance(place.fromBufferAttribute(position, i).sub(field.center))), 0.2, 0.9) : 0
+		const start = MathUtils.lerp(MathUtils.lerp(from, fromSide, sides[i]), -OUTSIDE, notch)
+		const end = MathUtils.lerp(MathUtils.lerp(to, toSide, sides[i]), 0, notch)
+		const edge = (d - start) / (end - start)
 		color.setW(i, fade ? Math.min(edge, (height[i] - fade[0]) / (fade[1] - fade[0])) : edge)
 	})
 	color.needsUpdate = true

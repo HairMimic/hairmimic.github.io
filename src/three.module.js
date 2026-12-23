@@ -2,6 +2,7 @@
 // Lists only what src/hair and the addons it uses import; add a name here when one is missing.
 export * from "./constants.js"
 export { WebGLRenderer } from "./renderers/WebGLRenderer.js"
+export { ShaderChunk } from "./renderers/shaders/ShaderChunk.js"
 export { UniformsLib } from "./renderers/shaders/UniformsLib.js"
 export { UniformsUtils } from "./renderers/shaders/UniformsUtils.js"
 export { Scene } from "./scenes/Scene.js"

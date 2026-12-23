@@ -23,8 +23,8 @@ const STYLE_DEFAULTS = {
 	shine: 1,
 	// Where a ponytail is tied: position and direction in head space, radius of the bundle and of the full tail (cm).
 	tie: { position: [0, 17.8, -13.2], direction: [0, 0.95, -1], radius: 1.2, bulge: 4 },
-	// cm inside the hairline over which the painted scalp fades in; a third number replaces the second at the nape. Where a parting meets the
-	// forehead a wide fade shows bright skin.
+	// cm inside the hairline between which the painted scalp fades in; negative = outside of it, down to -0.6. Two more numbers replace these from the
+	// temples to the nape: with stubble there, [-0.4, 0.35] lets paint and stubble end together.
 	cap: [0, 1.2],
 	// [skin, full]: cm above the head's centre. Hair gets shorter and sparser from the second height down to the first, below which there
 	// is only skin; stubble and the painted scalp follow. For a barber's fade, high or low; null = none.
@@ -74,6 +74,7 @@ const LAYER_DEFAULTS = {
 	clump: 0.4, // 0 to 1, pull towards the clump centre at the tip
 	width: 1.4, // cm
 	taper: [0.6, 1, 0.5], // share of the width at root, middle and tip
+	kink: 0, // degrees a card may turn between two cross-sections, if more than the 18 of all hair: tight coils would need too many
 	roll: 0.25, // radians, random tilt around the strand
 	twist: 0, // turns from root to tip
 	light: 1, // brightness
@@ -607,7 +608,7 @@ export const STYLES = {
 		randomness: 0.35,
 		rootColor: "#110d10",
 		tipColor: "#1d191b",
-		shine: 0.7,
+		shine: 0.95,
 		cap: [0.15, 1.3],
 		gesture: "tail",
 		layers: [
@@ -1139,6 +1140,7 @@ export const STYLES = {
 			{
 				...COILS,
 				name: "coils",
+				kink: 27,
 				pitch: 3,
 				lift: 1,
 				thin: 1.5,
@@ -1277,7 +1279,7 @@ export const STYLES = {
 		randomness: 0.2,
 		rootColor: "#110d0b",
 		tipColor: "#2b211b",
-		shine: 1.4,
+		shine: 2.1,
 		cap: [0, 0.7],
 		fade: [-9, -3.5],
 		gesture: "rake",
@@ -1350,6 +1352,7 @@ export const STYLES = {
 			{
 				...COILS,
 				name: "coils",
+				kink: 39,
 				density: 0.76,
 				samples: 11,
 				stand: 0.8,

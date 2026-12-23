@@ -18,6 +18,7 @@ the spike. **[new]** is designed but has not run yet.
 | `PLAN-1-CORE.md` | hair moves with head, wind and a test hand, on the existing bust | §1-7, §9-13 |
 | `PLAN-2-CHARACTER.md` | a woman and a man who stroke their own hair | §1, §4, §7-13 |
 | `PLAN-3-STYLES.md` | the full set of women's and men's styles | §1, §4, §9-11, §13 |
+| `PLAN-4-LOOK.md` | hair that looks real close up: smooth curves, light through hair, hairline, thin strands | §4, §6, §11, §13, §15 |
 
 ## 1. Goal
 
@@ -423,3 +424,113 @@ ping-pong textures writing the same strand texture.
 
 Hair cutting, wet hair, beards, two characters touching each other, hair against long fingernails or jewellery, cloth
 simulation, WebGPU.
+
+## 15. Look [plan 4]
+
+Why: the report `State-of-the-Art Hybrid Human Hair Simulation...md` in the repository root was compared with this project on 2026-12-23. The
+motion is close to what it advises for browsers; the drawing is not. In this section **[tested]** ran in `spike/look.js` inside the
+real page, on `long-waves` unless something else is named, on an M3 Pro. Port that file, do not derive it again.
+
+**15.1 Smooth curves [plan 4].** Long hair showed corners (`spike/img/look-smooth.jpg`, left): a guide has 20 to 24 points and nearly every one was a card
+row already. Physics is not the cause, `physics=0` looks the same. Cards now follow a Catmull-Rom curve through the points, after growing, draping and binding, and
+only cards do (`onCurve()`, `measure()`, `chooseSections()` in `cards.js`). Places follow the curve; normals, `facing`, `open` and `bind` are blended in straight lines.
+The curve is centripetal: a uniform one makes little loops where two points lie close together, as in buns and on the shoulder.
+
+- **Rows go exactly where a limit is reached**, anywhere on the curve, not on refined points as in the spike: 12 to 25% fewer triangles, and 1 to 16 ms more per rebuild instead of 8 to 28.
+  An arc leaves its chord by length x turn / 8; the limits are 0.03 cm and 18°, more in a layer with `kink`.
+- **Hidden hair counts 0.4** (openness under 0.4, fading to 1 at 0.8). Half of all long hair is hidden. That pays for smooth outlines: `long-waves` 85,432 triangles on the man.
+- Tight coils cannot keep to 20° within 60,000 triangles: `short-curly` has `kink` 22, `afro-fade` 36. They leave their curve by no more than others.
+- **The crumpled patch at the shoulder** came from the guides: hair on the inside of a bending lock doubles back like a hairpin when it is draped. `ease()` in `guides.js` straightens that in
+  `block.curve`, which only cards use. The same for tied hair beside the ear. Making cards lie flat on the shoulder was tried and looks worse.
+
+What the spike found, for the record:
+
+- Do not raise `samples` in `styles.js` instead: hair then grows differently, and another hairstyle comes out.
+- Do not refine `system.blocks` themselves: strands, `feelHair()`, `carry()` and the checks read them.
+- Rows can now go where the bends are. Triangles on the woman, hero level, by the `tolerance` of `chooseSections()`:
+
+| | before | 6° | 10° | 14° | 20° | limit |
+|---|---|---|---|---|---|---|
+| `long-waves` | 75,390 | 144,622 | 112,636 | 95,262 | 84,960 | 90,000 |
+| `long-curls` | 82,940 | 189,902 | 118,832 | 95,806 | 72,750 | 90,000 |
+| `short-curly` | 54,058 | 122,156 | 90,030 | 70,166 | 54,938 | 60,000 |
+| `afro-fade` | 49,066 | 108,356 | 97,750 | 80,914 | 64,102 | 60,000 |
+| `wavy-bob` | 53,186 | 108,914 | 79,092 | 61,684 | 47,792 | 60,000 |
+| all others, most | 72,076 | 107,756 | 76,584 | 74,038 | 72,540 | their own |
+
+  At 20° curls are clearly better than before, with fewer triangles (`spike/img/look-curls.jpg`); long waves still show slight corners at the
+  jaw. 6° shows none. An angle is the wrong measure: a wide bend needs rows, a tight one hardly.
+
+**15.2 Light through hair [plan 4].** Before, both highlights were multiplied by `wrapped`, so no light ever came through from behind. `ways()` in `material.js` has the three ways through a
+hair: reflected (R), straight through (TT, coloured), off the back wall (TRT, coloured twice), after Marschner 2003 in the cheap form of Karis 2016. The diffuse part keeps its
+formula and the darker roots (`mix(0.5, 1.0, ...)`), but takes its shade from 15.3.
+
+- **All three lobes are wider than for a single hair**, because the hairs of a lock lie in many directions: R 0.14, TT 0.25 (spike 0.12), TRT 0.4 (0.2), and TRT fades slowly around the hair (`exp(4 cp)`,
+  spike `exp(17 cp)`). A narrow TT leaves dark holes where waves turn; a narrow TRT shows only when light and camera stand in line, and hair loses a third of its brightness.
+- **TT colours light more deeply** than one hair would (exponent 1.3, not 0.5): light that comes through has passed several. That makes the edge golden; with 0.5 it is white.
+  TT is not multiplied by `wrapped`, nor by the darker roots: at the crown hair is thinnest, and that is where a high light has to come through.
+- R takes on 60% of the hair's hue, as the old highlight did, and is as bright as its card (`light`), or stubble glitters grey.
+- Diffuse light is raised by 1.6 for dark hair, falling to 1 for white, which cannot give back more than it gets.
+- The factors were solved for, not guessed: `.plan/hair-physics-4-look/tools/colour.py` measures the mean colour of the hair of all 18 styles, old and new. Front and back are at 0.99 on average, 52 and 48 of 54
+  colour channels within 15%. Darkest: `low-bun` from behind, 0.8. Only `ponytail` and `slick-back` needed more `shine`.
+- `shine` scales all three. `material.shift`, the offset per strand, goes into the sum of the angles.
+- **The page's rim light** stands at 14 cm instead of 42, a little weaker (1.6): light goes on through hair in the slant in which it comes in, so from high up only the crown glows. Now blond hair has a bright edge on the page.
+- **Tone mapping** keeps light hair from clipping to white: white hair clipped on up to 38% of its pixels, now nowhere. It belongs to the page (`main.js`), not to the library. `NeutralToneMapping` does **not**
+  leave darker colours alone: below 0.08 it takes nearly the whole smallest channel away, `#442b1d` becomes `#3d1e03`, brown hair turns orange and a red pixie fire red. The page uses
+  only its shoulder, begun at 0.55 so that strands stay visible in white hair, as `CustomToneMapping`: all darker colours are what they were.
+
+**15.3 Light from a direction [plan 4].** TT needs to know whether light gets there at all: only the key light casts shadows, and the rim light would
+shine through the skull. `see()` in `cards.js` took the place of `occlude()` and its single number: light from direction `l` arrives with the share
+`w + dot(xyz, l)`, held between 0 and 1.
+
+- **On the grid, not at the points.** Hair, head and body (0.6 cm below their surface) fill the coarse grid. For each of 14 directions it is added up cell by cell, beginning at the side of the light; every cell
+  keeps average and slope of what is left, and a place blends the eight cells around it. 8 to 20 ms instead of 42 to 187 for rays from every point, and neighbours differ half as much.
+- **The blotches of the spike** had three causes: shares of the nearest cell; one share across the whole width of a card (now `block.light()` is asked at both edges of every row); and lumps of hair on one
+  of the 14 lines (the grid is smoothed once, and hair blocks 0.1 per unit instead of 0.3 to make up for it).
+- One attribute more, `seen` (vec4), 14 of 16 slots with instancing. `xyz` turns with the strand, the instance and the head, and keeps its length when the head is scaled.
+- `block.open` comes from the same grid: the share from where the hair looks to and a little up, times 1.15, over the floor of 0.12 for long hair. Ambient light, wind and export use it. On outer hair
+  it is 0.94 (before 0.95). In a gale it moves hair on average by 16% less (`lob-bangs`) to 19% more (`long-curls`) than before.
+- Light from behind reaches front hair by 0.00 to 0.08, light from the front back hair by 0.00 to 0.03, and front hair gets 0.95 of light from the front (`long-waves`, `wavy-bob`, `short-curly`).
+- It is baked in the styled pose and turns with the strands, and runs once per hairstyle, not on a change of tier. Hair that a hand lifts keeps its old light; nothing of that shows in the filmstrips.
+
+**15.4 Thin strands [tested, too slow so far].** The biggest step close up: `spike/img/look-strands.jpg`. `split()` cuts every card, built with a row at every
+refined sample, lengthwise into ribbons 0.02 cm wide. All attributes are blended across the card, so the same shader, the same physics and the same shadows work
+at once. Frame at 1400 x 1000, waiting for the GPU:
+
+| | triangles | pixel ratio 2 | pixel ratio 1 |
+|---|---|---|---|
+| cards as they are | 0.08 million | 11 to 12 ms | 4 ms |
+| cards, smooth (14°), new light | 0.10 | 14 ms | - |
+| 15,000 strands, 0.03 cm wide, old light | 0.35 | 19 ms | - |
+| 30,000 strands, old light | 0.7 and 1.2 | 28 ms | 12 ms (1.2) |
+| 30,000 strands, old light | 2.8 | 31 ms | - |
+| 30,000 strands, new light | 2.8 | 43 ms | 20 ms |
+
+- Both pixels and triangles count. From 0.7 to 1.2 million triangles nothing changed, but with 2.8 million and the new light four times the pixels took only twice as long:
+  about 13 ms do not depend on pixels.
+- **Opaque strands are not faster** (no alpha test, no alpha to coverage: 32 instead of 31 ms). Do not try that again.
+- To try, in this order **[new]**: fewer rows per strand, 12 to 20 are enough on straight parts; light per vertex instead of per pixel, a strand is hardly wider than one (only together with
+  fewer rows, it makes vertices dearer); no strands deep inside (`seen.w` small), with the cards
+  left underneath; fewer and wider ones with distance.
+- `split()` takes 1.1 s for 30,000 strands: write it for speed, or build strands after the hair is shown.
+- The spike ignores how many hairs a tile shows: `single` and `loose` must give few strands (`RECIPES` in `atlas.js`), `dense` many.
+- A map of one pixel needs the value 33 of 255 and `channel = 1`. With 99 hair is five times too bright and the highlight is gone; without the channel
+  the shader does not compile, and only the hair's shadow is left.
+
+**15.5 Hairline [new].** Seen in close-ups: `long-waves` begins with a few parallel hairs like the edge of a cap, with a bright notch where the parting meets
+the forehead. On `slick-back` the painted scalp has a hard, angular edge, and the stubble goes on for almost a centimetre beside it. What to do is data: a shared layer of fine, short, uneven
+hairs (1 to 3 cm, tiles `single`, `strands`, `loose`, narrow cards) along the hairline of loose styles, as `HAIRLINE` does for tied ones; growth thinned over the last 0.5 to 1 cm with
+`thin`; `cap` matched to what grows there. Known traps, from the HARNESS.md files: a thinned hairline on a buzz cut bares the edge of the paint; stubble that gets sparser looks like
+spilled pepper; long tufts on tiny cards become dark blobs; a wide `cap` fade shows bright skin at a parting.
+
+**15.6 Limits for plan 4.** Everything in §11 still holds, triangles included. In addition:
+
+| Check | Limit | Spike |
+|---|---|---|
+| hero cards leave the refined curve by / turn between two rows | 0.05 cm / 20° | not measured |
+| light from behind on front hair, light from the front on back hair, average | 0.1 | 0.07 / 0.03 |
+| light from the front on front hair, average | at least 0.6 | 0.73 |
+| ambient light on outer hair, average, against the old openness | within 10% | 0.71 to 0.82 against 0.90 to 0.92 |
+| rebuild without draping, all steps together | 150 ms | 92 before, + 28 + 187 |
+| a frame with cards at pixel ratio 2, more than before | 3 ms | 2 |
+| a frame with strands at 1400 x 1000, pixel ratio 2, M3 Pro | 16 ms | 43 |

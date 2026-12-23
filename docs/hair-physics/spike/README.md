@@ -9,6 +9,7 @@ Throwaway experiments that prove the numbers in [../DESIGN.md](../DESIGN.md). No
 | `sdf.js` | distance field from a mesh, open meshes included: DESIGN 7 |
 | `drive.js` | test bench: strands from the page's real hair, head and hand motion, both gestures, measuring, filmstrips. Skins the cards on the CPU, only to look at them |
 | `make_human.py` | a rigged, clothed woman and man from CC0 data: DESIGN 8 |
+| `look.js` | how hair is drawn, for plan 4: smooth curves, light through hair, light from a direction, thin strands: DESIGN 15 |
 
 ```sh
 docs/hair-physics/spike/run.sh '{"style":"long","test":"stroke","drape":2.5}'
@@ -25,3 +26,18 @@ Settings that differ from the defaults: bob `"P":{"bendRoot":12,"bendTip":6,"hol
 
 Pictures in `img/`: palm stroke, combing, nod, both characters loaded in the vendored engine, and the lower hair before and
 after correcting its outward direction.
+
+## The look of hair (`look.js`)
+
+```sh
+docs/hair-physics/spike/look.sh '{"draw":"smooth","tolerance":14,"light":"new"}' /tmp/look.png
+docs/hair-physics/spike/look.sh '{"draw":"strands","factor":2,"light":"new","lamp":"back"}' /tmp/back.png 'body=woman&style=long-waves&rootColor=%23a98654&tipColor=%23e6cfa0'
+docs/hair-physics/spike/look.sh '{"count":[6,10,14,20]}'
+```
+
+Options: `draw` (cards = as they are, smooth, strands), `light` (old, new), `factor` (points per point), `tolerance` (degrees), `strands`, `width` (cm), `opaque`,
+`lamp` (page, back = nearly only the light from behind, low = the same at the height of the camera), `through` and `sheen` (factors on TT and R), `tone` (a tone mapping of three.js by name), `target`, `from`, `zoom`,
+`dpr`, `time` (frames to measure; let nothing else run then), `count` (triangles of every style per tolerance, instead of a picture).
+
+Pictures: `look-smooth.jpg` and `look-curls.jpg` (before, after at 20 degrees), `look-back-light.jpg` (old light, new light, `"lamp":"back"`), `look-low-light.jpg` (without TT, with TT,
+`"lamp":"low"`), `look-strands.jpg` (cards, strands, old light).
