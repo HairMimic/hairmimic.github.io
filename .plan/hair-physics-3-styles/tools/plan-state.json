@@ -104,7 +104,7 @@
       "blocked": null
     },
     "02a": {
-      "state": "DESIGNED",
+      "state": "DONE",
       "stages": {
         "A": {
           "status": "done",
@@ -113,10 +113,16 @@
           "at": "2026-12-23T10:22:03+00:00"
         },
         "B": {
-          "status": "pending"
+          "status": "done",
+          "reason": "four long styles built and looked at",
+          "evidence": "",
+          "at": "2026-12-23T10:38:40+00:00"
         },
         "C": {
-          "status": "pending"
+          "status": "done",
+          "reason": "recognised without names, pass on both bodies",
+          "evidence": "",
+          "at": "2026-12-23T10:46:19+00:00"
         }
       },
       "tasks": {
@@ -125,6 +131,42 @@
           "reason": "three features and the addresses of the photos per style in DESIGN.md; pictures only in the scratchpad",
           "evidence": "",
           "at": "2026-12-23T10:22:03+00:00"
+        },
+        "02a.B.P1.T1": {
+          "status": "done",
+          "reason": "sleek, side part at 28 degrees, blunt at the chest; 70,744 triangles, 152 strands, 67 ms; all checks and gestures pass; sheet and strip looked at",
+          "evidence": "",
+          "at": "2026-12-23T10:28:00+00:00"
+        },
+        "02a.B.P1.T2": {
+          "status": "done",
+          "reason": "ringlets with their own pitch and brightness on 18 Hz springs, volume towards the shoulders; 83,056 triangles, 257 strands, 86 ms; all checks and gestures pass; sheet and strip looked at",
+          "evidence": "",
+          "at": "2026-12-23T10:31:23+00:00"
+        },
+        "02a.B.P1.T3": {
+          "status": "done",
+          "reason": "one line at the collarbone, curtain fringe to the cheekbones; 60,546 triangles, 171 strands, 68 ms; all checks and gestures pass; sheet and strip looked at; trim() cuts hanging hair by its free length",
+          "evidence": "",
+          "at": "2026-12-23T10:34:52+00:00"
+        },
+        "02a.B.P1.T4": {
+          "status": "done",
+          "reason": "thin parting, clear S-waves, full front; stroke still goes down to the chest; 76,268 triangles, 199 strands, 68 ms; all checks and gestures pass; sheet and strip looked at",
+          "evidence": "",
+          "at": "2026-12-23T10:38:40+00:00"
+        },
+        "02a.C.P1.T1": {
+          "status": "done",
+          "reason": "all four on the man: physics, gestures, growth pass, sheets looked at; wavy-bob and ponytail unchanged, short-curly and afro-fade changed by uneven corkscrews and get their polish in 04a",
+          "evidence": "",
+          "at": "2026-12-23T10:39:39+00:00"
+        },
+        "02a.C.P1.T2": {
+          "status": "done",
+          "reason": "named by a fresh agent: straight lob with long curtain fringe; long loose waves; big long curls; long sleek straight with side parting; its complaints (slot behind the fringe, flakes, ledge, jagged temple) worked in, all checks run again on both bodies",
+          "evidence": "",
+          "at": "2026-12-23T10:46:19+00:00"
         }
       },
       "transitions": [
@@ -140,12 +182,26 @@
           "at": "2026-12-23T10:22:03+00:00",
           "reason": "Stage A Design complete: features written down",
           "evidence": ""
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-23T10:38:40+00:00",
+          "reason": "Stage B Build complete: four long styles built and looked at",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-23T10:46:19+00:00",
+          "reason": "Stage C Integrate complete: recognised without names, pass on both bodies",
+          "evidence": ""
         }
       ],
       "blocked": null
     },
     "03a": {
-      "state": "DESIGNED",
+      "state": "DONE",
       "stages": {
         "A": {
           "status": "done",
@@ -154,10 +210,16 @@
           "at": "2026-12-23T10:22:04+00:00"
         },
         "B": {
-          "status": "pending"
+          "status": "done",
+          "reason": "pixie, bun, bob and ponytail built and looked at",
+          "evidence": "",
+          "at": "2026-12-23T11:00:10+00:00"
         },
         "C": {
-          "status": "pending"
+          "status": "done",
+          "reason": "recognised without names, pass on both bodies",
+          "evidence": "",
+          "at": "2026-12-23T11:06:59+00:00"
         }
       },
       "tasks": {
@@ -166,6 +228,48 @@
           "reason": "three features and the addresses of the photos per style in DESIGN.md; pictures only in the scratchpad",
           "evidence": "",
           "at": "2026-12-23T10:22:03+00:00"
+        },
+        "03a.B.P1.T1": {
+          "status": "done",
+          "reason": "fringe swept from a parting on the left, ears free, nape tapered, all from places with their own length; 24,196 triangles, 143 strands, 44 ms; all checks and gestures pass; sheet and strip looked at",
+          "evidence": "",
+          "at": "2026-12-23T10:49:06+00:00"
+        },
+        "03a.B.P1.T2": {
+          "status": "done",
+          "reason": "path bun: a twisted rope winds around the tie over a dome to the middle, closed, seen from behind and the side; clear of neck and collar with the head 24 degrees back, on both figures; known to TIED",
+          "evidence": "",
+          "at": "2026-12-23T10:51:30+00:00"
+        },
+        "03a.B.P1.T3": {
+          "status": "done",
+          "reason": "round knot at the nape, hair over the tops of the ears, loose strands to the chin; 58k triangles, 36 ms; all checks and gestures pass; sheet and strip looked at",
+          "evidence": "",
+          "at": "2026-12-23T10:51:30+00:00"
+        },
+        "03a.B.P1.T4": {
+          "status": "done",
+          "reason": "jaw length, waves side by side, fringe, no hole at the ear, gesture stroke as the master wants; 57,116 triangles, 104 strands, 68 ms; all checks and gestures pass (stroke rule for hair on the shoulders does not apply, 1.8 cm measured, B-08)",
+          "evidence": "",
+          "at": "2026-12-23T10:59:10+00:00"
+        },
+        "03a.B.P1.T5": {
+          "status": "done",
+          "reason": "same hair, 59,136 triangles on the woman (was 60,604), 47 ms; all checks and gestures pass; sheet and strip looked at",
+          "evidence": "",
+          "at": "2026-12-23T11:00:10+00:00"
+        },
+        "03a.C.P1.T1": {
+          "status": "done",
+          "reason": "all four on the man: every check passes, sheets looked at; hashes: only styles with waves changed (B-06), all of them checked again",
+          "evidence": "",
+          "at": "2026-12-23T11:00:10+00:00"
+        },
+        "03a.C.P1.T2": {
+          "status": "done",
+          "reason": "named by fresh agents: pixie; low bun; long high ponytail; chin-length wavy bob (second round, the first one called it straight: waves are shorter now and drift from lock to lock); remarks on bun size, tendrils, hairline and front edge worked in; checks pass on both bodies",
+          "evidence": "",
+          "at": "2026-12-23T11:06:59+00:00"
         }
       },
       "transitions": [
@@ -181,12 +285,26 @@
           "at": "2026-12-23T10:22:04+00:00",
           "reason": "Stage A Design complete: features written down",
           "evidence": ""
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-23T11:00:10+00:00",
+          "reason": "Stage B Build complete: pixie, bun, bob and ponytail built and looked at",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-23T11:06:59+00:00",
+          "reason": "Stage C Integrate complete: recognised without names, pass on both bodies",
+          "evidence": ""
         }
       ],
       "blocked": null
     },
     "04a": {
-      "state": "DESIGNED",
+      "state": "DONE",
       "stages": {
         "A": {
           "status": "done",
@@ -195,10 +313,16 @@
           "at": "2026-12-23T10:22:04+00:00"
         },
         "B": {
-          "status": "pending"
+          "status": "done",
+          "reason": "five short styles built and looked at",
+          "evidence": "",
+          "at": "2026-12-23T11:11:05+00:00"
         },
         "C": {
-          "status": "pending"
+          "status": "done",
+          "reason": "recognised without names, pass on both bodies",
+          "evidence": "",
+          "at": "2026-12-23T11:16:46+00:00"
         }
       },
       "tasks": {
@@ -207,6 +331,48 @@
           "reason": "three features and the addresses of the photos per style in DESIGN.md; pictures only in the scratchpad",
           "evidence": "",
           "at": "2026-12-23T10:22:04+00:00"
+        },
+        "04a.B.P1.T1": {
+          "status": "done",
+          "reason": "dark stubble over a lighter scalp, 0.6 cm visible, crisp hairline; 40,984 triangles, no strands, 56 ms; all gestures pass; sheet and strip looked at",
+          "evidence": "",
+          "at": "2026-12-23T11:01:42+00:00"
+        },
+        "04a.B.P1.T2": {
+          "status": "done",
+          "reason": "choppy top combed forward, short fringe, sides fade to skin, crown covered; 58,504 triangles, 283 strands, 74 ms; all checks and gestures pass; sheet and strip looked at",
+          "evidence": "",
+          "at": "2026-12-23T11:07:44+00:00"
+        },
+        "04a.B.P1.T3": {
+          "status": "done",
+          "reason": "parting at 40 degrees, combed over with sheen and lift in front, tapered sides; 44,026 triangles, 150 strands, 61 ms; all checks and gestures pass; sheet and strip looked at",
+          "evidence": "",
+          "at": "2026-12-23T11:08:45+00:00"
+        },
+        "04a.B.P1.T4": {
+          "status": "done",
+          "reason": "larger, looser coils, fuller on top, tapered nape, gesture stroke; 56,528 triangles, 398 strands, 53 ms; all checks and gestures pass; sheet and strip looked at",
+          "evidence": "",
+          "at": "2026-12-23T11:11:05+00:00"
+        },
+        "04a.B.P1.T5": {
+          "status": "done",
+          "reason": "round matt top of tight coils, fade by the one setting, gesture stroke; 57,208 triangles on the man (was 61,988), 360 strands, 61 ms; all checks and gestures pass; sheet and strip looked at",
+          "evidence": "",
+          "at": "2026-12-23T11:11:05+00:00"
+        },
+        "04a.C.P1.T1": {
+          "status": "done",
+          "reason": "all five on the woman: every check passes, sheets looked at; long-straight, low-bun and wavy-bob shifted a little and were checked again",
+          "evidence": "",
+          "at": "2026-12-23T11:12:18+00:00"
+        },
+        "04a.C.P1.T2": {
+          "status": "done",
+          "reason": "named by a fresh agent: short curly hair; classic side part (no hesitation); buzz cut (no hesitation); short afro with faded nape; textured or French crop; its complaint about the fade (black dots) fixed at the source: stubble gets shorter instead of sparser; gash in the crop and trench of the side parting gone; all checks run again",
+          "evidence": "",
+          "at": "2026-12-23T11:16:46+00:00"
         }
       },
       "transitions": [
@@ -222,12 +388,26 @@
           "at": "2026-12-23T10:22:04+00:00",
           "reason": "Stage A Design complete: features written down",
           "evidence": ""
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-23T11:11:05+00:00",
+          "reason": "Stage B Build complete: five short styles built and looked at",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-23T11:16:46+00:00",
+          "reason": "Stage C Integrate complete: recognised without names, pass on both bodies",
+          "evidence": ""
         }
       ],
       "blocked": null
     },
     "05a": {
-      "state": "DESIGNED",
+      "state": "DONE",
       "stages": {
         "A": {
           "status": "done",
@@ -236,10 +416,16 @@
           "at": "2026-12-23T10:22:04+00:00"
         },
         "B": {
-          "status": "pending"
+          "status": "done",
+          "reason": "quiff, slick-back and curtains built and looked at",
+          "evidence": "",
+          "at": "2026-12-23T11:19:23+00:00"
         },
         "C": {
-          "status": "pending"
+          "status": "done",
+          "reason": "both bodies checked, every style named by an unprepared reader",
+          "evidence": "",
+          "at": "2026-12-23T11:27:25+00:00"
         }
       },
       "tasks": {
@@ -248,6 +434,36 @@
           "reason": "three features and the addresses of the photos per style in DESIGN.md; pictures only in the scratchpad",
           "evidence": "",
           "at": "2026-12-23T10:22:04+00:00"
+        },
+        "05a.B.P1.T1": {
+          "status": "done",
+          "reason": "front stands up about 5 cm and curves back, lower to the crown, sides fade; 58,768 triangles, 276 strands, 78 ms; all checks and gestures pass; sheet and strip looked at",
+          "evidence": "",
+          "at": "2026-12-23T11:19:22+00:00"
+        },
+        "05a.B.P1.T2": {
+          "status": "done",
+          "reason": "combed back side by side over an undercut, dense hairline; 46,198 triangles, 86 strands, 57 ms; all checks and gestures pass; sheet and strip looked at",
+          "evidence": "",
+          "at": "2026-12-23T11:19:23+00:00"
+        },
+        "05a.B.P1.T3": {
+          "status": "done",
+          "reason": "middle parting, two wings to the ears, short layers and nape behind them; 57,516 triangles, 182 strands, 76 ms; all checks and gestures pass; sheet and strip looked at",
+          "evidence": "",
+          "at": "2026-12-23T11:19:23+00:00"
+        },
+        "05a.C.P1.T1": {
+          "status": "done",
+          "reason": "all eight mens styles looked at on the woman, every gesture and the physics check pass there; the womens styles have the same signature as after 03a",
+          "evidence": "",
+          "at": "2026-12-23T11:27:25+00:00"
+        },
+        "05a.C.P1.T2": {
+          "status": "done",
+          "reason": "fresh readers named slicked-back undercut and middle-part curtains at once; quiff was called pompadour twice, rebuilt (front higher, swept to one side, back short) and then named textured quiff",
+          "evidence": "",
+          "at": "2026-12-23T11:27:25+00:00"
         }
       },
       "transitions": [
@@ -263,31 +479,108 @@
           "at": "2026-12-23T10:22:04+00:00",
           "reason": "Stage A Design complete: features written down",
           "evidence": ""
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-23T11:19:23+00:00",
+          "reason": "Stage B Build complete: quiff, slick-back and curtains built and looked at",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-23T11:27:25+00:00",
+          "reason": "Stage C Integrate complete: both bodies checked, every style named by an unprepared reader",
+          "evidence": ""
         }
       ],
       "blocked": null
     },
     "06a": {
-      "state": "DESIGNED",
+      "state": "DONE",
       "stages": {
         "A": {
           "status": "skipped",
           "reason": "the master fixes what is wanted; there is no design surface"
         },
         "B": {
-          "status": "pending"
+          "status": "done",
+          "reason": "picker, budgets, man-bun and braid built and looked at",
+          "evidence": "",
+          "at": "2026-12-23T11:38:48+00:00"
         },
         "C": {
-          "status": "pending"
+          "status": "done",
+          "reason": "all checks pass, pictures and documents final",
+          "evidence": "",
+          "at": "2026-12-23T12:04:02+00:00"
         }
       },
-      "tasks": {},
+      "tasks": {
+        "06a.B.P1.T1": {
+          "status": "done",
+          "reason": "menu grouped into women and men, built from the presets; picking a style goes to its figure and drops the settings of the old one, tested in three pages; the first visit loads only the bust",
+          "evidence": "",
+          "at": "2026-12-23T11:27:30+00:00"
+        },
+        "06a.B.P1.T2": {
+          "status": "done",
+          "reason": "check(\"cards\") counts the triangles the page builds, on any body; check(\"speed\") the rebuild; both proven to fire with denser hair",
+          "evidence": "",
+          "at": "2026-12-23T11:29:15+00:00"
+        },
+        "06a.B.P2.T1": {
+          "status": "done",
+          "reason": "undercut with a wound knot at the crown, 58,934 triangles, 54 ms; all gestures pass on both bodies; sheet and strip looked at; the bun path now closes its outer turn, which also improved low-bun",
+          "evidence": "",
+          "at": "2026-12-23T11:35:48+00:00"
+        },
+        "06a.B.P2.T2": {
+          "status": "done",
+          "reason": "three locks cross over and under each other, seen from behind; new field braid of the tail path; one strand down the middle, so it swings as one rope; 39,440 triangles, 31 ms; all gestures and physics pass on both bodies",
+          "evidence": "",
+          "at": "2026-12-23T11:38:48+00:00"
+        },
+        "06a.C.P1.T1": {
+          "status": "done",
+          "reason": "tools/all.py: 149 checks over 18 styles on their figures and on the bust, none fails; speed alone on the machine: rebuild 92 ms at most, frames 4.3 / 8.1 / 8.6 ms in the three tiers",
+          "evidence": "",
+          "at": "2026-12-23T12:04:02+00:00"
+        },
+        "06a.C.P1.T2": {
+          "status": "done",
+          "reason": "docs/hair-physics/styles: all.jpg and 18 strips, made after the last change of src/hair; every one looked at, a tuft at the quiff temple found that way and fixed",
+          "evidence": "",
+          "at": "2026-12-23T12:04:02+00:00"
+        },
+        "06a.C.P1.T3": {
+          "status": "done",
+          "reason": "README: table of all 18 styles, paths, new fields, menu, budgets; DESIGN: 4, 5.6, 9, 10 and the column of plan 3 in 11",
+          "evidence": "",
+          "at": "2026-12-23T12:04:02+00:00"
+        }
+      },
       "transitions": [
         {
           "from": "NOT_STARTED",
           "to": "DESIGNED",
           "at": "2026-12-23T09:58:51+00:00",
           "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-23T11:38:48+00:00",
+          "reason": "Stage B Build complete: picker, budgets, man-bun and braid built and looked at",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-23T12:04:02+00:00",
+          "reason": "Stage C Integrate complete: all checks pass, pictures and documents final",
+          "evidence": ""
         }
       ],
       "blocked": null

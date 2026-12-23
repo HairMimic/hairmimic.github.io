@@ -151,7 +151,8 @@ const state = {
 	...parseHand(params.get("hand") ?? (figure ? "auto,both" : "")),
 	spin: params.has("view") ? false : figure ? params.get("spin") === "1" : params.get("spin") !== "0",
 }
-const config = presetConfig(params.get("style") ?? "ponytail")
+const firstStyle = params.get("style") ?? "ponytail"
+const config = presetConfig(firstStyle)
 // Any setting can come from the URL: hair.html?style=ponytail&length=30&seed=4
 for (const key in config) {
 	if (!params.has(key)) continue
@@ -363,6 +364,16 @@ function render() {
 
 // ---- start ----
 
+/** Head, scalp and hair system all belong to one body, so another one starts afresh. */
+function startAfresh(body, style) {
+	const next = new URLSearchParams(location.search)
+	// Settings in the URL belong to the style it names
+	if (style !== firstStyle) for (const key in config) next.delete(key)
+	next.set("body", body)
+	next.set("style", style)
+	location.search = next
+}
+
 const controlsPanel = document.querySelector("#controls")
 controlsPanel.hidden = params.get("ui") === "0"
 const gui = createGui({
@@ -372,15 +383,12 @@ const gui = createGui({
 	bodies: ["bust", ...Object.keys(BODIES)],
 	modes: [PANELS, ...MODES],
 	hands: HANDS,
-	/** Head, scalp and hair system all belong to one body, so another one starts afresh. */
-	onBody(name) {
-		const next = new URLSearchParams(location.search)
-		next.set("body", name)
-		next.set("style", config.style)
-		location.search = next
-	},
+	onBody: (name) => startAfresh(name, config.style),
+	/** A hairstyle comes with the figure it is made for; `body` puts it on another one afterwards. */
 	onStyle(name) {
-		Object.assign(config, presetConfig(name))
+		const preset = presetConfig(name)
+		if (preset.wearer !== bodyName) return startAfresh(preset.wearer, name)
+		Object.assign(config, preset)
 		generateHair()
 	},
 	onChange: (done) => generateHair(config, { drape: done }),

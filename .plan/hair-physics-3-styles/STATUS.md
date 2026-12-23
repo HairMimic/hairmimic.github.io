@@ -4,19 +4,19 @@
 
 Plan: The full set of women's and men's styles (version 2026-12-23.1).
 
-Tasks closed: 12 of 44. Modules: DONE 1, DESIGNED 5.
+Tasks closed: 44 of 44. Modules: DONE 6.
 
 ## Per module
 
 | module | title | wave | state | active stage | tasks | waiting on |
 |---|---|---|---|---|---|---|
 | [01a](01a-tools/TASKS.md) | Growth tools: parting, combing, root lift, fade, springy curls | 1 | DONE | - | 8/8 | - |
-| [02a](02a-women-loose/TASKS.md) | Women, loose hair | 2 | DESIGNED | B | 1/7 | - |
-| [03a](03a-women-short-tied/TASKS.md) | Women, short and tied hair | 3 | DESIGNED | B | 1/8 | 02a |
-| [04a](04a-men-short/TASKS.md) | Men, short hair | 4 | DESIGNED | B | 1/8 | 03a |
-| [05a](05a-men-longer/TASKS.md) | Men, longer hair | 5 | DESIGNED | B | 1/6 | 04a |
-| [06a](06a-finish/TASKS.md) | Picker, budgets, sheets, braid and man-bun | 6 | DESIGNED | B | 0/7 | 05a |
+| [02a](02a-women-loose/TASKS.md) | Women, loose hair | 2 | DONE | - | 7/7 | - |
+| [03a](03a-women-short-tied/TASKS.md) | Women, short and tied hair | 3 | DONE | - | 8/8 | - |
+| [04a](04a-men-short/TASKS.md) | Men, short hair | 4 | DONE | - | 8/8 | - |
+| [05a](05a-men-longer/TASKS.md) | Men, longer hair | 5 | DONE | - | 6/6 | - |
+| [06a](06a-finish/TASKS.md) | Picker, budgets, sheets, braid and man-bun | 6 | DONE | - | 7/7 | - |
 
 ## Next actions
 
-- 02a stage B: `02a.B.P1.T1` Build `long-straight` (sleek, side part, to the chest; gesture stroke; on the woman) in src/hair/styles.js. Finish and look at it before the next style
+- Nothing actionable: every module is DONE or BLOCKED.

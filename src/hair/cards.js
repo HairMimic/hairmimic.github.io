@@ -6,7 +6,7 @@ import { hash } from "./roots.js"
 
 const { lerp, smoothstep } = MathUtils
 const CORNERS = [0, 1, 2, 2, 1, 3] // two triangles between two cross-sections
-const TIED = ["gather", "wrap"] // paths whose hair is held at both ends
+const TIED = ["gather", "wrap", "bun"] // paths whose hair is held at both ends
 
 const [p, before, after, strand, outward, across, facing, wanted, v] = Array.from({ length: 9 }, () => new Vector3())
 
@@ -124,7 +124,8 @@ function writeCard(out, block, g, used, widthScale) {
 	const [root, middle, tip] = layer.taper
 	const tile = layer.tiles[Math.floor(hash(id[g], 44) * layer.tiles.length)]
 	const mirrored = hash(id[g], 45) < 0.5
-	const brightness = layer.light * lerp(0.88, 1.12, hash(id[g], 43)) * (mirrored ? -1 : 1)
+	const lock = block.facing ? lerp(0.75, 1.25, hash(id[block.clump[g]], 46)) : 1 // tells one corkscrew from the next
+	const brightness = layer.light * lock * lerp(0.88, 1.12, hash(id[g], 43)) * (mirrored ? -1 : 1)
 	const tint = debugColor(block, g)
 	const tied = TIED.includes(layer.path)
 	let travelled = 0

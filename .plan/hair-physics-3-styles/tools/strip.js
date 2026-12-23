@@ -21,13 +21,14 @@
 	}
 	if (system.physics) system.physics.tier = "high"
 	generateHair(O.config ?? (await patched(O)))
-	const long = Math.max(...system.blocks.map(({ layer }) => (layer.path === "fall" || layer.path === "tail" ? layer.length : 0))) >= 18
+	const long = system.blocks.some(({ position }) => position.some((v, i) => i % 3 === 1 && v < -6))
 	const zoom = O.zoom ?? (long ? 1 : 1.75)
 	const height = O.height ?? (long ? -7 : 7)
 	const VIEWS = { turn: [45, 5, zoom, height], behind: [180, 10, zoom, height], hand: [40, 6, long ? 1 : 1.35, long ? -7 : 1], close: [70, 10, 3.2] }
 	system.setMode("textured")
 	system.setDetail(0)
-	const duration = body.play(hand, O.side).duration
+	const { duration, take } = body.play(hand, O.side)
+	const wrists = take.poses.slice(66, -70).map(({ wrist }) => wrist.y) // without the way up and home
 	const moments = Array.isArray(O.moments) ? O.moments : Array.from({ length: O.moments }, (_, i) => 0.8 + ((duration - 1.7) * i) / (O.moments - 1))
 
 	const sheet = document.createElement("canvas")
@@ -75,5 +76,5 @@
 	Object.assign(state, { hand, motion: "still", wind: 0 })
 	play(moments, ["hand", "close"])
 	document.body.append(sheet)
-	return `${hand} ${duration.toFixed(2)} s`
+	return `${hand} ${duration.toFixed(1)} s, wrist from y ${Math.max(...wrists).toFixed(0)} down to ${Math.min(...wrists).toFixed(0)}`
 })()

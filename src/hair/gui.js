@@ -2,7 +2,7 @@
 import GUI from "three/addons/libs/lil-gui.module.min.js"
 import { MOTIONS } from "./motion.js"
 import { TIER_NAMES } from "./physics.js"
-import { STYLES } from "./styles.js"
+import { presetConfig, STYLES } from "./styles.js"
 
 const RANGES = {
 	length: [1, 70, 0.5],
@@ -18,7 +18,7 @@ const RANGES = {
  * config   flat style settings, edited in place
  * state    { body, mode, spin, detail, physics, tier, wind, windFrom, motion, hand, side }, edited in place
  * bodies, modes, hands   what there is to choose from; onBody another body
- * onStyle  another preset was chosen; must refill `config`
+ * onStyle  another preset was chosen; must refill `config`, and may load the figure it is made for
  * onChange a setting that needs a rebuild: gets false while a slider is dragged and true once it is released
  * onColor  a setting that does not; onView mode, turntable or detail
  * onPhysics   physics was switched on or off; onTier another tier; onTune stiffness or hold
@@ -29,10 +29,20 @@ export function createGui({ container, config, state, bodies, modes, hands, onBo
 	const refresh = () => gui.controllersRecursive().forEach((c) => c.updateDisplay())
 
 	gui.add(state, "body", bodies).onChange(onBody)
-	gui.add(config, "style", Object.keys(STYLES)).onChange((name) => {
+	// Grouped by who wears them. The menu goes by the number of an option, so its list is in the order of the groups.
+	const wornBy = (wearer) => Object.keys(STYLES).filter((name) => presetConfig(name).wearer === wearer)
+	const groups = { Women: wornBy("woman"), Men: wornBy("man") }
+	const styles = gui.add(config, "style", Object.values(groups).flat()).onChange((name) => {
 		onStyle(name)
 		refresh()
 	})
+	for (const label in groups) {
+		const group = document.createElement("optgroup")
+		group.label = label
+		group.append(...[...styles.$select.options].filter(({ text }) => groups[label].includes(text)))
+		styles.$select.append(group)
+	}
+	styles.updateDisplay()
 	gui.add(state, "mode", modes).onChange(onView)
 	gui.add(state, "spin").name("turntable").onChange(onView)
 	gui.add(state, "detail", { auto: "auto", hero: 0, mid: 1, far: 2 }).onChange(onView)

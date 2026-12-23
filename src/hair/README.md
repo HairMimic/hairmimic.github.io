@@ -51,7 +51,7 @@ them. Nor does it import `character.js`, `arm.js`, `gesture.js` and `touch.js`: 
 
 | field                            | meaning                                                                                                                                                                                  |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `style`                          | `"ponytail"`, `"long-waves"`, `"wavy-bob"`, `"short-curly"`, `"afro-fade"` or `"custom"`                                                                                                 |
+| `style`                          | one of the [styles](#styles), or `"custom"`                                                                                                                                              |
 | `length`                         | cm                                                                                                                                                                                       |
 | `density`                        | guides per square centimetre of scalp                                                                                                                                                    |
 | `curl`                           | cm, radius of the coils                                                                                                                                                                  |
@@ -66,6 +66,25 @@ them. Nor does it import `character.js`, `arm.js`, `gesture.js` and `touch.js`: 
 | `wearer`                         | `"woman"` or `"man"`: the figure on which the demo page shows it                                                                                                                         |
 | `fade`                           | `[skin, full]`, cm above the head's centre: hair gets shorter and sparser from the second height down to the first, below which there is only skin. Stubble and the painted scalp follow |
 | `layers`                         | only for `"custom"`: a list of layers                                                                                                                                                    |
+
+### Styles
+
+Every style works on every head and figure. All of them are in [one picture](../../docs/hair-physics/styles/all.jpg), and each has a
+filmstrip in the same folder.
+
+| made for a woman | hair                                          | gesture  | made for a man | hair                                        | gesture  |
+| ---------------- | --------------------------------------------- | -------- | -------------- | ------------------------------------------- | -------- |
+| `ponytail`       | high and wavy                                 | `tail`   | `short-curly`  | coils of 4 cm                               | `stroke` |
+| `long-waves`     | parted in the middle, over the shoulders      | `stroke` | `buzz`         | 0.6 cm all over                             | `stroke` |
+| `long-straight`  | sleek, parted on the left, to the chest       | `stroke` | `crop`         | choppy top combed forward, short sides      | `rake`   |
+| `lob-bangs`      | to the collarbone, with a curtain fringe      | `comb`   | `side-part`    | combed over from a parting on the left      | `rake`   |
+| `long-curls`     | springy ringlets                              | `comb`   | `quiff`        | high over the forehead, faded sides         | `rake`   |
+| `pixie`          | short, the front swept to one side            | `rake`   | `slick-back`   | combed back, undercut                       | `rake`   |
+| `low-bun`        | wound up at the nape, loose locks at the face | `stroke` | `curtains`     | parted in the middle, two wings to the ears | `comb`   |
+| `braid`          | three locks plaited down the back             | `tail`   | `man-bun`      | wound up at the crown, faded sides          | `stroke` |
+| `wavy-bob`       | to the jaw, with a fringe                     | `stroke` | `afro-fade`    | round top, faded sides                      | `stroke` |
+
+### Layers
 
 A style is a list of layers, and the seven numbers from `length` to `randomness` scale all of them: a layer's `length: 0.5`
 means half the flat length. `curl` and `wave` are 0 unless you set them, in the config _and_ as a factor in the layer.
@@ -92,21 +111,30 @@ How hair runs over the head is up to three fields of a layer:
   right). Hair falls to both sides of it. Add a dense layer with `region: { part: [-0.35, 0.35] }` that starts on the line, or the scalp
   shows there; `part` counts centimetres from the line, to the left, so it can also tell the two sides of a side parting apart.
 - `comb`: places on the head and what happens to hair there. `at` and `to` are directions from the head's centre (Y up, face +Z), `lift`
-  is a factor on the layer's `lift`, `stand` says how upright hair leaves the scalp. In between it is blended, so that no seam shows:
+  and `length` are factors on those of the layer, `stand` says how upright hair leaves the scalp. In between it is blended, so that no
+  seam shows. Next to a parting only the places on the hair's own side count, so name them for both sides:
 
 ```js
 comb: [
 	{ at: [0, 0.6, 1], to: [0, 0.6, -1], lift: 3, stand: 0.75 }, // stands up over the forehead and curves back
-	{ at: [0, 1, 0], to: [0, 0, -1] }, // lies flat on the top
+	{ at: [0, 1, 0], to: [0, 0, -1], length: 0.6 }, // lies flat on the top and is shorter there
 	{ at: [0, 0, -1] }, // without `to`: falls by itself
 ]
 ```
 
-- `spring`: coils that get longer and shorter. 18 Hz bounces like ringlets; without it hair cannot stretch.
+What a layer does otherwise is its `path`:
+
+- `fall`: hair grows out of the scalp and falls. Everything above is about this one.
+- `gather`: from the scalp to the `tie` of the style, `{ position, direction, radius, bulge }` in centimetres of hair space.
+- `tail`: from the tie down. With `braid: 9` it is plaited: each of three locks crosses to the other side and back within 9 cm.
+- `bun`: wound up at the tie to a dome with the radius `bulge`; `wrap`: a lock around the tie that hides where everything meets.
+
+For curls, `curl` and `pitch` give the radius and the height of a coil, and `curlStart` how far from the root it begins (0 to 1).
+`spring` lets them get longer and shorter: 18 Hz bounces like ringlets; without it hair cannot stretch.
 
 ## Physics
 
-One strand per lock is simulated on the CPU, 40 to 400 for a hairstyle, and all cards follow in the vertex shader. A complete
+One strand per lock is simulated on the CPU, up to 420 for a hairstyle, and all cards follow in the vertex shader. A complete
 page with a turning head and gusts of wind:
 
 ```js
@@ -238,7 +266,7 @@ so that hair stays on it when the neck bends.
 
 | parameter                                       | meaning                                                                                                                                |
 | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `body`                                          | `bust` (default), `woman` or `man`; only the chosen one is loaded                                                                      |
+| `body`                                          | `bust` (default), `woman` or `man`; only the chosen one is loaded. Choosing a style in the menu also loads the figure it is made for   |
 | `style`, and any field of the config            | the hairstyle, `hair.html?style=ponytail&length=30`                                                                                    |
 | `hand`                                          | `none`, `auto` (what the style likes) or a gesture, and with which hand: `stroke,right`, `auto,both`. A figure starts with `auto,both` |
 | `motion`                                        | what the head does: `still`, `idle`, `look` (follows the pointer), `turn`, `nod`                                                       |
@@ -258,7 +286,7 @@ result to `createHairSystem` as `field`:
   the space of the head at rest. Hair then grows and falls around them, a hand feels them, and `physics.update()` wants
   their world matrix as the driver `torso`.
 
-A ponytail also needs its tie moved: `generateHair({ style: "ponytail", tie: { position, direction, radius, bulge } })`.
+Tied hair also needs its tie moved: `generateHair({ style: "ponytail", tie: { position, direction, radius, bulge } })`.
 
 ## Good to know
 
@@ -269,6 +297,8 @@ A ponytail also needs its tie moved: `generateHair({ style: "ponytail", tie: { p
   post-processing. Without it the hair still works, but its edges are hard.
 - Hair as it grows only knows head and neck; layers with `hang`, and all moving hair, also keep out of the shoulders.
 - `await __hair.check("physics")` on the demo page checks every moving preset against the limits in `check.js`,
-  `check("character")` every gesture of a figure, and `check("speed")` the time per frame on your machine.
+  `check("character")` every gesture of a figure, `check("cards")` the triangles (at most 90,000 for hair that hangs onto the shoulders and
+  60,000 for all other), and `check("speed")` the time per frame and per rebuild on your machine. `check("character", "quiff", [], { gestures:
+["rake"], hands: [1] })` takes one style, one gesture and one hand.
 - The exported GLB is in centimetres like everything here, while glTF counts in metres: scale it by 0.01 in your engine.
 - Without an atlas image a procedural one is drawn, so no asset is required.

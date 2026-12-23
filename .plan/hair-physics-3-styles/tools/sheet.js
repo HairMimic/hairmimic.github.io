@@ -4,7 +4,8 @@
 //     --eval "window.__opt={style:'quiff'}; $(sed 's/^\/\/.*//' .plan/hair-physics-3-styles/tools/sheet.js)"
 //
 // Options: style, config (passed to generateHair), views (names below or [azimuth, elevation, zoom, height in cm]), mode, w, h, cols, zoom,
-// height, lod, scalp (true = paint the scalp green and count what shows of it), angles ([yaw, pitch, roll] of the head, after 3 s of physics). Nothing in the picture names the style.
+// height, lod, scalp (true = paint the scalp green and count what shows of it), angles ([yaw, pitch, roll] of the head, after 3 s of physics),
+// label (text in the corner). Without it nothing in the picture names the style.
 ;(async () => {
 	const { renderer, scene, camera, system, body, generateHair, state } = window.__hair
 	const O = Object.assign({ views: ["front", "quarter", "left", "back", "temple", "quarter-right", "right", "top", "top-back", "temple-right"], w: 320, h: 400, cols: 5, mode: "textured" }, window.__opt)
@@ -18,9 +19,9 @@
 	}
 	state.hand = "none"
 	const stats = generateHair(O.config ?? (await patched(O)))
-	const long = Math.max(...system.blocks.map(({ layer }) => (layer.path === "fall" || layer.path === "tail" ? layer.length : 0)))
-	// From the top of the head to the longest tips, but at least the whole head
-	const low = Math.min(-9, Math.max(17 - long, -42))
+	// From the top of the head to the lowest tips, but at least the whole head
+	const lowest = Math.min(...system.blocks.map(({ position }) => position.reduce((low, v, i) => (i % 3 === 1 && v < low ? v : low), 0)))
+	const low = Math.min(-9, Math.max(lowest - 3, -42))
 	const zoom = O.zoom ?? 58 / (26 - low)
 	const height = O.height ?? (26 + low) / 2
 	system.setMode(O.mode)
@@ -53,6 +54,11 @@
 		renderer.render(scene, camera)
 		c.drawImage(renderer.domElement, (i % O.cols) * O.w, Math.floor(i / O.cols) * O.h)
 	})
+	if (O.label) {
+		c.font = "600 20px system-ui, sans-serif"
+		c.fillStyle = "#e8e6e3"
+		c.fillText(O.label, 14, 30)
+	}
 	document.body.append(sheet)
 	// With `scalp: true` the painted scalp is green, and this is how many square centimetres of it show in every view
 	const bare = O.scalp && O.views.map((view, i) => {

@@ -22,8 +22,9 @@ export function hash(id, salt) {
  *           height   centimetres above the head's centre; blurred a little, so that layers meeting there blend
  *           part     centimetres from the parting line, negative on the right of the head; needs `line`, see partingLine()
  * thin    centimetres inside the hairline over which roots grow sparser towards the edge
- * fade    optional [skin, full]: centimetres above the head's centre between which hair goes from nothing to its full density. Every
- *         root gets its share of that in `full`. Below a share of `least` nothing grows, and from there on more and more
+ * fade    optional [skin, full]: centimetres above the head's centre between which hair goes from nothing to its full length. Every
+ *         root gets its share of that in `full`. Below a share of `least` nothing grows, and from there on more and more; without
+ *         `least` hair is as dense as elsewhere almost down to the skin
  *
  * Candidates come in a fixed order for a given seed and carry an `id`, so a root keeps its identity (and with it
  * all of its random values) when density or any other parameter changes.
@@ -64,7 +65,7 @@ export function scatterRoots(field, { density, mode = "poisson", seed = 1, regio
 		const height = y - field.center.y + (hash(k, 50) - 0.5) * 2.6
 		if (height < minHeight || height > maxHeight) continue
 		if (thin && hash(k, 51) > MathUtils.smoothstep(inside, 0, thin)) continue
-		if (fade && hash(k, 52) >= (share(y) - least) / (1 - least)) continue
+		if (fade && hash(k, 52) >= (least ? (share(y) - least) / (1 - least) : share(y) * 12)) continue
 		if (part) {
 			const off = line.distance(place.set(x, y, z).sub(field.center))
 			if (off < (part[0] ?? -Infinity) || off > (part[1] ?? Infinity)) continue

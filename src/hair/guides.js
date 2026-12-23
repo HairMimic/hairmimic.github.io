@@ -6,6 +6,7 @@
 //   line                   the same points before waves and coils were added: the way the hair as a whole runs
 //   facing                 only for coils: where the flat side of a card points, which is out of the coil
 //   clump                  per guide, the guide at the centre of its clump
+//   away                   per guide, how many cm from the crown or parting it falls from it grows; 0 for other paths
 //   id                     identity per guide, for every later random choice
 import { Color, MathUtils, Vector3 } from "three"
 import { hash, scatterRoots } from "./roots.js"
@@ -15,7 +16,7 @@ const TAU = Math.PI * 2
 const SCALP_AREA = 550 // square centimetres of hair that a tail gathers
 const SKIN = 0.06 // cm that hair keeps from the surface
 const REST = 0.5 // cm above the shoulders at which long hair comes to lie
-const FADED = 1 // cm: longer hair gets shorter in a fade, down to about this; shorter hair only gets sparser
+const FADED = 1 // cm: longer hair gets shorter in a fade down to about this, and then there is only stubble, which goes on to the skin
 const STUBBLY = 0.35 // the lowest share of a fade, in which only such short hair grows
 const BESIDE = 0.35 // cm from a parting line within which hair starts on the line itself, or a bare stripe would show
 
@@ -23,12 +24,12 @@ const BESIDE = 0.35 // cm from a parting line within which hair starts on the li
 export const isLong = ({ path, length }) => path === "fall" && length > 18
 
 /** The ways a guide can grow. */
-export const PATHS = { fall, gather, tail, wrap }
+export const PATHS = { fall, gather, tail, wrap, bun }
 
 /** Grows all guides of one resolved layer. */
 export function growGuides(layer, field, style) {
 	const path = PATHS[layer.path]
-	const atTie = layer.path === "tail" || layer.path === "wrap"
+	const atTie = ["tail", "wrap", "bun"].includes(layer.path)
 	const roots = atTie
 		? tieRoots(Math.round(layer.density * SCALP_AREA), style.seed)
 		: scatterRoots(field, {
@@ -51,12 +52,14 @@ export function growGuides(layer, field, style) {
 		position: new Float32Array(count * samples * 3),
 		normal: new Float32Array(count * samples * 3),
 		clump: new Uint16Array(count),
+		away: new Float32Array(count),
 	}
 	const grow = path(layer, field, style, block)
 	for (let g = 0; g < count; g++) grow(g, roots)
-	if (layer.cut > -Infinity) trim(block, field.center.y + layer.cut)
+	if (layer.cut > -Infinity) trim(block, field.center.y)
 	gatherClumps(block, layer)
 	block.line = block.position.slice()
+	if (layer.braid) weave(block, layer, style)
 	bend(block, layer)
 	settle(block, field)
 	return block
@@ -74,33 +77,37 @@ const [p, q, n, t, side, target, from, to, normal, previous, nearest] = Array.fr
 
 /**
  * How a layer is combed. Its list `comb` names places on the head, as directions from the centre, each with the direction `to` in which
- * hair is combed there, and how it lifts and stands. In between, places count by how near they are, so that no seam shows, and at the
- * place itself only its own values count. A place without `to` lets hair fall by itself: `share` is what the others decide.
+ * hair is combed there, how it lifts and stands, and how long it is. In between, places count by how near they are, so that no seam shows,
+ * and at the place itself only its own values count. A place without `to` lets hair fall by itself: `share` is what the others decide.
  * A comb does not cross a parting: beside the `line`, places on the other `side` of it do not count (0 = both sides do).
  */
 function combing(layer, line) {
-	const places = layer.comb.map(({ at, to, lift = 1, stand = layer.stand }) => {
+	const places = layer.comb.map(({ at, to, lift = 1, stand = layer.stand, length = 1 }) => {
 		const place = new Vector3(...at).normalize()
-		return { at: place, to: to && new Vector3(...to).normalize(), lift, stand, side: line?.side(place) ?? 0 }
+		return { at: place, to: to && new Vector3(...to).normalize(), lift, stand, length, side: line?.side(place) ?? 0 }
 	})
-	const here = { to: new Vector3(), share: 0, lift: 1, stand: 0 }
+	const here = { to: new Vector3(), share: 0, lift: 1, stand: 0, length: 1 }
 	return (direction, side) => {
 		let sum = 0
 		here.to.set(0, 0, 0)
-		here.share = here.lift = here.stand = 0
-		for (const { at, to, lift, stand, side: other } of places) {
+		here.share = here.lift = here.stand = here.length = 0
+		for (const { at, to, lift, stand, length, side: other } of places) {
 			if (side * other < 0) continue
 			const near = (1.001 - direction.dot(at)) ** -1.5 // one over the third power of the distance
 			sum += near
 			here.lift += near * lift
 			here.stand += near * stand
+			here.length += near * length
 			if (!to) continue
 			here.share += near
 			here.to.addScaledVector(to, near)
 		}
+		if (!sum) return Object.assign(here, { lift: 1, stand: layer.stand, length: 1 }) // no place on this side: it falls by itself
+		here.to.divideScalar(sum)
 		here.share /= sum
 		here.lift /= sum
 		here.stand /= sum
+		here.length /= sum
 		return here
 	}
 }
@@ -217,7 +224,7 @@ function tail(layer, field, style, block) {
 			up.crossVectors(across, slope(at))
 			const spread = layer.spread * lerp(radius, bulge * loose, smoothstep(u, 0, 0.3)) * lerp(1, 0.35, smoothstep(u, 0.55, 1))
 			n.copy(across).multiplyScalar(Math.cos(turn)).addScaledVector(up, Math.sin(turn))
-			p.addScaledVector(n, place * spread)
+			if (!layer.braid) p.addScaledVector(n, place * spread)
 			write(block, g, j, p, n)
 		}
 	}
@@ -243,6 +250,61 @@ function wrap(layer, field, style, block) {
 	}
 }
 
+/**
+ * A bun: a rope of hair, twisted once every `pitch` cm, that comes out of the tie and winds around it, first outside at the foot, then
+ * over a dome of the radius `bulge` to the middle on top. Longer hair makes more turns, until the dome is full.
+ */
+function bun(layer, field, style, block) {
+	const { samples } = layer
+	const { position, direction, bulge } = style.tie
+	const axis = new Vector3(...direction).normalize()
+	const across = new Vector3(axis.z, 0, -axis.x)
+	if (across.lengthSq() < 1e-6) across.set(1, 0, 0)
+	across.normalize()
+	const up = new Vector3().crossVectors(across, axis)
+	const rope = bulge * 0.32 // its radius
+	const outside = bulge - rope
+	const closer = (1.55 * rope) / TAU // cm by which it comes nearer to the middle per radian: turns lie side by side, half sunk
+	const inmost = 0.3 * rope // so close to the middle it stays for the last turn, or a hole would be left there
+	const most = Math.min((outside - inmost) / closer + 1.5 * TAU, layer.length / (outside * 0.6))
+	/** The middle of the rope after `turned` radians. */
+	const middle = (turned, out) => {
+		const wound = Math.max(outside - closer * Math.max(turned - TAU, 0), inmost) // first once around, over its own beginning
+		const ring = wound * smoothstep(turned, 0, 0.6)
+		const high = 0.8 * Math.sqrt(Math.max(bulge * bulge - (wound + rope * 0.8) ** 2, 0)) - 0.3 * bulge // its foot sits around the tie
+		return out
+			.fromArray(position)
+			.addScaledVector(axis, high)
+			.addScaledVector(across, Math.cos(turned) * ring)
+			.addScaledVector(up, Math.sin(turned) * ring)
+	}
+	const foot = new Vector3(...position)
+
+	return (g, roots) => {
+		const deep = rope * layer.spread * lerp(0.6, 1, roots.position[g * 3]) * lerp(1, 0.8 + 0.5 * hash(block.id[g], 1), Math.min(layer.randomness, 1))
+		const begin = hash(block.id[g], 2) * 0.03
+		const end = 1 - hash(block.id[g], 3) * 0.12 // hair does not end all in one place
+		let travelled = 0
+		for (let j = 0; j < samples; j++) {
+			const turned = lerp(begin, end, j / (samples - 1)) * most
+			middle(turned, p)
+			middle(turned + 0.02, t)
+				.sub(p)
+				.normalize()
+			n.subVectors(p, foot).normalize()
+			side.crossVectors(t, n).normalize()
+			n.crossVectors(side, t)
+			if (j) travelled += p.distanceTo(previous)
+			previous.copy(p)
+			const around = roots.position[g * 3 + 1] + (travelled / layer.pitch) * TAU
+			n.multiplyScalar(Math.cos(around)).addScaledVector(side, Math.sin(around))
+			// Thinner at both ends: the second turn hides the beginning
+			p.addScaledVector(n, deep * lerp(0.65, 1, smoothstep(turned, 0, TAU)) * lerp(1, 0.75, smoothstep(turned / most, 0.75, 1)))
+			write(block, g, j, p, n)
+		}
+	}
+}
+
 /** Roots at the tie instead of on the scalp: evenly over a disc, as (distance from the core 0 to 1, angle). */
 function tieRoots(count, seed) {
 	const roots = { count, position: new Float32Array(count * 3), id: new Uint32Array(count) }
@@ -263,6 +325,7 @@ function fall(layer, field, style, block) {
 	let beside = 0 // on which side of the parting the hair grows
 	let here = null // what the combing says about the place where the hair is now
 	let held = 1 // how much the head still leads it there; 0 = it just hangs
+	const own = new Vector3() // where a hair goes if combing leaves it open
 	const phase = style.seed * 1.7
 	const hangs = layer.hang > -Infinity
 	const away = [0, 0, 0]
@@ -270,13 +333,15 @@ function fall(layer, field, style, block) {
 	return (g, roots) => {
 		const id = block.id[g]
 		const thinned = layer.thin ? lerp(0.35, 1, smoothstep(roots.inside[g], 0, layer.thin)) : 1
-		const faded = layer.length > FADED ? Math.max(layer.length * roots.full[g], FADED * 0.8) : layer.length
-		const length = thinned * faded * lerp(1, 0.45 + 0.7 * hash(id, 1), Math.min(layer.randomness, 1))
+		const faded = layer.length > FADED ? Math.max(layer.length * roots.full[g], FADED * 0.8) : layer.length * lerp(0.3, 1, roots.full[g])
 		const lift = layer.lift * lerp(1, lerp(0.5, 1.4, hash(id, 2)), Math.min(layer.randomness, 1))
-		const step = length / (samples - 1)
-		const turn = 1 - Math.exp(-step / layer.stiffness)
 		p.fromArray(roots.position, g * 3)
-		n.fromArray(roots.normal, g * 3)
+		n.subVectors(p, field.center)
+		block.away[g] = line ? Math.abs(line.distance(n)) : n.angleTo(field.crown) * n.length()
+		if (combed) {
+			n.normalize()
+			own.set(hash(id, 13) - 0.5, hash(id, 14) - 0.5, hash(id, 15) - 0.5).multiplyScalar(2)
+		} else n.fromArray(roots.normal, g * 3)
 		// Every hair parts at its own point near the crown, and the closer it grows to it, the more these points scatter: hair
 		// then crosses over the crown. Parting at one point would leave a bald star there.
 		const parting = Math.min(layer.randomness, 1) * 0.9 + 0.7 * smoothstep(n.dot(field.crown), 0.86, 1)
@@ -305,6 +370,9 @@ function fall(layer, field, style, block) {
 		}
 		flow(target)
 		const stand = here ? here.stand : layer.stand
+		const length = thinned * faded * (here ? here.length : 1) * lerp(1, 0.45 + 0.7 * hash(id, 1), Math.min(layer.randomness, 1))
+		const step = length / (samples - 1)
+		const turn = 1 - Math.exp(-step / layer.stiffness)
 		target.x += (hash(id, 3) - 0.5) * layer.randomness
 		target.y += (hash(id, 4) - 0.5) * layer.randomness
 		target.z += (hash(id, 5) - 0.5) * layer.randomness
@@ -352,7 +420,9 @@ function fall(layer, field, style, block) {
 			// Combing takes the place of nearly all that, gravity included, but it stays on the scalp.
 			here = combed(n, beside)
 			const { to, share } = here
-			to.addScaledVector(n, -to.dot(n))
+			// Where two directions meet head-on, as at the crown, they cancel out: every hair goes its own way there and covers the gap.
+			const torn = 1 - to.addScaledVector(n, -to.dot(n)).length() / (0.3 * share)
+			if (torn > 0 && share) to.addScaledVector(own, torn).addScaledVector(n, -to.dot(n))
 			if (to.lengthSq() > 1e-6) out.normalize().lerp(to.normalize(), share * held * 0.9)
 		}
 		if (layer.swirl) {
@@ -373,16 +443,25 @@ function write(block, g, j, point, normal) {
 
 // ---- steps shared by all paths ----
 
-/** Cuts hair off at a height, a little ragged, and spreads the remaining length over all samples again. */
-function trim(block, height) {
-	const { count, samples, id, layer } = block
+/**
+ * Cuts hair off at a height, a little ragged, and spreads the remaining length over all samples again. Hanging hair is cut as if nothing
+ * were below it: what lies on a shoulder has the length of its neighbours, although it is not as low.
+ */
+function trim(block, middle) {
+	const { count, samples, id, layer, position } = block
 	const line = new Float32Array(samples * 3)
 	for (let g = 0; g < count; g++) {
-		const level = height + (hash(id[g], 12) - 0.5) * layer.randomness * 5
+		const level = middle + layer.cut + (hash(id[g], 12) - 0.5) * layer.randomness * 5
 		const start = g * samples * 3
 		const last = (samples - 1) * 3
 		let end = 0
-		while (end < last && (block.position[start + end + 1] > level || end < last * 0.12)) end += 3
+		let low = position[start + 1] // how low it would hang
+		while (end < last && (low > level || end < last * 0.12)) {
+			end += 3
+			const o = start + end
+			const free = layer.hang > -Infinity && position[o + 1] < middle
+			low = free ? low - Math.hypot(position[o] - position[o - 3], position[o + 1] - position[o - 2], position[o + 2] - position[o - 1]) : position[o + 1]
+		}
 		if (end === last) continue
 		for (const array of [block.position, block.normal]) {
 			line.set(array.subarray(start, start + samples * 3))
@@ -442,6 +521,51 @@ function gatherClumps(block, layer) {
 	}
 }
 
+/**
+ * Plaits a tail. Its three locks take turns to cross over the middle, each to the other side and back within `braid` cm. Close to the end a
+ * band holds them together, and hair is loose below it. Physics knows only the centre line: a plait moves as one rope.
+ */
+function weave({ count, samples, position, normal, id, line }, layer, { tie }) {
+	const across = new Vector3(-tie.direction[2], 0, tie.direction[0])
+	if (across.lengthSq() < 1e-6) across.set(1, 0, 0)
+	across.normalize()
+	const up = new Vector3()
+	const middle = new Vector3()
+	const band = layer.length - 5
+	for (let g = 0; g < count; g++) {
+		const turn = hash(id[g], 5) * TAU
+		const out = layer.spread * lerp(0.7, 1, hash(id[g], 6))
+		let travelled = 0
+		for (let j = 0; j < samples; j++) {
+			const o = (g * samples + j) * 3
+			const before = j ? o - 3 : o
+			const after = j < samples - 1 ? o + 3 : o
+			travelled += Math.hypot(line[o] - line[before], line[o + 1] - line[before + 1], line[o + 2] - line[before + 2])
+			const wide = lerp(tie.radius, tie.bulge, smoothstep(travelled, 0, 4)) * lerp(1, 0.65, travelled / layer.length)
+			const loose = smoothstep(travelled, band - 3, band)
+			const phase = (travelled / layer.braid + (id[g] % 3) / 3) * TAU
+			const speed = TAU / layer.braid
+			const x = 0.62 * wide * (1 - loose)
+			const y = 0.33 * wide * (1 - loose)
+			// The lock's own direction, and a frame across it
+			t.set(line[after] - line[before], line[after + 1] - line[before + 1], line[after + 2] - line[before + 2]).normalize()
+			up.crossVectors(t, across).normalize()
+			middle
+				.fromArray(line, o)
+				.addScaledVector(across, x * Math.sin(phase))
+				.addScaledVector(up, y * Math.sin(2 * phase))
+			t.addScaledVector(across, x * speed * Math.cos(phase))
+				.addScaledVector(up, 2 * y * speed * Math.cos(2 * phase))
+				.normalize()
+			side.crossVectors(t, up).normalize()
+			n.crossVectors(side, t).multiplyScalar(Math.sin(turn)).addScaledVector(side, Math.cos(turn))
+			const brush = 0.25 + 0.4 * Math.sin(Math.PI * clamp((travelled - band) / (layer.length - band), 0, 1) ** 0.7)
+			middle.addScaledVector(n, out * wide * lerp(0.4, brush, loose)).toArray(position, o)
+			n.toArray(normal, o)
+		}
+	}
+}
+
 /** Adds waves and coils around the centre line. Guides of one clump move together. */
 function bend(block, layer) {
 	const { wave, curl, waveLength, pitch, randomness } = layer
@@ -454,9 +578,11 @@ function bend(block, layer) {
 		const start = g * samples * 3
 		line.set(position.subarray(start, start + samples * 3))
 		const shared = id[clump[g]]
-		const wavePhase = hash(shared, 7) * 1.8 + (hash(id[g], 8) - 0.5) * randomness * 2.5
+		// Counted from the crown, so that waves lie side by side: neighbours have their roots at other distances from it.
+		const wavePhase = hash(shared, 7) * 1.8 * Math.min(randomness * 3, 1) + (hash(id[g], 8) - 0.5) * randomness * 2.5
 		const curlPhase = hash(shared, 9) * TAU + (hash(id[g], 10) - 0.5) * randomness * 4
 		const size = lerp(1, 0.6 + 0.8 * hash(id[g], 11), Math.min(randomness * 2, 1))
+		const turns = block.facing ? lerp(1, 0.75 + 0.55 * hash(shared, 47), Math.min(randomness * 2, 1)) / pitch : 1 / pitch // no two corkscrews are alike
 		let travelled = 0
 		for (let j = 1; j < samples; j++) {
 			const o = j * 3
@@ -469,10 +595,10 @@ function bend(block, layer) {
 			if (side.lengthSq() < 1e-6) continue
 			side.normalize()
 			n.crossVectors(side, t)
-			const a = (travelled / waveLength) * TAU + wavePhase
-			const b = (travelled / pitch) * TAU + curlPhase
+			const a = ((block.away[g] + travelled) / waveLength) * TAU + wavePhase
+			const b = travelled * turns * TAU + curlPhase
 			const w = wave * size * smoothstep(u, layer.waveStart, layer.waveStart + 0.45)
-			const c = curl * size * smoothstep(u, 0, 0.2)
+			const c = curl * size * smoothstep(u, layer.curlStart, layer.curlStart + 0.2)
 			const sideways = w * Math.sin(a) + c * Math.cos(b)
 			const outwards = w * 0.35 * Math.cos(a) + c * Math.sin(b)
 			position[start + o] += side.x * sideways + n.x * outwards

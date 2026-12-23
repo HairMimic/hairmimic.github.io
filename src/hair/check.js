@@ -25,7 +25,7 @@ const LIMITS = {
 	given: 0.01, // and hardly anywhere by more than 25%
 	depth: [0.4, 0.8], // cm inside head, face and neck
 	inHand: 2, // card rows per frame that stay inside the hand
-	stroked: [4, 20], // cm that a stroke moves hair longer than 18 cm
+	stroked: [4, 20], // cm that a stroke moves hair that hangs onto the shoulders
 	thrown: 300, // cm/s of the fastest point while a hand is in the hair: a gentle hand does not fling it
 	back: 0.1, // cm off the style on average, 2 s after the hand has left
 	speed: 5, // cm/s of the fastest point, 2.5 s after everything has stopped
@@ -40,6 +40,8 @@ const LIMITS = {
 
 // ms per frame that 95% of all frames stay under: "high" on a desktop, "low" on a CPU 4 times and "minimal" on one 6 times slower
 const TIMES = { high: 7, low: 12, minimal: 13 }
+const REBUILD = 150 // ms on a desktop for another hairstyle, without draping it
+const TRIANGLES = { long: 90000, other: 60000 } // long = hair that hangs onto the shoulders, on any head
 const ON_REQUEST = ["speed"] // depends on the machine, so check() leaves it out
 const chosen = { gestures: [], hands: [] } // what a check plays, see check()
 
@@ -146,11 +148,14 @@ const parts = {
 		}
 	},
 
-	cards({ field }, expect) {
+	cards({ field, generateHair }, expect) {
 		for (const style of Object.keys(STYLES)) {
 			const blocks = grow(field, { style })
 			const { attributes, index, userData } = buildCards(blocks)
 			const { uv, uv1, normal } = attributes
+			const { triangles } = generateHair({ style }) // more than above: hair that moves gets more rows
+			const most = TRIANGLES[blocks.some(hangsLow) ? "long" : "other"]
+			expect(triangles <= most, `${style}: ${triangles} triangles, at most ${most}`)
 			expect(userData.cards === blocks.reduce((sum, b) => sum + b.count, 0), `${style}: a guide has no card`)
 			for (const name in attributes) expect(attributes[name].array.every(Number.isFinite), `${style}: ${name} is not a number`)
 			expect(
@@ -179,6 +184,7 @@ const parts = {
 			expect(unit, `${style}: bad v or normal`)
 			expect(inTile, `${style}: atlas coordinates leave the card's tile`)
 		}
+		generateHair()
 
 		const straight = buildCards([testGuide(0)])
 		const curled = buildCards([testGuide(0.5)])
@@ -339,7 +345,14 @@ const parts = {
 		const { physics } = system
 		if (!physics) return expect(false, "there is no physics")
 		for (const style of Object.keys(STYLES)) {
-			if (only ? only !== style : !resolveStyle({ style }).layers.some(isSimulated)) continue
+			if (only && only !== style) continue
+			const rebuilds = Array.from({ length: 7 }, () => {
+				generateHair({ style }, { drape: false })
+				return system.stats.ms
+			}).sort((a, b) => a - b)
+			console.log(`${style}: ${rebuilds[3].toFixed(0)} ms for a rebuild, ${system.stats.triangles} triangles`)
+			if (physics.stats.tier === "high") expect(rebuilds[3] <= REBUILD, `${style}: a rebuild takes ${rebuilds[3].toFixed(0)} ms, at most ${REBUILD}`)
+			if (!resolveStyle({ style }).layers.some(isSimulated)) continue
 			generateHair({ style })
 			const gesture = body.play("stroke")
 			const angles = [0, 0, 0]
@@ -420,6 +433,9 @@ function withPhysics({ system, body, generateHair }, run) {
 	generateHair()
 }
 
+/** Whether hair hangs down onto the shoulders: long, and not cut off above them like a bob, on which a hand only strokes to the jaw. */
+const hangsLow = ({ layer }) => layer.path === "fall" && layer.length > 18 && layer.cut < -14
+
 /** Puts a hairstyle on the head and returns what the checks do with it: play drivers, look at the hair, compare with LIMITS. */
 function tryStyle({ system, field, body, generateHair }, physics, style, expect, report) {
 	generateHair({ style })
@@ -472,7 +488,7 @@ function tryStyle({ system, field, body, generateHair }, physics, style, expect,
 				no(seen.inHand, limit.inHand, 1, `card rows inside the hand per frame, ${what}`)
 				no(seen.fastest, limit.thrown, 0, `cm/s of the fastest point, ${what}`)
 				const [least, most] = limit.stroked
-				if (name === "stroke" && longest > 18 && system.blocks.some(({ layer }) => layer.path === "fall" && layer.length > 18)) {
+				if (name === "stroke" && system.blocks.some(hangsLow)) {
 					report?.push({ style, what: `cm that hair moves, ${what}`, value: seen.moved, most })
 					expect(seen.moved >= least && seen.moved <= most, `${style}: ${what} moves hair by ${seen.moved.toFixed(1)} cm, expected ${least} to ${most}`)
 				}
@@ -646,7 +662,7 @@ function measure({ position: x, styled, start, lengths, springy }, field, { head
 }
 
 const q = (rotation, i, { x, y, z }, out) => {
-	const [a, b, c, w] = rotation.subarray(i * 4, i * 4 + 4)
+	const [a, b, c, w] = [rotation[i * 4], rotation[i * 4 + 1], rotation[i * 4 + 2], rotation[i * 4 + 3]]
 	const u = 2 * (b * z - c * y)
 	const v = 2 * (c * x - a * z)
 	const t = 2 * (a * y - b * x)
@@ -666,9 +682,17 @@ function rowsInHand(system, { position, styled, rotation }, { head, capsules: in
 	const capsules = new Float32Array(inWorld)
 	for (let o = 0; o < capsules.length; o += 4) p.fromArray(inWorld, o).applyMatrix4(toHair).toArray(capsules, o)
 	const presses = Array.from({ length: (sides?.length ?? 0) / 4 }, (_, i) => new Vector3().fromArray(sides, i * 4).transformDirection(toHair))
+	// Per capsule its middle, and how far from there it can reach a point at most, next to the width of the card: most rows are nowhere near
+	const middles = Array.from({ length: capsules.length / 8 }, (_, i) => new Vector3().fromArray(capsules, i * 8).lerp(n.fromArray(capsules, i * 8 + 4), 0.5))
+	const reaches = middles.map((middle, i) => {
+		const radius = Math.max(capsules[i * 8 + 3], capsules[i * 8 + 7])
+		return n.fromArray(capsules, i * 8).distanceTo(middle) + Math.hypot(1.31 * radius, Math.max(radius, sides && i < presses.length ? sides[i * 4 + 3] : 0)) + 0.2
+	})
 	/** Goes through the capsules: pushes the point out of each, or tells whether it is inside of any. */
 	const meet = (push) => {
+		const width = 2 * wide.length()
 		for (let o = 0; o < capsules.length; o += 8) {
+			if (p.distanceToSquared(middles[o / 8]) > (reaches[o / 8] + width) ** 2) continue
 			from.fromArray(capsules, o)
 			along.fromArray(capsules, o + 4).sub(from)
 			n.subVectors(p, from)
