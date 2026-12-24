@@ -7,6 +7,7 @@ import { buildCards, onCurve } from "./cards.js"
 import { BODIES, BONES, createCharacter } from "./character.js"
 import { GESTURES } from "./gesture.js"
 import { growGuides } from "./guides.js"
+import { buildHairs } from "./hairs.js"
 import { MOTIONS, windAt } from "./motion.js"
 import { createPhysics } from "./physics.js"
 import { scatterRoots } from "./roots.js"
@@ -44,6 +45,9 @@ const REBUILD = 150 // ms on a desktop for another hairstyle, without draping it
 const TRIANGLES = { long: 90000, other: 60000 } // long = hair that hangs onto the shoulders, on any head
 const ROWS = { strays: 0.05, turn: 20 } // cm by which a curve may leave its finest card and degrees it may turn between two cross-sections, where hair can be seen
 const SEEN = 0.8 // openness from which hair counts as seen
+// Shares of light on average: may shine through the head, may be missing on hair that faces a lamp, and of ambient light on the outermost hair
+const LIGHT = { through: 0.1, facing: 0.4, around: 0.18 }
+const FRAME = 16 // ms to draw one on an M3 Pro, at 1400 x 1000 and pixel ratio 2
 const ON_REQUEST = ["speed"] // depends on the machine, so check() leaves it out
 const chosen = { gestures: [], hands: [] } // what a check plays, see check()
 
@@ -215,6 +219,59 @@ const parts = {
 		expect(Math.abs(axis(0).dot(axis(quarter))) < 0.3, "twist does not turn a straight card")
 	},
 
+	// Hair stands in the way of light, and so does the head: neither shines through the other.
+	light({ system, field, generateHair }, expect, only, report) {
+		for (const style of Object.keys(STYLES)) {
+			generateHair({ style }, { drape: false })
+			const no = (value, most, what) => {
+				report?.push({ style, what, value, most })
+				expect(value <= most, `${style}: ${what}: ${value.toFixed(3)}, at most ${most}`)
+			}
+			const { fromBehind, fromInFront, facing, around } = lightOn(system.blocks, field)
+			no(fromBehind, LIGHT.through, "share of light from behind that shines on the hair in front")
+			no(fromInFront, LIGHT.through, "share of light from in front that shines on the hair behind")
+			no(1 - facing, LIGHT.facing, "share of light from in front that the hair in front lacks")
+			no(1 - around, LIGHT.around, "share of ambient light that the outermost hair lacks")
+		}
+		generateHair()
+	},
+
+	// Thin strands: some on everything but stubble, none of them broken, and they are drawn.
+	thin(hair, expect) {
+		const { system, renderer, scene, generateHair } = hair
+		for (const style of Object.keys(STYLES)) {
+			generateHair({ style }, { drape: false })
+			const { attributes, index, userData } = buildHairs(system.blocks, 30000)
+			const long = system.blocks.some(({ layer }) => layer.tiles.some((tile) => tile !== "stubble"))
+			expect(long ? userData.hairs > 10000 && userData.hairs <= 30000 : userData.hairs === 0, `${style}: ${userData.hairs} thin strands`)
+			for (const name in attributes) expect(attributes[name].array.every(Number.isFinite), `${style}: ${name} of a thin strand is not a number`)
+			expect(
+				index.array.every((i) => i < attributes.position.count),
+				`${style}: a thin strand has no such point`
+			)
+			expect(userData.passes.at(-1) === index.count, `${style}: some thin strands are in no pass`)
+		}
+		const before = system.hairs?.total ?? 0
+		const tier = system.physics?.tier
+		if (system.physics) system.physics.tier = "high" // the lower ones draw none
+		generateHair({ style: "long-waves" }, { drape: false })
+		system.setStrands(30000)
+		system.hairs.grow(-Infinity)
+		system.setMode("textured")
+		const eye = closeUp(hair.camera)
+		const [cards, strands] = [false, true].map((on) => {
+			system.hairs.show(on)
+			renderer.render(scene, eye)
+			return readPixels(renderer)
+		})
+		const other = strands.reduce((sum, v, i) => sum + (Math.abs(v - cards[i]) > 8), 0) / strands.length
+		expect(other > 0.03, `thin strands change only ${(other * 100).toFixed(1)}% of a close-up`)
+		expect(renderer.getContext().getError() === 0, "drawing thin strands causes a WebGL error")
+		system.setStrands(before)
+		if (system.physics) system.physics.tier = tier
+		generateHair()
+	},
+
 	opaque({ system, renderer, render }, expect) {
 		system.setMode("textured")
 		render()
@@ -350,7 +407,8 @@ const parts = {
 		})
 	},
 
-	speed({ system, field, body, generateHair }, expect, only) {
+	speed(hair, expect, only) {
+		const { system, body, generateHair } = hair
 		const { physics } = system
 		if (!physics) return expect(false, "there is no physics")
 		for (const style of Object.keys(STYLES)) {
@@ -360,7 +418,12 @@ const parts = {
 				return system.stats.ms
 			}).sort((a, b) => a - b)
 			console.log(`${style}: ${rebuilds[3].toFixed(0)} ms for a rebuild, ${system.stats.triangles} triangles`)
-			if (physics.stats.tier === "high") expect(rebuilds[3] <= REBUILD, `${style}: a rebuild takes ${rebuilds[3].toFixed(0)} ms, at most ${REBUILD}`)
+			const frame = timeFrame(hair)
+			console.log(`${style}: ${frame.toFixed(1)} ms to draw a frame`)
+			if (physics.stats.tier === "high") {
+				expect(rebuilds[3] <= REBUILD, `${style}: a rebuild takes ${rebuilds[3].toFixed(0)} ms, at most ${REBUILD}`)
+				expect(frame <= FRAME, `${style}: a frame takes ${frame.toFixed(1)} ms, at most ${FRAME}`)
+			}
 			if (!resolveStyle({ style }).layers.some(isSimulated)) continue
 			generateHair({ style })
 			const gesture = body.play("stroke")
@@ -406,6 +469,61 @@ export async function check(hair, only, style, report, take) {
 		await run(hair, (ok, message) => ok || failures.push(`${name}: ${message}`), style, report)
 	}
 	return failures
+}
+
+/**
+ * Average shares of light: from behind and from in front on all hair that has the head between itself and that light, from in front on the hair it shines on, and
+ * of ambient light on the outermost hair, one point for every 10 degrees around the head's centre.
+ */
+function lightOn(blocks, { center, azimuth, radius }) {
+	const front = []
+	const back = []
+	const outermost = new Map()
+	const seen = [0, 0, 0, 0]
+	for (const { position, open, light } of blocks)
+		for (let i = 0; i < open.length; i++) {
+			const at = new Vector3().fromArray(position, i * 3)
+			light(at, seen, 0)
+			const { x, y, z } = at.sub(center)
+			const far = at.length()
+			const behind = clamp(seen[3] - seen[2], 0, 1)
+			const ahead = clamp(seen[3] + seen[2], 0, 1)
+			// Its outline as a lamp in front or behind sees it, less one cell of the grid that light is counted on
+			if (Math.hypot(x, y) < radius(x, y, 0.001) - 1.2) (z > 0 ? front : back).push({ behind, ahead })
+			const cell = `${Math.round(azimuth(x, y, z) / 10)} ${Math.round((Math.asin(y / far) * 18) / Math.PI)}`
+			if (!(far <= outermost.get(cell)?.far)) outermost.set(cell, { far, open: open[i] })
+		}
+	const mean = (points, key) => points.reduce((sum, point) => sum + point[key], 0) / points.length
+	return { fromBehind: mean(front, "behind"), fromInFront: mean(back, "ahead"), facing: mean(front, "ahead"), around: mean([...outermost.values()], "open") }
+}
+
+/** A camera like this one, but close to head and shoulders. */
+function closeUp(camera) {
+	const eye = camera.clone()
+	eye.position.set(40, 6, 80)
+	eye.lookAt(0, 2, -2)
+	Object.assign(eye, { zoom: 1.35, aspect: 1.4 })
+	eye.updateProjectionMatrix()
+	return eye
+}
+
+/** Median ms to draw head and shoulders at 1400 x 1000 and pixel ratio 2, waiting for the GPU. */
+function timeFrame({ renderer, scene, camera }) {
+	const size = renderer.getSize(new Vector3())
+	const ratio = renderer.getPixelRatio()
+	const gl = renderer.getContext()
+	const eye = closeUp(camera)
+	renderer.setPixelRatio(2)
+	renderer.setSize(1400, 1000, false)
+	const times = Array.from({ length: 50 }, () => {
+		const start = performance.now()
+		renderer.render(scene, eye)
+		gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+		return performance.now() - start
+	})
+	renderer.setPixelRatio(ratio)
+	renderer.setSize(size.x, size.y, false)
+	return times.slice(10).sort((a, b) => a - b)[20]
 }
 
 /** How far skin with hair on it moves against the head of a figure when that turns and nods: hair would float there, or sink in. */

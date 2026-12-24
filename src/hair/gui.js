@@ -16,15 +16,34 @@ const RANGES = {
 
 /**
  * config   flat style settings, edited in place
- * state    { body, mode, spin, detail, physics, tier, wind, windFrom, motion, hand, side }, edited in place
+ * state    { body, mode, spin, detail, strands, physics, tier, wind, windFrom, motion, hand, side }, edited in place
  * bodies, modes, hands   what there is to choose from; onBody another body
  * onStyle  another preset was chosen; must refill `config`, and may load the figure it is made for
  * onChange a setting that needs a rebuild: gets false while a slider is dragged and true once it is released
- * onColor  a setting that does not; onView mode, turntable or detail
+ * onColor  a setting that does not; onView mode, turntable or detail; onStrands thin strands on or off
  * onPhysics   physics was switched on or off; onTier another tier; onTune stiffness or hold
  * onMotion    another head motion; onHand another gesture or side
  */
-export function createGui({ container, config, state, bodies, modes, hands, onBody, onStyle, onChange, onColor, onView, onPhysics, onTier, onTune, onMotion, onHand, onExport }) {
+export function createGui({
+	container,
+	config,
+	state,
+	bodies,
+	modes,
+	hands,
+	onBody,
+	onStyle,
+	onChange,
+	onColor,
+	onView,
+	onStrands,
+	onPhysics,
+	onTier,
+	onTune,
+	onMotion,
+	onHand,
+	onExport,
+}) {
 	const gui = new GUI({ container, title: "Hair cards" })
 	const refresh = () => gui.controllersRecursive().forEach((c) => c.updateDisplay())
 
@@ -46,6 +65,7 @@ export function createGui({ container, config, state, bodies, modes, hands, onBo
 	gui.add(state, "mode", modes).onChange(onView)
 	gui.add(state, "spin").name("turntable").onChange(onView)
 	gui.add(state, "detail", { auto: "auto", hero: 0, mid: 1, far: 2 }).onChange(onView)
+	gui.add(state, "strands").name("thin strands").onChange(onStrands)
 
 	const physics = gui.addFolder("Physics")
 	physics.add(state, "physics").name("on").onChange(onPhysics)

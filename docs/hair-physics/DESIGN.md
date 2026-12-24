@@ -64,7 +64,7 @@ Mistakes printed in the AMS paper, in case someone compares: the gravity offset 
 ## 4. Data flow, files, contracts
 
 ```
-growGuides -> createStrands -> drape -> occlude, buildCards(+ core, bind)          on a style change
+growGuides -> createStrands -> drape -> ease, see -> buildCards(+ core, bind)       on a style change; only the last on a change of tier
 drivers (head, body, hand, wind) -> solver.step -> strand texture -> vertex shader  every frame
 ```
 
@@ -79,6 +79,9 @@ drivers (head, body, hand, wind) -> solver.step -> strand texture -> vertex shad
 | `arm.js` | `createArm()` -> `reach(pose)`, `plan(poses)`, `room(poses, skin)`, `relax()`, `writeCapsules()`, `writeSides()`; `createHandPose()`, `LIMITS` | §8. Knows no bone names |
 | `gesture.js` | `GESTURES`, `createGesture(name, { touch, center, side, shape, arm })` -> `{ duration, poses, at(t, pose), lean(t, out) }` | §9 |
 | `touch.js` | `feelHair(blocks, body)` -> distance field of the hair's outer surface | §9 |
+| `cards.js` | `buildCards(blocks, options, geometry)`, `onCurve(block, guide, at, place, direction)` on the smooth curve of a guide, `see(blocks, field)` -> `block.light(place, out, offset)`, `block.open` | §15.1, §15.3 |
+| `hairs.js` | `buildHairs(blocks, most)`, `createHairs(system, far)`: thin strands on the cards, behind `system.setStrands()` | §15.4. Called hairs in the code, because `strands.js` holds those of the solver |
+| `guides.js` | `growGuides()`, `turnOutward()`, `ease(block, field)` -> `block.curve`, `partingLine(layer, field)` | what only drawing needs goes into `block.curve`; strands, hands and checks read `block.position` |
 | `motion.js`, `hand.js` | head motions, gaze, wind, head dragging; the bust's hand without an arm | demo page only |
 
 **Hair space** = the space of the bust mesh and of all presets: head centre (0, 9.5, -4), Y up, face +Z, ponytail tie
@@ -219,7 +222,7 @@ draping, long hair as grown runs up to 3.6 cm deep through the neck, because gro
 0.6 s. All simulated guides are pushed out of the body once more before strands are made.
 
 **5.12 Wind [plan 1].** `wind = direction * speed * gust(t)`, gust from two sines. Multiply by the point's openness from
-`occlude()` so that inner hair moves less (open hair 2 to 3 times as far, 20 times on the bob). Replaced `swayed()`.
+`occlude()` (now `see()`, §15.3) so that inner hair moves less (open hair 2 to 3 times as far, 20 times on the bob). Replaced `swayed()`.
 
 ## 6. Cards follow strands
 
@@ -230,21 +233,21 @@ Texture: RGBA32F, nearest filter, 512 particles per row, two texels per particle
 the average of the carried rotations of the two segments that meet there. `texelFetch` works on every WebGL2 device; about
 200 KB per frame. All detail levels share it.
 
-New attributes, 13 of 16 slots with instancing: `core` (vec3, centre of the card row in the styled pose) and `bind` (vec2:
+New attributes, 13 of 16 slots with instancing (14 since `seen` of §15.3): `core` (vec3, centre of the card row in the styled pose) and `bind` (vec2:
 particle position on its strand as a float, negative = not simulated; how far the hand may push this row,
 `smoothstep(0, 1.5 cm, distance from the root)`, for tied hair from the nearer end). A second strand per row was planned with
 weight 0; it is left out until gaps show. `shade` is a vec3 now.
 
 Position = `pushed(follow(bind.x, core), bind.y) + turned(q, position - core)`: both edges of a ribbon move together. Turn
-`normal` and `strand` with the same `q`, before `<defaultnormal_vertex>`. The same chunk (`followStrands()`) is in the card,
+`normal`, `strand` and `seen.xyz` with the same `q`, before `<defaultnormal_vertex>`. The same chunk (`followStrands()`) is in the card,
 the solid view with its own shadow, and the guide lines, where each point is its own core [tested, also against the CPU].
 
-**Card rows.** `chooseSections()` in `cards.js` adds a row only where the *styled* curve bends, so straight hair cannot
+**Card rows.** `chooseSections()` in `cards.js` adds a row only where the *styled* curve bends (where exactly: §15.1), so straight hair cannot
 bend at all. Add a largest row spacing for simulated layers: 2.2 / 4.5 / 9 cm for the three detail levels. The 60,000
 triangle limit (D-12 in `.plan/hair-cards`) was our own choice: raise it to 90,000 for long loose styles.
 
 **Outward direction below the jaw [tested].** `fall()` in `guides.js` takes "outwards" as away from the head's centre. Below
-the jaw that points along the strand: cards face the wrong way, `occlude()` looks along the hair itself, and long hair turns
+the jaw that points along the strand: cards face the wrong way, `occlude()` (now `see()`, §15.3) looks along the hair itself, and long hair turns
 nearly black. Blend towards "away from the neck" with `f = clamp((6 - y)/10, 0, 1)`:
 `n = normalize(mix(n, normalize(x, 0, z + 6), f))`, before occlusion and cards. Compare `spike/img/lower-hair.jpg`, left
 before, right after. The right side is still a little too bright and flat; tune it by eye.
@@ -359,35 +362,35 @@ than from root to tip.
 
 All checked in the page with deterministic stepping (`physics.step(seconds)`, no clock, no `Math.random`).
 
-| Check | Limit | Spike | Plan 1, worst of 4 presets | Plan 2, worst of woman and man, 5 gestures, both hands | Plan 3, worst of 18 styles on their figure and on the bust, 5 gestures, both hands |
-|---|---|---|---|---|---|
-| drift, 4 s still | 0.15 cm | 0.07 | 0.05 | 0.05 | 0.05 |
-| average stretch / segments over 5% | 0.1% / 0.1% (short curls 1%) | 0.006% / 0.02% (0.5%) | 0.025% / 0.054% (0.069%) | 0.026% / 0.023% | 0.076% / 0.054% (0.099%); springy hair has the rule below |
-| depth inside closed parts of the body | 0.4 cm (short curls under a palm 0.8) | 0.29 (0.76) | 0 (0) | 0 | 0.22 (0) |
-| card rows inside the hand after push-out, counted from 1.5 cm off the root (§6) | 0 to 2 per frame | 0 (pushed at full strength everywhere) | 1.5 (bob, comb), else 0.3 | 0 (woman), 0.5 (man, `tail` on a bob), 0.02 for the gestures the styles name | 0.6 (`long-straight`, `stroke`) |
-| gesture `stroke` moves long hair by | 4 to 20 cm | 9.6 | 8.7 (left hand), 4.3 (right) | 12.9 (woman), 9.5 (man) | 6.2 to 14.1, for hair that hangs onto the shoulders; `wavy-bob` ends above them and moves by 1.8 |
-| average distance from the style, 2 s after the hand has left, memory off | 0.1 cm | 0.01 | 0.027 | 0.09 (`tail` on loose long hair), else 0.03 | 0.07 (`stroke` through `long-waves`), else 0.03 |
-| fastest point 2.5 s after everything stopped | 5 cm/s | 3.2 | 4.4 (a lone lock of the bob), else 1.5 | 3.8 | 4.1 (`long-curls`, bust) |
-| head snapped by 35 degrees in one frame | finite, settles | yes | yes, 1.7 cm/s after 3 s | yes, 3.4 cm/s after 3 s; a single lock may slide off the shoulder later | yes, 1.4 cm/s after 3 s |
-| time per frame, p95, steps and card rotations without the texture upload: high, 1x / low, 4x slower / minimal, 6x slower | 7 / 12 / 13 ms | 5.8 / 10.8 / 12.3 | 5.7 / 10.2 / 10.9 | 6.4 / 11.4 / 11.6 ms | 4.3 / 8.1 / 8.6 ms (`long-waves`) |
-| textured ponytail and bob without physics | unchanged | - | unchanged, 64 pictures | bust identical byte for byte, at rest and in a nod with wind (its test hand plays the new gestures) | styles were reworked |
-| hand inside head or trunk / inside its own arm | 0.3 cm | - | - | 0 / 0 | 0 / 0 |
-| hair caught between hand and body | 0.1 s | - | - | 0.03 | 0 |
-| fastest point of the hair during a gesture | 300 cm/s | - | - | 246 (`rake` through a bob), 159 for the gestures the styles name | 245 (`tail` through `long-curls`), 130 for the gestures the styles name |
-| hand off its place; joints of the arm | 0.5 cm; §8 | - | - | 0; elbow 147, wrist 64 and 22 degrees | 0; elbow 147, wrist 66 and 22 degrees |
-| thumb inside another finger; fastest bone of the arm | 0.5 cm; 500 degrees/s | - | - | 0.39; 360 | 0.39; 413 |
-| a finger bent more than the one beside it, all its joints together | 30 degrees | - | - | 29 | 29 |
-| skin with hair on it moves against the head | 0.03 cm | - | - | 0 | 0 |
-| springy hair (`spring`): average stretch / segments off by more than 25% | 4% / 1% | - | - | - | 2.2% / 0.22% |
-| triangles on any head: hair that hangs onto the shoulders / all other | 90,000 / 60,000 | - | - | - | 89,336 (`long-curls`, man) / 59,190 (`ponytail`, woman) |
-| another hairstyle without draping, on a desktop | 150 ms | - | - | - | 92 (`long-curls`) |
+| Check | Limit | Spike | Plan 1, worst of 4 presets | Plan 2, worst of woman and man, 5 gestures, both hands | Plan 3, worst of 18 styles on their figure and on the bust, 5 gestures, both hands | Plan 4, the same as plan 3 |
+|---|---|---|---|---|---|---|
+| drift, 4 s still | 0.15 cm | 0.07 | 0.05 | 0.05 | 0.05 | 0.05 |
+| average stretch / segments over 5% | 0.1% / 0.1% (short curls 1%) | 0.006% / 0.02% (0.5%) | 0.025% / 0.054% (0.069%) | 0.026% / 0.023% | 0.076% / 0.054% (0.099%); springy hair has the rule below | 0.076% / 0.069% (0.099%) |
+| depth inside closed parts of the body | 0.4 cm (short curls under a palm 0.8) | 0.29 (0.76) | 0 (0) | 0 | 0.22 (0) | 0.12 (0) |
+| card rows inside the hand after push-out, counted from 1.5 cm off the root (§6) | 0 to 2 per frame | 0 (pushed at full strength everywhere) | 1.5 (bob, comb), else 0.3 | 0 (woman), 0.5 (man, `tail` on a bob), 0.02 for the gestures the styles name | 0.6 (`long-straight`, `stroke`) | 0.4 (`long-straight`, `stroke`) |
+| gesture `stroke` moves long hair by | 4 to 20 cm | 9.6 | 8.7 (left hand), 4.3 (right) | 12.9 (woman), 9.5 (man) | 6.2 to 14.1, for hair that hangs onto the shoulders; `wavy-bob` ends above them and moves by 1.8 | up to 13.5 |
+| average distance from the style, 2 s after the hand has left, memory off | 0.1 cm | 0.01 | 0.027 | 0.09 (`tail` on loose long hair), else 0.03 | 0.07 (`stroke` through `long-waves`), else 0.03 | 0.07 |
+| fastest point 2.5 s after everything stopped | 5 cm/s | 3.2 | 4.4 (a lone lock of the bob), else 1.5 | 3.8 | 4.1 (`long-curls`, bust) | 4.1 (`long-curls`, bust) |
+| head snapped by 35 degrees in one frame | finite, settles | yes | yes, 1.7 cm/s after 3 s | yes, 3.4 cm/s after 3 s; a single lock may slide off the shoulder later | yes, 1.4 cm/s after 3 s | yes, 1.7 cm/s after 3 s |
+| time per frame, p95, steps and card rotations without the texture upload: high, 1x / low, 4x slower / minimal, 6x slower | 7 / 12 / 13 ms | 5.8 / 10.8 / 12.3 | 5.7 / 10.2 / 10.9 | 6.4 / 11.4 / 11.6 ms | 4.3 / 8.1 / 8.6 ms (`long-waves`) | 4.5 / 8.3 / 9.0 ms (`long-waves`) |
+| textured ponytail and bob without physics | unchanged | - | unchanged, 64 pictures | bust identical byte for byte, at rest and in a nod with wind (its test hand plays the new gestures) | styles were reworked | new look |
+| hand inside head or trunk / inside its own arm | 0.3 cm | - | - | 0 / 0 | 0 / 0 | 0 / 0 |
+| hair caught between hand and body | 0.1 s | - | - | 0.03 | 0 | 0 |
+| fastest point of the hair during a gesture | 300 cm/s | - | - | 246 (`rake` through a bob), 159 for the gestures the styles name | 245 (`tail` through `long-curls`), 130 for the gestures the styles name | 245 (`tail` through `long-curls`) |
+| hand off its place; joints of the arm | 0.5 cm; §8 | - | - | 0; elbow 147, wrist 64 and 22 degrees | 0; elbow 147, wrist 66 and 22 degrees | 0; elbow 147, wrist 66 and 22 degrees |
+| thumb inside another finger; fastest bone of the arm | 0.5 cm; 500 degrees/s | - | - | 0.39; 360 | 0.39; 413 | 0.39; 412 |
+| a finger bent more than the one beside it, all its joints together | 30 degrees | - | - | 29 | 29 | 29 |
+| skin with hair on it moves against the head | 0.03 cm | - | - | 0 | 0 | 0 |
+| springy hair (`spring`): average stretch / segments off by more than 25% | 4% / 1% | - | - | - | 2.2% / 0.22% | 2.7% / 0.29% |
+| triangles on any head: hair that hangs onto the shoulders / all other | 90,000 / 60,000 | - | - | - | 89,336 (`long-curls`, man) / 59,190 (`ponytail`, woman) | 78,272 (`long-waves`) / 59,318 (`afro-fade`) |
+| another hairstyle without draping, on a desktop | 150 ms | - | - | - | 92 (`long-curls`) | 112 to 133 (`long-curls`) |
 
 `check("physics", style)` covers the motions, and on the bust the gestures; `check("character", style)` all gestures of a figure, with
-the seven rows about hands; `check("cards")` counts triangles; `check("speed")` measures frames and rebuilds in the tier the page runs in
-(`shot.mjs --throttle`), and `.plan/hair-physics-1-core/tools/compare.mjs` compares pictures. The solver stops stretching at 4.9%,
+the seven rows about hands; `check("cards")` counts triangles and measures how far cards leave their curves; `check("light")` measures §15.3; `check("thin")` builds and draws thin strands (§15.4); `check("speed")` measures frames, rebuilds and
+the time to draw, in the tier the page runs in (`shot.mjs --throttle`), and `.plan/hair-physics-1-core/tools/compare.mjs` compares pictures. The solver stops stretching at 4.9%,
 so that segments at its limit do not count as over 5%.
 
-`python3 .plan/hair-physics-3-styles/tools/all.py` runs all of it for every style in two minutes, and `pictures.py` beside it makes the
+`python3 .plan/hair-physics-4-look/tools/checks.py` runs all of it for every style in a good minute (`.plan/hair-physics-3-styles/tools/all.py speed` the times), and `pictures.py` beside the latter makes the
 pictures in `docs/hair-physics/styles/`.
 
 Numbers do not show ugliness. Every visual task also renders a filmstrip and someone looks at it. A style is done when somebody who does
@@ -416,7 +419,7 @@ ping-pong textures writing the same strand texture.
 - Doubles as arguments of a function that V8 does not inline are boxed: `sdf(x, y, z)` made 1.3 MB of garbage per frame. Hand
   over arrays and indices, and profile with `HeapProfiler` after changes; `usedJSHeapSize` does not show it.
 - What plan 1 ran into is in `.plan/hair-physics-1-core/HARNESS.md`, what plan 2 ran into in
-  `.plan/hair-physics-2-character/HARNESS.md`, and plan 3 in `.plan/hair-physics-3-styles/HARNESS.md`.
+  `.plan/hair-physics-2-character/HARNESS.md`, plan 3 in `.plan/hair-physics-3-styles/HARNESS.md`, and plan 4 in `.plan/hair-physics-4-look/HARNESS.md`.
 - Passing code to `--eval` works up to about 1 MB of arguments; assets must come from a URL.
 - Read `.plan/hair-cards/HARNESS.md` as well: it applies to all work in `src/hair`.
 
@@ -438,8 +441,9 @@ The curve is centripetal: a uniform one makes little loops where two points lie 
 
 - **Rows go exactly where a limit is reached**, anywhere on the curve, not on refined points as in the spike: 12 to 25% fewer triangles, and 1 to 16 ms more per rebuild instead of 8 to 28.
   An arc leaves its chord by length x turn / 8; the limits are 0.03 cm and 18°, more in a layer with `kink`.
-- **Hidden hair counts 0.4** (openness under 0.4, fading to 1 at 0.8). Half of all long hair is hidden. That pays for smooth outlines: `long-waves` 85,432 triangles on the man.
-- Tight coils cannot keep to 20° within 60,000 triangles: `short-curly` has `kink` 22, `afro-fade` 36. They leave their curve by no more than others.
+- **Hidden hair counts 0.4** (openness under 0.4, fading to 1 at 0.8). Half of all long hair is hidden. That pays for smooth outlines: `long-waves` 78,272 triangles on the man.
+  In buns and plaits (`WOUND`) it counts 0.55, because deep cards show through the gaps of others there, and it stands in the way of light only 0.4 times as much: a cell full of wound hair would be a wall.
+- Tight coils cannot keep to 20° within 60,000 triangles: `short-curly` has `kink` 27, `afro-fade` 39. They leave their curve by no more than others.
 - **The crumpled patch at the shoulder** came from the guides: hair on the inside of a bending lock doubles back like a hairpin when it is draped. `ease()` in `guides.js` straightens that in
   `block.curve`, which only cards use. The same for tied hair beside the ear. Making cards lie flat on the shoulder was tried and looks worse.
 
@@ -490,47 +494,77 @@ shine through the skull. `see()` in `cards.js` took the place of `occlude()` and
 - One attribute more, `seen` (vec4), 14 of 16 slots with instancing. `xyz` turns with the strand, the instance and the head, and keeps its length when the head is scaled.
 - `block.open` comes from the same grid: the share from where the hair looks to and a little up, times 1.15, over the floor of 0.12 for long hair. Ambient light, wind and export use it. On outer hair
   it is 0.94 (before 0.95). In a gale it moves hair on average by 16% less (`lob-bangs`) to 19% more (`long-curls`) than before.
-- Light from behind reaches front hair by 0.00 to 0.08, light from the front back hair by 0.00 to 0.03, and front hair gets 0.95 of light from the front (`long-waves`, `wavy-bob`, `short-curly`).
+- Over all 18 styles and three bodies (`check("light")`) light from behind reaches hair in front of the head by 0.09 at most (`afro-fade`, else under 0.07), light from the front hair behind it by 0.06, and
+  hair in front gets at least 0.78 of light from the front. That is about all hair with the head between itself and the lamp: above the skull light from behind is right. On the outermost curls alone it is too
+  much: 0.25 on `short-curly`, 0.28 on `afro-fade`. They stand out so far that light reaches them from everywhere but straight behind, which four numbers cannot say.
 - It is baked in the styled pose and turns with the strands, and runs once per hairstyle, not on a change of tier. Hair that a hand lifts keeps its old light; nothing of that shows in the filmstrips.
 
-**15.4 Thin strands [tested, too slow so far].** The biggest step close up: `spike/img/look-strands.jpg`. `split()` cuts every card, built with a row at every
-refined sample, lengthwise into ribbons 0.02 cm wide. All attributes are blended across the card, so the same shader, the same physics and the same shadows work
-at once. Frame at 1400 x 1000, waiting for the GPU:
+**15.4 Thin strands [plan 4, gate passed].** The biggest step close up. Every card is cut lengthwise into strands of 0.025 cm; attributes are blended across the card, so the same light, physics and shadows
+work at once. In the spike a frame with 30,000 took 31 to 43 ms. Now it takes 13, cards included. Frame at 1400 x 1000 on an M3 Pro, waiting for the GPU, all from one run in turns
+(`.plan/hair-physics-4-look/tools/strands.py`; `long-waves` fills a good third of the picture):
 
 | | triangles | pixel ratio 2 | pixel ratio 1 |
 |---|---|---|---|
-| cards as they are | 0.08 million | 11 to 12 ms | 4 ms |
-| cards, smooth (14°), new light | 0.10 | 14 ms | - |
-| 15,000 strands, 0.03 cm wide, old light | 0.35 | 19 ms | - |
-| 30,000 strands, old light | 0.7 and 1.2 | 28 ms | 12 ms (1.2) |
-| 30,000 strands, old light | 2.8 | 31 ms | - |
-| 30,000 strands, new light | 2.8 | 43 ms | 20 ms |
+| no hair | - | 3.3 ms | 1.2 ms |
+| cards, canvas with alpha (as before plan 4: 10.9 and 4.6) | 0.07 million | 14.0 | 5.3 |
+| cards, canvas without alpha | 0.07 | 7.7 | 2.8 |
+| 30,000 strands, light per pixel, every row of the cards | 1.37 | 23.1 | 9.6 |
+| - fewer rows (0.06 cm, 25 degrees, 4.5 cm) | 0.97 | 21.8 | 8.9 |
+| - light per vertex, every row | 1.37 | 12.2 | 4.8 |
+| - **light per vertex, fewer rows** | 0.97 | **10.6** | **4.4** |
+| - very few rows (0.12 cm, 40 degrees, 9 cm) | 0.70 | 9.9 | 4.2 |
+| - none on deep cards (openness under 0.4), as many on the others | 1.07 | 11.5 | 4.8 |
+| 15,000, twice as wide | 0.49 | 6.9 | 2.7 |
+| 60,000 | 1.95 | 20.1 | 8.3 |
+| **30,000 lying on the cards** | 0.97 + 0.07 | **13.3** | **5.4** |
+| 15,000 lying on the cards | 0.49 + 0.07 | 9.3 | 3.7 |
 
-- Both pixels and triangles count. From 0.7 to 1.2 million triangles nothing changed, but with 2.8 million and the new light four times the pixels took only twice as long:
-  about 13 ms do not depend on pixels.
-- **Opaque strands are not faster** (no alpha test, no alpha to coverage: 32 instead of 31 ms). Do not try that again.
-- To try, in this order **[new]**: fewer rows per strand, 12 to 20 are enough on straight parts; light per vertex instead of per pixel, a strand is hardly wider than one (only together with
-  fewer rows, it makes vertices dearer); no strands deep inside (`seen.w` small), with the cards
-  left underneath; fewer and wider ones with distance.
-- `split()` takes 1.1 s for 30,000 strands: write it for speed, or build strands after the hair is shown.
-- The spike ignores how many hairs a tile shows: `single` and `loose` must give few strands (`RECIPES` in `atlas.js`), `dense` many.
-- A map of one pixel needs the value 33 of 255 and `channel = 1`. With 99 hair is five times too bright and the highlight is gone; without the channel
-  the shader does not compile, and only the hair's shadow is left.
+- **Verdict: passed**, 13.3 of 16 ms. Pictures: `spike/img/strands-gate.jpg`.
+- **Light per vertex** is what counts. A strand is about a pixel wide, so there is nothing to see inside of it, and a row every 2 to 4 cm is enough even for the highlight.
+- **The spike was wrong about opaque strands.** "Not faster" was measured with blending still switched on, in a canvas with an alpha channel. Then a GPU like Apple's has to light hidden hair as well. Without
+  either, strands take 21 instead of 32 ms and **cards 7.7 instead of 14.0**. That is why the page asks for a canvas without alpha and `createHairMaterial()` switches blending off there.
+- **Strands alone are see-through** where only one or two cards lie, at the hairline and in thin locks. Pushed 0.25 cm away from the camera, the cards fill those gaps and hide their own edges behind the strands. They also
+  cast the shadow, so strands need no shadow pass.
+- Rows, deep strands: fewer rows help a little, leaving out deep strands not at all. Drawing the outermost hair first changes nothing.
+- Cutting 30,000 strands takes 65 to 80 ms (the spike: 1.1 s), 48 bytes per vertex. A strand faces the camera and is never drawn thinner than 0.7 pixels, or it flickers.
 
-**15.5 Hairline [new].** Seen in close-ups: `long-waves` begins with a few parallel hairs like the edge of a cap, with a bright notch where the parting meets
-the forehead. On `slick-back` the painted scalp has a hard, angular edge, and the stubble goes on for almost a centimetre beside it. What to do is data: a shared layer of fine, short, uneven
-hairs (1 to 3 cm, tiles `single`, `strands`, `loose`, narrow cards) along the hairline of loose styles, as `HAIRLINE` does for tied ones; growth thinned over the last 0.5 to 1 cm with
-`thin`; `cap` matched to what grows there. Known traps, from the HARNESS.md files: a thinned hairline on a buzz cut bares the edge of the paint; stubble that gets sparser looks like
-spilled pepper; long tufts on tiny cards become dark blobs; a wide `cap` fade shows bright skin at a parting.
+**How they are built in** (`src/hair/hairs.js`, `createThinMaterial()`; off until `setStrands(30000)` or `hair.html?strands=1`):
 
-**15.6 Limits for plan 4.** Everything in §11 still holds, triangles included. In addition:
+- **As many as the tile shows.** Strands per card go by its width, by how much of it the tile covers (`RECIPES` in `atlas.js`) and by openness squared: deep ones between those outside make hair a sixth darker.
+  Never more than cover half of the tile's hairs, or loose locks turn solid. Stubble tiles get none: they show many short hairs one above the other, and long strands in their place made a fur of a buzz cut.
+- They begin and end like the hairs of the tile: up to half a centimetre apart at the root, or a tied hairline gets teeth, and unevenly at the tip, or a fringe is cut with a ruler.
+- **Most are a little darker than their card and a few much brighter** (0.7 to 2.8): that makes single threads. Mean light is 0.82 to 1.05 of that of cards.
+- **Near and far.** Six passes over the head, drawn from none at 190 cm to all at 110; the picture changes by 1% from step to step. Cards move back with the first ones, but not at the roots, where skin is right below them.
+  All strands in random order would take 2 ms longer, neighbours have to stay together.
+- They come 150 ms after a new hairstyle and are all there after 0.75 s; a slider never waits for them. Tiers `low` and `minimal` draw cards only.
+- Frame at pixel ratio 2, 11 styles, 0.3 to 1.4 million triangles (`strands-time.py`): `long-waves` 13.9 to 15.1 ms at rest, up to 15.7 while hair moves and with a hand in it, so just under the limit; `long-curls`
+  and `long-straight` up to 13.9, all others up to 9.8. With 20,000 strands `long-waves` takes 12.6 to 13.5. That is drawing alone; the solver takes another 4 ms of the CPU for long hair. About 70 MB on the GPU.
 
-| Check | Limit | Spike |
-|---|---|---|
-| hero cards leave the refined curve by / turn between two rows | 0.05 cm / 20° | not measured |
-| light from behind on front hair, light from the front on back hair, average | 0.1 | 0.07 / 0.03 |
-| light from the front on front hair, average | at least 0.6 | 0.73 |
-| ambient light on outer hair, average, against the old openness | within 10% | 0.71 to 0.82 against 0.90 to 0.92 |
-| rebuild without draping, all steps together | 150 ms | 92 before, + 28 + 187 |
-| a frame with cards at pixel ratio 2, more than before | 3 ms | 2 |
-| a frame with strands at 1400 x 1000, pixel ratio 2, M3 Pro | 16 ms | 43 |
+**15.5 Hairline [plan 4].** Loose styles began with a clean cut like a cap, with a bright notch where the parting meets the forehead; faded styles had stubble on bare skin beside the paint, whose
+edge was a polygon. Four blind readers, who saw old and new without names and in mixed order, prefer the new hairline of 14 styles, and more styles in every group than the old one. `short-curly` is a draw. For `buzz`,
+`afro-fade` and `ponytail` they preferred the old picture in all four rounds, whatever was tried; these keep their old data (B-16 in DECISIONS.md of plan 4).
+
+- **The paint matters most.** Hair looks as if it grew out of the skin when the skin under its first locks is darker, not when more hair is added: `cap: [-0.35, 0.6]`, from 0.35 cm outside the hairline, made
+  `long-straight`, `pixie` and `curtains` right without any new hair. With stubble, paint begins where the last stubble ends and fades in slowly: `[-0.5, 0.6]`, as third and
+  fourth number only at temples and ears.
+  Behind combed back hair it has to stay hidden: `[0.25, 0.9]`, or a grey halo shows.
+- **It took code after all.** `createCap()` left out every triangle of the head with a corner outside the hairline, so the paint ended along triangles of 1 cm. Now it reaches 0.6 cm outside and splits each triangle into
+  four. `paintCap()` also paints the last bit of a parting (`partingLine()`), whatever the `cap`.
+- **Fine hairs in front (`EDGE`)** help where hair leaves the hairline: combed back, tied, curls. Where a lock lies along the hairline they look like lashes, stitches or a trim of fur, at every density and angle tried.
+- **Front layers**: `thin` 0.35 to 0.5 and `randomness` around 1.3 let some strands fall loose beside the face. No tile with gaps (`streaks`) for the first card beside a parting: skin shines through it in parallel stripes.
+  Narrow roots (`taper: [0.25, ...]`) instead of wide ones above a bare forehead, or they stand there like shards.
+- Changing a front layer moves strands of other layers as well, because locks push each other: check the motion again.
+
+**15.6 Limits for plan 4.** Everything in §11 still holds, triangles included. In addition, worst of 18 styles on three bodies:
+
+| Check | Limit | Spike | Plan 4 |
+|---|---|---|---|
+| hero cards leave the smooth curve by / turn between two rows, where hair can be seen | 0.05 cm / 20° | not measured | 0.046 cm / 19.2°; tight coils more: `short-curly` 27.9°, `afro-fade` 40.2° (at 20° they need 63,000 and 94,000 triangles) |
+| light from behind on front hair, light from the front on back hair, average | 0.1 | 0.07 / 0.03 | 0.09 / 0.06; on the outermost curls alone up to 0.28, see 15.3 |
+| light from the front on front hair, average | at least 0.6 | 0.73 | 0.78 |
+| ambient light on outer hair, average, against the old openness (0.90 to 0.92) | within 10% | 0.71 to 0.82 | at least 0.84 |
+| rebuild without draping, all steps together | 150 ms | 92 before, + 28 + 187 | 112 to 133 (`long-curls`) |
+| a frame with cards at pixel ratio 2, more than before | 3 ms | 2 | 3.7 to 4.1 **less**; in a canvas with alpha 2.7 more |
+| a frame with strands at 1400 x 1000, pixel ratio 2, M3 Pro | 16 ms | 43 | up to 15.7 (`long-waves`, hair moving), 30,000 strands on their cards |
+
+Times are the best of several runs: other work was running on the machine. A rebuild that takes longer on a busy machine is no fault of the code; look at the times of an old copy of the page beside it.

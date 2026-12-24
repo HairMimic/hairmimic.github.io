@@ -23,9 +23,9 @@ const STYLE_DEFAULTS = {
 	shine: 1,
 	// Where a ponytail is tied: position and direction in head space, radius of the bundle and of the full tail (cm).
 	tie: { position: [0, 17.8, -13.2], direction: [0, 0.95, -1], radius: 1.2, bulge: 4 },
-	// cm inside the hairline between which the painted scalp fades in; negative = outside of it, down to -0.6. Two more numbers replace these from the
-	// temples to the nape: with stubble there, [-0.4, 0.35] lets paint and stubble end together.
-	cap: [0, 1.2],
+	// cm inside the hairline between which the painted scalp fades in; negative = outside of it, down to -0.6. Two more numbers replace these at the
+	// temples and around the ears: with stubble there, [-0.5, 0.6] lets paint and stubble end together.
+	cap: [-0.35, 0.6],
 	// [skin, full]: cm above the head's centre. Hair gets shorter and sparser from the second height down to the first, below which there
 	// is only skin; stubble and the painted scalp follow. For a barber's fade, high or low; null = none.
 	fade: null,
@@ -381,9 +381,9 @@ const HAIRLINE = {
 	path: "gather",
 	region: { inside: [0, 2] },
 	length: 0.14,
-	density: 8,
+	density: 9,
 	samples: 10,
-	thin: 0.7,
+	thin: 0.3,
 	lift: 0.2,
 	randomness: 1.5,
 	clump: 0.1,
@@ -392,6 +392,30 @@ const HAIRLINE = {
 	roll: 0.04,
 	round: 0.1,
 	tiles: ["wavy", "loose", "wavy", "streaks"],
+	colors: ["#ff7389"],
+}
+
+/**
+ * Single fine hairs along the hairline of loose hair, or it would begin like a cap. Put it over the layer it grows in front of, so that it is combed the
+ * same way: { ...LAYER, ...EDGE, length, density }, 1.5 to 2.5 cm long: longer hair would be simulated. Where a lock lies along the hairline, comb these
+ * a little farther down, so that some come out below it. Dense or all as long, they look like a trim of fur.
+ */
+const EDGE = {
+	name: "edge",
+	region: { inside: [0, 1], azimuth: [0, 100] },
+	samples: 8,
+	thin: 0.5,
+	lift: 0.15,
+	stand: 0.1,
+	wave: 0.1,
+	curl: 0,
+	clump: 0.2,
+	width: 0.45,
+	taper: [0.9, 1, 0.3],
+	roll: 0.1,
+	round: 0.15,
+	light: 0.7, // these are roots, not tips
+	tiles: ["wavy", "loose", "strands", "streaks"],
 	colors: ["#ff7389"],
 }
 
@@ -639,7 +663,7 @@ export const STYLES = {
 				tiles: ["streaks", "lock", "wavy"],
 				colors: ["#6fb7e9", "#8fc8ee"],
 			},
-			HAIRLINE,
+			{ ...HAIRLINE, density: 8, thin: 0.7 },
 			{
 				name: "flyaways",
 				path: "gather",
@@ -739,7 +763,6 @@ export const STYLES = {
 		randomness: 0.16,
 		rootColor: "#22160e",
 		tipColor: "#442b1d",
-		cap: [-0.1, 0.35],
 		gesture: "stroke",
 		layers: [
 			{
@@ -776,7 +799,7 @@ export const STYLES = {
 				width: 1.5,
 				taper: [0.9, 1, 0.4],
 				roll: 0.1,
-				tiles: ["dense", "lock", "streaks"],
+				tiles: ["dense", "lock"], // the first of these cards lies along the forehead: with streaks skin shines through it in stripes
 				colors: ["#f08fb8", "#f3a8c8"],
 			},
 			{
@@ -784,13 +807,15 @@ export const STYLES = {
 				name: "front",
 				region: { inside: [0, 1.5], azimuth: [0, 80] },
 				length: 0.95,
-				density: 3,
+				density: 4.4,
+				thin: 0.35,
+				randomness: 1.3, // some shorter strands around the face, instead of an edge like a rope
 				lift: 1.4,
 				stand: 0.1,
 				sweep: 0.5,
 				width: 1.4,
 				roll: 0.1,
-				tiles: ["streaks", "lock", "loose", "split"],
+				tiles: ["wavy", "streaks", "lock"],
 				colors: ["#7fcf6e"],
 			},
 			{
@@ -820,7 +845,6 @@ export const STYLES = {
 		rootColor: "#1d130d",
 		tipColor: "#412b1d",
 		shine: 1.7,
-		cap: [-0.1, 0.35],
 		gesture: "stroke",
 		layers: [
 			{
@@ -850,6 +874,8 @@ export const STYLES = {
 				name: "front",
 				region: { inside: [0, 1], azimuth: [0, 85] },
 				density: 4,
+				thin: 0.5,
+				randomness: 2,
 				lift: 0.5,
 				width: 0.9,
 				taper: [0.5, 1, 0.75],
@@ -868,7 +894,6 @@ export const STYLES = {
 		rootColor: "#241912",
 		tipColor: "#66503d",
 		shine: 1.2,
-		cap: [0, 1],
 		gesture: "comb",
 		layers: [
 			{
@@ -898,6 +923,7 @@ export const STYLES = {
 				name: "front",
 				region: { inside: [0, 1.6], azimuth: [36, 95] },
 				density: 3,
+				thin: 0.5, // with 0.8 a lock slips off the bust's shoulder late
 				lift: 1,
 				hug: 0.3,
 				width: 1.1,
@@ -909,7 +935,8 @@ export const STYLES = {
 				name: "fringe",
 				region: { inside: [0, 2], azimuth: [0, 48] },
 				length: 0.46,
-				density: 3.4,
+				density: 3.8,
+				thin: 0.6,
 				lift: 1.9,
 				stand: 0.12,
 				stiffness: 2,
@@ -942,7 +969,6 @@ export const STYLES = {
 		randomness: 0.35,
 		rootColor: "#1a100a",
 		tipColor: "#52301c",
-		cap: [0, 1],
 		gesture: "comb",
 		layers: [
 			{
@@ -974,6 +1000,7 @@ export const STYLES = {
 				colors: ["#f08fb8", "#f3a8c8"],
 			},
 			{ ...RINGLETS, name: "ringlets", region: { inside: [0.6] }, density: 0.75, lift: 2.1 },
+			{ ...RINGLETS, ...EDGE, length: 0.07, density: 7, thin: 0.6, randomness: 1.4, wave: 0.18, waveLength: 2.4, spring: 0, light: 0.6 },
 			{
 				...RINGLETS,
 				name: "loose",
@@ -999,7 +1026,6 @@ export const STYLES = {
 		rootColor: "#160d0c",
 		tipColor: "#3a1f1c",
 		shine: 1.5,
-		cap: [0, 1],
 		gesture: "rake",
 		layers: [
 			{ ...PIXIE, name: "all", region: { height: [-7.5] }, lift: 1.2, tiles: ["dense", "lock", "streaks"], colors: ["#f2ab4e", "#f0b768", "#7fcf6e"] },
@@ -1036,13 +1062,13 @@ export const STYLES = {
 		rootColor: "#1b120e",
 		tipColor: "#4a3022",
 		shine: 1.1,
-		cap: [0.1, 1.2],
+		cap: [0.25, 0.9],
 		gesture: "stroke",
 		tie: { position: [0, 4.6, -12.7], direction: [0, -0.1, -1], radius: 1.8, bulge: 5.7 },
 		layers: [
 			{ ...PULLED, region: { inside: [0.6] } },
 			{ ...PULLED, ...FRONT, region: { inside: [0.2, 4], azimuth: [0, 60] } },
-			{ ...HAIRLINE, region: { inside: [0, 2], azimuth: [0, 70] }, density: 6 },
+			{ ...HAIRLINE, region: { inside: [0, 2], azimuth: [0, 70] }, light: 0.8 },
 			BUN,
 			WISPS,
 		],
@@ -1056,13 +1082,13 @@ export const STYLES = {
 		rootColor: "#3a2415",
 		tipColor: "#74502f",
 		shine: 1,
-		cap: [0.1, 1.2],
+		cap: [0.25, 0.9],
 		gesture: "tail",
 		tie: { position: [0, 6.8, -14.9], direction: [0, -0.5, -0.87], radius: 1.2, bulge: 2.7 },
 		layers: [
 			{ ...PULLED, region: { inside: [0.6] }, lift: 0.6 },
 			{ ...PULLED, ...FRONT, region: { inside: [0.2, 4], azimuth: [0, 60] }, lift: 0.7 },
-			{ ...HAIRLINE, region: { inside: [0, 2], azimuth: [0, 70] }, density: 6, light: 0.75 },
+			{ ...HAIRLINE, region: { inside: [0, 2], azimuth: [0, 70] }, light: 0.75 },
 			{ ...WISPS, length: 0.3 },
 			{ ...WRAP, density: 0.03 },
 			{
@@ -1095,8 +1121,7 @@ export const STYLES = {
 		randomness: 0.3,
 		rootColor: "#1c1008",
 		tipColor: "#553621",
-		shine: 1.2,
-		cap: [0, 1],
+		shine: 0.7, // more shows every turn of these strands as a patch
 		gesture: "stroke",
 		layers: [
 			{ ...BOB, name: "under", region: { inside: [0.8], azimuth: [45, 180] }, density: 0.75, lift: 1.2, width: 2, tiles: ["dense", "lock"], colors: ["#5aa9e0", "#6fb7e9"] },
@@ -1133,7 +1158,6 @@ export const STYLES = {
 		rootColor: "#15100d",
 		tipColor: "#3b2c23",
 		shine: 1.3,
-		cap: [0, 1.2],
 		fade: [-9, -2],
 		gesture: "stroke",
 		layers: [
@@ -1181,7 +1205,7 @@ export const STYLES = {
 		randomness: 0.7,
 		rootColor: "#1c130d",
 		tipColor: "#4a3323",
-		cap: [0, 0.8],
+		cap: [0, 0.8, -0.5, 0.6],
 		fade: [-7, 1.5],
 		gesture: "rake",
 		layers: [
@@ -1216,12 +1240,13 @@ export const STYLES = {
 		rootColor: "#20160f",
 		tipColor: "#4d3a2b",
 		shine: 1.6,
-		cap: [0, 0.8],
+		cap: [0, 0.7, -0.5, 0.6],
 		fade: [-9, -1.5],
 		gesture: "rake",
 		layers: [
 			{ ...SIDES, length: 0.2, density: 4 },
-			{ ...OVER, name: "over", region: { height: [3.6], azimuth: [0, 120] }, lift: 1.4 },
+			{ ...OVER, ...EDGE, region: { ...OVER.region, ...EDGE.region }, length: 0.257, density: 2.6, randomness: 2 },
+			{ ...OVER, name: "over", region: { height: [3.6], azimuth: [0, 120] }, lift: 1.4, taper: [0.25, 1, 0.5] }, // wide roots end in a row of shards above the forehead
 			{ ...OVER, ...BEHIND, region: { height: [3.6], azimuth: [115, 180] }, density: 1.7, lift: 1.3 },
 			{
 				...OVER,
@@ -1247,13 +1272,14 @@ export const STYLES = {
 		rootColor: "#1a120d",
 		tipColor: "#463225",
 		shine: 0.9,
-		cap: [0, 0.8],
+		cap: [0, 0.7, -0.5, 0.6],
 		fade: [-6, 3],
 		gesture: "rake",
 		layers: [
 			{ ...SIDES, length: 0.14, density: 3.8 },
+			{ ...UP, ...EDGE, region: { ...UP.region, ...EDGE.region }, length: 0.2, density: 3.3, randomness: 0.9 },
 			{ ...UP, name: "under", density: 0.32, length: 0.75, lift: 0.9, width: 1.5, clump: 0.2, tiles: ["dense"], colors: ["#5aa9e0"] },
-			{ ...UP, name: "top", region: { height: [4.4], azimuth: [0, 105] }, density: 1.15, lift: 1.45 },
+			{ ...UP, name: "top", region: { height: [4.4], azimuth: [0, 105] }, density: 1.15, lift: 1.45, taper: [0.25, 1, 0.45] },
 			{ ...UP, ...BEHIND, region: { height: [4.4], azimuth: [100, 180] }, density: 1.7, lift: 1.3, clump: 0.3 },
 			{
 				...UP,
@@ -1264,6 +1290,7 @@ export const STYLES = {
 				clump: 0.9,
 				randomness: 1.2,
 				width: 1.2,
+				taper: [0.25, 1, 0.45],
 				tiles: ["wedge", "split"],
 				colors: ["#a98bf0"],
 			},
@@ -1280,12 +1307,13 @@ export const STYLES = {
 		rootColor: "#110d0b",
 		tipColor: "#2b211b",
 		shine: 2.1,
-		cap: [0, 0.7],
+		cap: [0, 0.7, -0.5, 0.6],
 		fade: [-9, -3.5],
 		gesture: "rake",
 		layers: [
 			{ ...SIDES, length: 0.085, density: 7, light: 0.6 },
 			{ ...BACK, name: "top", lift: 1.3 },
+			{ ...BACK, ...EDGE, region: { ...BACK.region, ...EDGE.region }, length: 0.138, density: 3.8, randomness: 2.5 },
 			{ ...BACK, name: "front", region: { inside: [0, 1], azimuth: [0, 55] }, density: 2, lift: 1, width: 0.9, tiles: ["lock", "streaks"], colors: ["#a98bf0"] },
 		],
 	},
@@ -1300,7 +1328,7 @@ export const STYLES = {
 		rootColor: "#20160f",
 		tipColor: "#5a4430",
 		shine: 1.2,
-		cap: [-0.1, 0.35],
+		cap: [-0.35, 0.5, -0.5, 0.6],
 		fade: [-9.5, -3],
 		gesture: "comb",
 		layers: [
@@ -1321,15 +1349,15 @@ export const STYLES = {
 		rootColor: "#1d140f",
 		tipColor: "#4d3727",
 		shine: 0.9,
-		cap: [0, 0.8],
+		cap: [0.25, 0.8, -0.5, 0.6],
 		fade: [-8, 2],
 		gesture: "stroke",
 		tie: { position: [0, 17.9, -13.6], direction: [0, 0.62, -0.78], radius: 1.4, bulge: 3.9 },
 		layers: [
 			{ ...SIDES, length: 0.045, density: 4.6, samples: 3 },
 			{ ...PULLED, region: { height: [4.8] }, density: 0.9, lift: 0.5, wave: 0.4, waveLength: 11, curl: 0.3, pitch: 12 },
-			{ ...PULLED, ...FRONT, region: { height: [4.8], inside: [0.1, 4], azimuth: [0, 100] }, density: 0.8, lift: 0.45, taper: [0.2, 1, 0.35] },
-			{ ...HAIRLINE, region: { height: [4.8], inside: [0, 1.6], azimuth: [0, 90] }, density: 4 },
+			{ ...PULLED, ...FRONT, region: { height: [4.8], inside: [0, 4], azimuth: [0, 100] }, density: 0.8, lift: 0.45, taper: [0.2, 1, 0.35] },
+			{ ...HAIRLINE, region: { height: [4.8], inside: [0, 1.6], azimuth: [0, 90] }, length: 0.1, density: 9, thin: 0.25, light: 0.8 },
 			{ ...BUN, density: 0.33, samples: 36 },
 		],
 	},

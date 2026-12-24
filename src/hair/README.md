@@ -42,6 +42,7 @@ them. Nor does it import `character.js`, `arm.js`, `gesture.js` and `touch.js`: 
 | `.setMode("curves" \| "solid" \| "textured")` | guide lines, coloured cards, or finished hair (default)                            |
 | `.setColors({ rootColor, tipColor, shine })`  | changes the look without a rebuild                                                 |
 | `.setDetail(0 \| 1 \| 2)`                     | fixes the level of detail; without a number the camera distance decides            |
+| `.setStrands(count)`                          | thin strands for close-ups, see [Thin strands](#thin-strands); 0 = none (default)  |
 | `.group`, `.hairMaterial`, `.dispose()`       | what to add to the scene, the shader, cleaning up                                  |
 | `createPhysics(system, { tier })`             | makes the hair move, see [Physics](#physics)                                       |
 | `loadAtlas(url, normalUrl)`                   | a hair atlas with the layout of `TILES` in `atlas.js`; pass it as `atlas`          |
@@ -49,23 +50,24 @@ them. Nor does it import `character.js`, `arm.js`, `gesture.js` and `touch.js`: 
 
 ## Config
 
-| field                            | meaning                                                                                                                                                                                  |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `style`                          | one of the [styles](#styles), or `"custom"`                                                                                                                                              |
-| `length`                         | cm                                                                                                                                                                                       |
-| `density`                        | guides per square centimetre of scalp                                                                                                                                                    |
-| `curl`                           | cm, radius of the coils                                                                                                                                                                  |
-| `wave`                           | cm, sideways amplitude                                                                                                                                                                   |
-| `clumpSize`                      | cm between locks                                                                                                                                                                         |
-| `gravity`, `randomness`          | 1 is natural; 0 to 1                                                                                                                                                                     |
-| `roots`                          | `"poisson"` or `"jittered"`                                                                                                                                                              |
-| `seed`                           | another number, another head of hair                                                                                                                                                     |
-| `stiffness`, `hold`              | physics only: how firmly hair keeps its shape and its place, 1 is natural                                                                                                                |
-| `rootColor`, `tipColor`, `shine` | look                                                                                                                                                                                     |
-| `gesture`                        | how a character likes to touch this hair, one of `GESTURES`                                                                                                                              |
-| `wearer`                         | `"woman"` or `"man"`: the figure on which the demo page shows it                                                                                                                         |
-| `fade`                           | `[skin, full]`, cm above the head's centre: hair gets shorter and sparser from the second height down to the first, below which there is only skin. Stubble and the painted scalp follow |
-| `layers`                         | only for `"custom"`: a list of layers                                                                                                                                                    |
+| field                            | meaning                                                                                                                                                                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `style`                          | one of the [styles](#styles), or `"custom"`                                                                                                                                                                                    |
+| `length`                         | cm                                                                                                                                                                                                                             |
+| `density`                        | guides per square centimetre of scalp                                                                                                                                                                                          |
+| `curl`                           | cm, radius of the coils                                                                                                                                                                                                        |
+| `wave`                           | cm, sideways amplitude                                                                                                                                                                                                         |
+| `clumpSize`                      | cm between locks                                                                                                                                                                                                               |
+| `gravity`, `randomness`          | 1 is natural; 0 to 1                                                                                                                                                                                                           |
+| `roots`                          | `"poisson"` or `"jittered"`                                                                                                                                                                                                    |
+| `seed`                           | another number, another head of hair                                                                                                                                                                                           |
+| `stiffness`, `hold`              | physics only: how firmly hair keeps its shape and its place, 1 is natural                                                                                                                                                      |
+| `rootColor`, `tipColor`, `shine` | look                                                                                                                                                                                                                           |
+| `gesture`                        | how a character likes to touch this hair, one of `GESTURES`                                                                                                                                                                    |
+| `wearer`                         | `"woman"` or `"man"`: the figure on which the demo page shows it                                                                                                                                                               |
+| `fade`                           | `[skin, full]`, cm above the head's centre: hair gets shorter and sparser from the second height down to the first, below which there is only skin. Stubble and the painted scalp follow                                       |
+| `cap`                            | cm inside the hairline between which the painted scalp fades in, negative = outside: `[from, to]`, and two more numbers for the temples and around the ears. Close to the hairline it is the tone that first hairs grow out of |
+| `layers`                         | only for `"custom"`: a list of layers                                                                                                                                                                                          |
 
 ### Styles
 
@@ -131,6 +133,41 @@ What a layer does otherwise is its `path`:
 
 For curls, `curl` and `pitch` give the radius and the height of a coil, and `curlStart` how far from the root it begins (0 to 1).
 `spring` lets them get longer and shorter: 18 Hz bounces like ringlets; without it hair cannot stretch.
+
+## Light and colour
+
+Light reaches a hair in three ways, and each has its own colour: reflected off it (white), through it (deeper than the hair, seen against the light) and off its
+back (tinted glints). So one lamp in front is not enough to see what hair can do:
+
+- A `DirectionalLight` from the front and side, a `HemisphereLight` for the rest, and a second directional light behind the head, high and to one side. It makes the outline
+  of the hair glow, and only the outline: hair, head and body stand in the way of light, also without a shadow map. If you switch shadows on, hair casts and receives them.
+- Bright hair needs a tone mapping, or highlights burn out. `NeutralToneMapping` and `ACESFilmicToneMapping` work, but turn brown hair orange. The demo page keeps all colours up to
+  half of the full brightness as they are and only bends what is above; copy the few lines after `CustomToneMapping` in `main.js` if you like that.
+
+`rootColor`, `tipColor` and `shine` make every colour. Some that no style has:
+
+| hair  | `rootColor` | `tipColor` |
+| ----- | ----------- | ---------- |
+| blond | `#a98654`   | `#e6cfa0`  |
+| white | `#cfc9c0`   | `#f3f0ea`  |
+
+**A shader of your own** finds these attributes in the geometry of `hair.textured`: `uv` (x from root to tip, y across the card), `uv1` (place in the atlas), `strand` (unit vector
+along the hair), `normal`, `shade` and `seen`. `shade.x` is the share of ambient light, from 1 outside to nearly 0 deep in the hair. `seen` holds the same for lamps: light from the unit
+direction `l` arrives with the share `clamp(seen.w + dot(seen.xyz, l), 0, 1)`. `strand`, `normal` and `seen.xyz` are in the space of the head and turn with a moving strand.
+
+## Thin strands
+
+```js
+hair.setStrands(30000)
+```
+
+Close up, 30,000 strands of a quarter of a millimetre then lie on the cards, or fewer where hair is short or tied. They move with the same physics, give way to the same hand and take the same light,
+worked out per vertex. Cards stay below them, fill the gaps and cast the shadow. [Cards and strands side by side](../../docs/hair-physics/styles/strands.jpg).
+
+- **By themselves** they become more as the camera comes closer than 190 cm, all of them at 110; farther away, and with physics in the tier `low` or `minimal`, only cards are drawn. After a new hairstyle they appear a
+  quarter of a second later, so that a slider does not wait for them.
+- **The price** for long hair at 1400 x 1000 and pixel ratio 2 on an Apple M3 Pro: 14 to 16 ms per frame instead of 8, and about 70 MB on the GPU; 20,000 strands take 13. Shorter hair costs less. Use the canvas without alpha from [Good to know](#good-to-know).
+- They are for one head in the foreground: instances and the exported GLB have cards only.
 
 ## Physics
 
@@ -272,6 +309,7 @@ so that hair stays on it when the neck bends.
 | `motion`                                        | what the head does: `still`, `idle`, `look` (follows the pointer), `turn`, `nod`                                                       |
 | `wind`                                          | m/s and from where: `3,90`                                                                                                             |
 | `mode`, `lod`, `view`, `zoom`, `spin=0`, `ui=0` | how it is shown                                                                                                                        |
+| `strands=1`                                     | [thin strands](#thin-strands) in close-ups                                                                                             |
 | `physics=0`, `tier`                             | without physics, or with a fixed tier                                                                                                  |
 
 ## Another head
@@ -295,10 +333,13 @@ Tied hair also needs its tie moved: `generateHair({ style: "ponytail", tie: { po
   and `hair.cap` the same way.
 - Render to a multisampled target: `antialias: true` on the renderer, or `samples: 4` on the render target when you use
   post-processing. Without it the hair still works, but its edges are hard.
+- Give the renderer a canvas without an alpha channel, and hair takes about half as long to draw on Apple's GPUs, which skip hidden hair then. three.js always asks for one, so
+  make the context yourself: `new WebGLRenderer({ canvas, context: canvas.getContext("webgl2", { alpha: false, antialias: true }) })`. The rest happens by itself. Not if the page
+  is to be seen behind the scene.
 - Hair as it grows only knows head and neck; layers with `hang`, and all moving hair, also keep out of the shoulders.
 - `await __hair.check("physics")` on the demo page checks every moving preset against the limits in `check.js`,
   `check("character")` every gesture of a figure, `check("cards")` the triangles (at most 90,000 for hair that hangs onto the shoulders and
-  60,000 for all other), and `check("speed")` the time per frame and per rebuild on your machine. `check("character", "quiff", [], { gestures:
+  60,000 for all other) and how closely cards follow their curves, `check("light")` where light gets to, `check("thin")` thin strands, and `check("speed")` the time per frame and per rebuild on your machine. `check("character", "quiff", [], { gestures:
 ["rake"], hands: [1] })` takes one style, one gesture and one hand.
 - The exported GLB is in centimetres like everything here, while glTF counts in metres: scale it by 0.01 in your engine.
 - Without an atlas image a procedural one is drawn, so no asset is required.

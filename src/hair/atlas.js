@@ -42,7 +42,7 @@ export async function loadAtlas(url, normalUrl) {
 
 // Per tile: number of strands, their width in pixels, how far they wander sideways, how much the tips draw together,
 // and the share of the tile's height by which lengths differ.
-const RECIPES = {
+export const RECIPES = {
 	stubble: [16, 2, 0.06, 0, 0.5],
 	tuftA: [12, 2.6, 0.03, 0.75, 0.35],
 	tuftB: [8, 2.6, 0.03, 0.85, 0.35],

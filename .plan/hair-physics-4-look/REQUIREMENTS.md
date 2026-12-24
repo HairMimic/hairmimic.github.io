@@ -12,10 +12,10 @@ Every requirement extracted from the master document, the module that owns it, a
 | R04 | R, TT and TRT take the place of the two old highlights: light hair glows evenly when lit from behind (crown under a high light, whole outline under one at head height), the page has a light that shows it, nothing shines through the head. | must | L-04, DESIGN 15.2 | 02a | 6/6 | 02a |
 | R05 | Every style keeps its colour and character under the page's lights. | must | L-05 | 02a | 2/2 | 02a |
 | R06 | Tone mapping on the page keeps light hair from clipping to white; the library works with and without it. | must | L-06, DESIGN 15.2 | 02a | 2/2 | 02a |
-| R07 | Loose styles have a hairline of fine uneven hairs, thinner at the edge, without a notch where a parting meets the forehead. | must | L-07, DESIGN 15.5 | 03a | 0/8 | 03a |
-| R08 | Painted scalp and stubble end together, without a hard or angular edge, on all styles with short sides. | must | L-08, DESIGN 15.5 | 03a | 0/6 | 03a |
+| R07 | Loose styles have a hairline of fine uneven hairs, thinner at the edge, without a notch where a parting meets the forehead. | must | L-07, DESIGN 15.5 | 03a | 8/8 | 03a |
+| R08 | Painted scalp and stubble end together, without a hard or angular edge, on all styles with short sides. | must | L-08, DESIGN 15.5 | 03a | 6/6 | 03a |
 | R09 | Blond and white hair look right on one long, one curly and one short style, set through the colours of page and URL. | must | L-09 | 02a | 1/1 | 02a |
-| R10 | check.js covers DESIGN 15.6 (rows, directions, rebuild, frame) and all parts of plans 1 to 3 still pass for all 18 styles. | must | L-10, DESIGN 11 and 15.6 | 04a | 0/5 | 04a |
-| R11 | The README says what changed for users of the library, and docs/hair-physics/styles/ has new pictures of all styles. | must | L-11 | 04a | 0/2 | 04a |
-| R12 | Before strands are built, a frame with them is measured at 1400 x 1000 and pixel ratio 2 on the M3 Pro against 16 ms; if it takes longer, work stops there and the user decides on times and pictures at pixel ratio 1 and 2. | must | Gate of module 5 | 05a | 0/3 | 05a |
-| R13 | Close-ups show thin strands instead of cards, driven by the same simulated strands and shader; cards stay for distance and weak hardware, and strands are off by default in the library. | could | L-12, DESIGN 15.4 | 05b | 0/7 | 05b |
+| R10 | check.js covers DESIGN 15.6 (rows, directions, rebuild, frame) and all parts of plans 1 to 3 still pass for all 18 styles. | must | L-10, DESIGN 11 and 15.6 | 04a | 5/5 | 04a |
+| R11 | The README says what changed for users of the library, and docs/hair-physics/styles/ has new pictures of all styles. | must | L-11 | 04a | 2/2 | 04a |
+| R12 | Before strands are built, a frame with them is measured at 1400 x 1000 and pixel ratio 2 on the M3 Pro against 16 ms; if it takes longer, work stops there and the user decides on times and pictures at pixel ratio 1 and 2. | must | Gate of module 5 | 05a | 3/3 | 05a |
+| R13 | Close-ups show thin strands instead of cards, driven by the same simulated strands and shader; cards stay for distance and weak hardware, and strands are off by default in the library. | could | L-12, DESIGN 15.4 | 05b | 7/7 | 05b |

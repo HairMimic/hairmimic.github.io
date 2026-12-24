@@ -10,6 +10,10 @@ const TIED = ["gather", "wrap", "bun"] // paths whose hair is held at both ends
 
 const FINE = 4 // places between two points of a guide at which its curve is measured
 const HIDDEN = 0.4 // how much length and turning count deep inside the hair, where cards need fewer cross-sections
+// In a bun or a plait cards lie close together. Deep ones show through the gaps of others and have to follow their curve more closely, and a cell full of them
+// would be a wall to light, while its surface is as bright as other hair.
+const WOUND = { hidden: 0.55, blocks: 0.4 }
+const isWound = ({ path, braid }) => path === "bun" || braid > 0
 
 const [p, before, after, strand, outward, across, facing, wanted, next, v] = Array.from({ length: 10 }, () => new Vector3())
 
@@ -130,12 +134,13 @@ function measure(block) {
 	const steps = (samples - 1) * FINE
 	const [run, seenRun, seenTurn] = [0, 1, 2].map(() => new Float32Array(count * (steps + 1)))
 	const twisted = (Math.abs(layer.twist) * Math.PI * 2) / steps
+	const hidden = isWound(layer) ? WOUND.hidden : HIDDEN
 	for (let g = 0, k = 0; g < count; g++, k++) {
 		onCurve(block, g, 0, before, strand)
 		for (let j = 1; j <= steps; j++, k++) {
 			onCurve(block, g, j / FINE, p, after)
 			const step = p.distanceTo(before)
-			const counts = open ? lerp(HIDDEN, 1, smoothstep(open[g * samples + Math.round(j / FINE)], 0.4, 0.8)) : 1
+			const counts = open ? lerp(hidden, 1, smoothstep(open[g * samples + Math.round(j / FINE)], 0.4, 0.8)) : 1
 			run[k + 1] = run[k] + step
 			seenRun[k + 1] = seenRun[k] + step * counts
 			seenTurn[k + 1] = seenTurn[k] + (strand.angleTo(after) + twisted) * counts
@@ -322,24 +327,30 @@ export function see(blocks, field) {
 	const cells = new Uint32Array(8)
 	const shares = new Float32Array(8)
 	function find(point) {
-		const x = MathUtils.clamp((point.x - min.x) / CELL, 0, nx - 1.001)
-		const y = MathUtils.clamp((point.y - min.y) / CELL, 0, ny - 1.001)
-		const z = MathUtils.clamp((point.z - min.z) / CELL, 0, nz - 1.001)
-		const [fx, fy, fz] = [x % 1, y % 1, z % 1]
-		const first = Math.floor(x) + nx * (Math.floor(y) + ny * Math.floor(z))
+		const x = Math.min(Math.max((point.x - min.x) / CELL, 0), nx - 1.001)
+		const y = Math.min(Math.max((point.y - min.y) / CELL, 0), ny - 1.001)
+		const z = Math.min(Math.max((point.z - min.z) / CELL, 0), nz - 1.001)
+		const ix = x | 0
+		const iy = y | 0
+		const iz = z | 0
+		const fx = x - ix
+		const fy = y - iy
+		const fz = z - iz
 		for (let k = 0; k < 8; k++) {
-			cells[k] = first + (k & 1) + nx * (((k >> 1) & 1) + ny * (k >> 2))
+			cells[k] = ix + (k & 1) + nx * (iy + ((k >> 1) & 1) + ny * (iz + (k >> 2)))
 			shares[k] = (k & 1 ? fx : 1 - fx) * (k & 2 ? fy : 1 - fy) * (k & 4 ? fz : 1 - fz)
 		}
 	}
 
-	for (const { layer, samples, position } of blocks)
+	for (const { layer, samples, position } of blocks) {
+		const wide = (isWound(layer) ? WOUND.blocks : 1) * layer.width
 		for (let o = 0; o < position.length; o += 3) {
 			if ((o / 3) % samples === 0) continue
 			find(p.fromArray(position, o))
-			const amount = (layer.width * p.distanceTo(before.fromArray(position, o - 3))) / CELL ** 3
+			const amount = (wide * p.distanceTo(before.fromArray(position, o - 3))) / CELL ** 3
 			for (let k = 0; k < 8; k++) grid[cells[k]] += amount * shares[k]
 		}
+	}
 	// Smoothed along every axis: light is only followed on a few lines, and a lump of hair on one of them would make a dark spot
 	for (const step of [1, nx, nx * ny]) {
 		const last = new Float32Array(step) // what the cells before this one held

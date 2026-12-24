@@ -237,87 +237,367 @@
       "blocked": null
     },
     "03a": {
-      "state": "NOT_STARTED",
+      "state": "DONE",
       "stages": {
         "A": {
-          "status": "pending"
+          "status": "done",
+          "reason": "design names files and interfaces",
+          "evidence": "",
+          "at": "2026-12-23T17:13:18+00:00"
         },
         "B": {
-          "status": "pending"
+          "status": "done",
+          "reason": "all groups done",
+          "evidence": "",
+          "at": "2026-12-23T17:20:22+00:00"
         },
         "C": {
-          "status": "pending"
+          "status": "done",
+          "reason": "blind readers and all checks",
+          "evidence": "",
+          "at": "2026-12-23T20:08:43+00:00"
         }
       },
-      "tasks": {},
-      "transitions": [],
+      "tasks": {
+        "03a.A.P1.T1": {
+          "status": "done",
+          "reason": "faults of all 18 styles and the cause of the angular edge are in 03a DESIGN.md",
+          "evidence": "",
+          "at": "2026-12-23T17:13:18+00:00"
+        },
+        "03a.B.P1.T1": {
+          "status": "done",
+          "reason": "finer triangles, a strip outside the hairline, own distances at temples and ears; close-ups of buzz, slick-back, quiff show no angular edge",
+          "evidence": "",
+          "at": "2026-12-23T17:20:22+00:00"
+        },
+        "03a.B.P1.T2": {
+          "status": "done",
+          "reason": "layer EDGE in styles.js; long-waves: notch closed, loose strand beside the face, nearly no stripes",
+          "evidence": "",
+          "at": "2026-12-23T17:20:22+00:00"
+        },
+        "03a.B.P2.T1": {
+          "status": "done",
+          "reason": "long-waves, long-straight, long-curls looked at old beside new: better",
+          "evidence": "",
+          "at": "2026-12-23T17:20:22+00:00"
+        },
+        "03a.B.P2.T2": {
+          "status": "done",
+          "reason": "lob-bangs: loose fringe, no notch; wavy-bob: calmer crown (shine 0.7)",
+          "evidence": "",
+          "at": "2026-12-23T17:20:22+00:00"
+        },
+        "03a.B.P2.T3": {
+          "status": "done",
+          "reason": "pixie, crop, curtains better; short-curly was good and stayed so",
+          "evidence": "",
+          "at": "2026-12-23T17:20:22+00:00"
+        },
+        "03a.B.P2.T4": {
+          "status": "done",
+          "reason": "temple, ear and nape of all five looked at: paint and stubble end together",
+          "evidence": "",
+          "at": "2026-12-23T17:20:22+00:00"
+        },
+        "03a.B.P2.T5": {
+          "status": "done",
+          "reason": "ponytail without grey halo, low-bun, braid, man-bun: denser fine hairs, paint behind them",
+          "evidence": "",
+          "at": "2026-12-23T17:20:22+00:00"
+        },
+        "03a.C.P1.T1": {
+          "status": "done",
+          "reason": "three blind rounds: new wins in every group; three single styles repaired after the last round",
+          "evidence": "",
+          "at": "2026-12-23T19:52:33+00:00"
+        },
+        "03a.C.P1.T2": {
+          "status": "done",
+          "reason": "52 pages 0 failed; triangles 78,272 and 59,318; simulated strands of 15 styles as before, front layers of 3 changed on purpose",
+          "evidence": "",
+          "at": "2026-12-23T20:08:43+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "IN_PROGRESS",
+          "at": "2026-12-23T17:13:18+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "IN_PROGRESS",
+          "to": "DESIGNED",
+          "at": "2026-12-23T17:13:18+00:00",
+          "reason": "Stage A Design complete: design names files and interfaces",
+          "evidence": ""
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-23T17:20:22+00:00",
+          "reason": "Stage B Build complete: all groups done",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-23T20:08:43+00:00",
+          "reason": "Stage C Integrate complete: blind readers and all checks",
+          "evidence": ""
+        }
+      ],
       "blocked": null
     },
     "04a": {
-      "state": "DESIGNED",
+      "state": "DONE",
       "stages": {
         "A": {
           "status": "skipped",
           "reason": "no design surface: DESIGN 15.6 fixes the limits"
         },
         "B": {
-          "status": "pending"
+          "status": "done",
+          "reason": "checks, README, DESIGN, pictures",
+          "evidence": "",
+          "at": "2026-12-23T20:10:28+00:00"
         },
         "C": {
-          "status": "pending"
+          "status": "done",
+          "reason": "checks, sheets, build",
+          "evidence": "",
+          "at": "2026-12-23T20:17:45+00:00"
         }
       },
-      "tasks": {},
+      "tasks": {
+        "04a.B.P1.T2": {
+          "status": "done",
+          "reason": "README: light needs, tone mapping, colours, attributes, cap, check(light); examples run on r170, r175, r188 (readme.py)",
+          "evidence": "",
+          "at": "2026-12-23T19:52:33+00:00"
+        },
+        "04a.B.P1.T1": {
+          "status": "done",
+          "reason": "rows, light, ambient, rebuild and frame in check.js; each rule fails with its limit halved, light also with see() broken",
+          "evidence": "",
+          "at": "2026-12-23T20:09:21+00:00"
+        },
+        "04a.B.P1.T3": {
+          "status": "done",
+          "reason": "4, 6, 11, 13, 15 rewritten, 15.4 with the verdict of the gate",
+          "evidence": "",
+          "at": "2026-12-23T20:09:21+00:00"
+        },
+        "04a.B.P1.T4": {
+          "status": "done",
+          "reason": "all 19 pictures are new and were opened",
+          "evidence": "",
+          "at": "2026-12-23T20:10:28+00:00"
+        },
+        "04a.C.P1.T1": {
+          "status": "done",
+          "reason": "52 pages 0 failed; cards, light and the tied styles again after the last change; times best of several on a busy machine all under their limits",
+          "evidence": "",
+          "at": "2026-12-23T20:17:45+00:00"
+        },
+        "04a.C.P1.T2": {
+          "status": "done",
+          "reason": "six sheets of 18 styles, front and back, opened; harsh buns repaired",
+          "evidence": "",
+          "at": "2026-12-23T20:17:45+00:00"
+        },
+        "04a.C.P1.T3": {
+          "status": "done",
+          "reason": "built.py: build, 31 pages of the built site, pictures equal",
+          "evidence": "",
+          "at": "2026-12-23T20:17:45+00:00"
+        }
+      },
       "transitions": [
         {
           "from": "NOT_STARTED",
           "to": "DESIGNED",
           "at": "2026-12-23T15:45:22+00:00",
           "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-23T20:10:28+00:00",
+          "reason": "Stage B Build complete: checks, README, DESIGN, pictures",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-23T20:17:45+00:00",
+          "reason": "Stage C Integrate complete: checks, sheets, build",
+          "evidence": ""
         }
       ],
       "blocked": null
     },
     "05a": {
-      "state": "DESIGNED",
+      "state": "DONE",
       "stages": {
         "A": {
           "status": "skipped",
           "reason": "the ways to try and their order are fixed by DESIGN 15.4"
         },
         "B": {
-          "status": "pending"
+          "status": "done",
+          "reason": "bench and table",
+          "evidence": "",
+          "at": "2026-12-23T20:17:45+00:00"
         },
         "C": {
-          "status": "pending"
+          "status": "done",
+          "reason": "gate passed",
+          "evidence": "",
+          "at": "2026-12-23T20:17:45+00:00"
         }
       },
-      "tasks": {},
+      "tasks": {
+        "05a.B.P1.T1": {
+          "status": "done",
+          "reason": "tools/strands.py and strands.js",
+          "evidence": "",
+          "at": "2026-12-23T20:17:45+00:00"
+        },
+        "05a.B.P1.T2": {
+          "status": "done",
+          "reason": "table in DESIGN 15.4, all from one run",
+          "evidence": "",
+          "at": "2026-12-23T20:17:45+00:00"
+        },
+        "05a.C.P1.T1": {
+          "status": "done",
+          "reason": "passed: 30,000 strands on their cards 13.3 ms at pixel ratio 2, 5.4 at 1; limit 16",
+          "evidence": "",
+          "at": "2026-12-23T20:17:45+00:00"
+        }
+      },
       "transitions": [
         {
           "from": "NOT_STARTED",
           "to": "DESIGNED",
           "at": "2026-12-23T15:45:22+00:00",
           "reason": "derived from stage progress"
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-23T20:17:45+00:00",
+          "reason": "Stage B Build complete: bench and table",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-23T20:17:45+00:00",
+          "reason": "Stage C Integrate complete: gate passed",
+          "evidence": ""
         }
       ],
       "blocked": null
     },
     "05b": {
-      "state": "NOT_STARTED",
+      "state": "DONE",
       "stages": {
         "A": {
-          "status": "pending"
+          "status": "done",
+          "reason": "option, default, fallback named",
+          "evidence": "",
+          "at": "2026-12-23T20:38:25+00:00"
         },
         "B": {
-          "status": "pending"
+          "status": "done",
+          "reason": "strands built",
+          "evidence": "",
+          "at": "2026-12-23T20:38:25+00:00"
         },
         "C": {
-          "status": "pending"
+          "status": "done",
+          "reason": "pictures, checks, times",
+          "evidence": "",
+          "at": "2026-12-23T20:38:25+00:00"
         }
       },
-      "tasks": {},
-      "transitions": [],
+      "tasks": {
+        "05b.A.P1.T1": {
+          "status": "done",
+          "reason": "DESIGN of 05b: setStrands(count), off by default, cards below, tiers low and minimal only cards",
+          "evidence": "",
+          "at": "2026-12-23T20:38:25+00:00"
+        },
+        "05b.B.P1.T1": {
+          "status": "done",
+          "reason": "as many as tile and openness say; 13 to 83 ms, 150 ms after the rebuild, all there after 0.75 s; rebuild unchanged",
+          "evidence": "",
+          "at": "2026-12-23T20:38:25+00:00"
+        },
+        "05b.B.P1.T2": {
+          "status": "done",
+          "reason": "turn, stroke and comb filmed close up: they follow, give way to the hand, lie in the same shadow",
+          "evidence": "",
+          "at": "2026-12-23T20:38:25+00:00"
+        },
+        "05b.B.P1.T3": {
+          "status": "done",
+          "reason": "none at 190 cm, all at 110, 1% change per step; tier low draws none (live test)",
+          "evidence": "",
+          "at": "2026-12-23T20:38:25+00:00"
+        },
+        "05b.B.P1.T4": {
+          "status": "done",
+          "reason": "hair.html?strands=1, switch in the menu, README with price",
+          "evidence": "",
+          "at": "2026-12-23T20:38:25+00:00"
+        },
+        "05b.C.P1.T1": {
+          "status": "done",
+          "reason": "all 18 opened, cards above strands; buzz has none on purpose",
+          "evidence": "",
+          "at": "2026-12-23T20:38:25+00:00"
+        },
+        "05b.C.P1.T2": {
+          "status": "done",
+          "reason": "52 pages 0 failed with strands on; 13.9 ms at rest, 15.7 with a hand, limit 16",
+          "evidence": "",
+          "at": "2026-12-23T20:38:25+00:00"
+        }
+      },
+      "transitions": [
+        {
+          "from": "NOT_STARTED",
+          "to": "IN_PROGRESS",
+          "at": "2026-12-23T20:38:25+00:00",
+          "reason": "derived from stage progress"
+        },
+        {
+          "from": "IN_PROGRESS",
+          "to": "DESIGNED",
+          "at": "2026-12-23T20:38:25+00:00",
+          "reason": "Stage A Design complete: option, default, fallback named",
+          "evidence": ""
+        },
+        {
+          "from": "DESIGNED",
+          "to": "BUILT",
+          "at": "2026-12-23T20:38:25+00:00",
+          "reason": "Stage B Build complete: strands built",
+          "evidence": ""
+        },
+        {
+          "from": "BUILT",
+          "to": "DONE",
+          "at": "2026-12-23T20:38:25+00:00",
+          "reason": "Stage C Integrate complete: pictures, checks, times",
+          "evidence": ""
+        }
+      ],
       "blocked": null
     }
   }

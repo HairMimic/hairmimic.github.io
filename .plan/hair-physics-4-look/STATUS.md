@@ -4,7 +4,7 @@
 
 Plan: Hair that looks real close up (version 2026-12-23.1).
 
-Tasks closed: 21 of 48. Modules: DONE 2, NOT_STARTED 2, DESIGNED 2.
+Tasks closed: 48 of 48. Modules: DONE 6.
 
 ## Per module
 
@@ -12,12 +12,11 @@ Tasks closed: 21 of 48. Modules: DONE 2, NOT_STARTED 2, DESIGNED 2.
 |---|---|---|---|---|---|---|
 | [01a](01a-curves/TASKS.md) | Smooth curves and rows where a card would leave them | 1 | DONE | - | 8/8 | - |
 | [02a](02a-light/TASKS.md) | Light from a direction, and light through hair | 2 | DONE | - | 13/13 | - |
-| [03a](03a-hairline/TASKS.md) | Hairline and painted scalp of all styles | 3 | NOT_STARTED | A | 0/10 | - |
-| [04a](04a-finish/TASKS.md) | Checks, README, pictures | 4 | DESIGNED | B | 0/7 | 03a |
-| [05a](05a-strands-gate/TASKS.md) | The gate: can thin strands be fast enough | 5 | DESIGNED | B | 0/3 | 04a |
-| [05b](05b-strands/TASKS.md) | Thin strands in close-ups | 6 | NOT_STARTED | A | 0/7 | 05a |
+| [03a](03a-hairline/TASKS.md) | Hairline and painted scalp of all styles | 3 | DONE | - | 10/10 | - |
+| [04a](04a-finish/TASKS.md) | Checks, README, pictures | 4 | DONE | - | 7/7 | - |
+| [05a](05a-strands-gate/TASKS.md) | The gate: can thin strands be fast enough | 5 | DONE | - | 3/3 | - |
+| [05b](05b-strands/TASKS.md) | Thin strands in close-ups | 6 | DONE | - | 7/7 | - |
 
 ## Next actions
 
-- 03a stage A: `03a.A.P1.T1` Look at both temples and the forehead of all 18 styles close up, and find out why the paint's edge is angular (triangles, clipping, fade)
-- 05b stage A: `05b.A.P1.T1` Decide how strands enter the hair system: option, level of detail, when they are built, what weak hardware gets
+- Nothing actionable: every module is DONE or BLOCKED.

@@ -28,7 +28,8 @@ const canvas = document.querySelector("#scene")
 
 // ---- stage (units are centimetres, the face looks along +Z) ----
 
-const renderer = new WebGLRenderer({ canvas, antialias: true })
+// Without an alpha channel in the canvas hair is drawn twice as fast, see createHairMaterial()
+const renderer = new WebGLRenderer({ canvas, context: canvas.getContext("webgl2", { alpha: false, antialias: true }) })
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = PCFSoftShadowMap
@@ -170,6 +171,7 @@ const state = {
 	body: bodyName,
 	mode: params.get("mode") ?? (figure ? "textured" : PANELS),
 	detail: params.has("lod") ? Number(params.get("lod")) : "auto",
+	strands: params.get("strands") === "1",
 	physics: params.get("physics") !== "0",
 	tier: params.get("tier") ?? "auto",
 	motion: params.get("motion") ?? (figure ? "look" : "still"),
@@ -189,6 +191,7 @@ for (const key in config) {
 
 if (!MOTIONS[state.motion]) throw new Error(`Unknown motion "${state.motion}". Use one of: ${Object.keys(MOTIONS).join(", ")}`)
 if (state.physics) createPhysics(system, { tier: state.tier })
+showStrands()
 
 /** "3" = 3 m/s, "3,90" = the same from the side: 90 degrees from the front. */
 function parseWind(text) {
@@ -367,6 +370,10 @@ function layout() {
 	renderer.shadowMap.needsUpdate = true
 }
 
+function showStrands() {
+	system.setStrands(state.strands ? 30000 : 0)
+}
+
 function show(mode) {
 	system.setMode(mode)
 	for (const part of body.parts) part.receiveShadow = mode !== "curves" // lines cast no shadow, so nothing may be shaded by the cards of another panel
@@ -431,6 +438,7 @@ const gui = createGui({
 	onMotion: startMotion,
 	onHand: changeHand,
 	onView: layout,
+	onStrands: showStrands,
 	onExport: download,
 })
 if (innerWidth <= 800) gui.close()

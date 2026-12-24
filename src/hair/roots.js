@@ -80,17 +80,22 @@ export function scatterRoots(field, { density, mode = "poisson", seed = 1, regio
 		accepted[count++] = k
 	}
 
+	/** Looks into its own cell first: most candidates come too late and find somebody there. */
 	function hasNeighbour(x, y, z, cx, cy, cz) {
-		for (let iz = Math.max(cz - 1, 0); iz <= Math.min(cz + 1, nz - 1); iz++)
-			for (let iy = Math.max(cy - 1, 0); iy <= Math.min(cy + 1, ny - 1); iy++)
-				for (let ix = Math.max(cx - 1, 0); ix <= Math.min(cx + 1, nx - 1); ix++)
-					for (let n = first[ix + nx * (iy + ny * iz)]; n >= 0; n = next[n]) {
-						const o = accepted[n] * 3
-						const dx = pool.position[o] - x
-						const dy = pool.position[o + 1] - y
-						const dz = pool.position[o + 2] - z
-						if (dx * dx + dy * dy + dz * dz < spacing * spacing) return true
-					}
+		const { position } = pool
+		for (let k = 13, looked = 0; looked < 27; looked++, k = (k + 1) % 27) {
+			const ix = cx - 1 + (k % 3)
+			const iy = cy - 1 + (((k / 3) | 0) % 3)
+			const iz = cz - 1 + ((k / 9) | 0)
+			if (ix < 0 || iy < 0 || iz < 0 || ix >= nx || iy >= ny || iz >= nz) continue
+			for (let n = first[ix + nx * (iy + ny * iz)]; n >= 0; n = next[n]) {
+				const o = accepted[n] * 3
+				const dx = position[o] - x
+				const dy = position[o + 1] - y
+				const dz = position[o + 2] - z
+				if (dx * dx + dy * dy + dz * dz < spacing * spacing) return true
+			}
+		}
 		return false
 	}
 
