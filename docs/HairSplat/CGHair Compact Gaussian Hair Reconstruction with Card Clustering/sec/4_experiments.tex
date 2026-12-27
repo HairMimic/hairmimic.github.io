@@ -1,0 +1,209 @@
+\section{Experiments}
+\label{sec:experiment}
+\subsection{ Implementation Details.} \label{sec:implementation}
+\myparagraph{Dataset.} 
+We use three challenging real-world hairstyles (curly, short, long)~ for comparison from the GaussianHair~\cite{luo2024gaussianhair} dataset, training on about 100 randomly and uniformly sampled frames and evaluating novel-view rendering on the rest. 
+For ablations, we use several synthetic hairstyles from HairSalon dataset~\cite{hu2015single} and render monocular videos, providing accurate strand geometry and cameras for quantitative evaluation. Refer to the supplementary materials for more evaluations on MonoHair dataset~\cite{wu2024monohair}, simulations, and discussions.
+
+\begin{figure*}[t!]
+        \vspace{-20pt} 
+	\includegraphics[width=\linewidth]{pic/results/comp_out.png}
+        \vspace{-20pt} 
+	\caption{Novel-view rendering comparisons on three challenging real-world hairstyles against GaussianHair~\cite{luo2024gaussianhair} and GaussianHaircut~\cite{zakharov2024human}. CGHair achieves comparable quality with 200x fewer parameters. Refer to the supplementary material for quantitative results.}
+	\label{fig:appearance_comp}
+\vspace{-10pt}
+\end{figure*}
+
+\myparagraph{Implementation.}  
+We train the strand generator in two stages: Gaussian fitting and strand generation. In the Gaussian fitting stage, we follow the base 3DGS hyperparameters and optimize for 7k iterations with Adam~\citep{kingma2014adam}. For strand generation, we initialize with the pre-trained prior of ~\citet{he2024perm}; the guide and residual texture generators produce strands from scalp roots to initialize the hair Gaussians, and an appearance decoder predicts per-Gaussian spherical harmonics. We jointly optimize the Gaussian parameters, the guide/residual codes/decoders, and the appearance decoder with Adam optimizer using a photometric $l_1$ loss, a segmentation loss $\mathcal{L}_{seg}$ to match the rendered hair mask to the ground truth masks, and $\mathcal{L}_{dir}$ loss to match the hair orientation, for 10k iterations.
+For hair card generation,  we cluster strands into $N_{c}$ groups (800 for real-world hair, 400 for synthetic hair due to typically containing fewer strands). 
+We configure CGHair with $N_{T}=64$ hair card clusters, so as the codebooks for all data. Each codebook contains $K=10$ appearance features, with latent dimensionality $D = 64$.
+We uniformly sample $N_S = 25{,}000$ strands (100 points each). The trainable parameters include $99 \cdot N_S$ Gaussian opacity, $N_S$ per-strand appearance logits, $N_T$ shared Gaussian appearance textures, and the shared MLP decoder $\phi_\text{dec}$. We jointly optimize them end-to-end with the 3DGS differentiable renderer for 30k iterations using Adam, initializing strand logits and appearance textures randomly, and assigning a higher learning rate to the logits for faster convergence. For stability, we freeze geometric parameters for the first 7k iterations, then continue optimizing strand geometry with a smaller learning rate.
+
+
+\subsection{Comparisons with State-of-the-art.} \label{sec:comparisons}
+
+
+\myparagraph{Strands Generation.}
+We compare our recovered strands with GaussianHaircut~\cite{zakharov2024human} and GaussianHair~\cite{luo2024gaussianhair} in ~\cref{fig:comparison}. GaussianHaircut generates hair with low density , e.g., the back of the head (third row) and  generates hair with inaccurate geometry (third row) and intersecting strands (first row). GaussianHair is better in preserving fine wisps but generates overall noisier geometry and still exhibits partial hair loss, e.g., back of the head (third row). In contrast, our method demonstrates superior capability in recovering complete and smooth hair geometry, e.g., the hair line in the long hair case  (third row), thanks to the adopted strong hairstyle prior
+Moreover, our pipeline is 4× faster than GaussianHaircut and 3x faster than GaussianHair. Besides, unlike GaussianHair, which requires tedious manual work, our method is fully automatic and thus more practical. Check the supplementary material for more details.
+
+
+
+\myparagraph{Compact Gaussian Hair.}
+\begin{figure}
+\vspace{-5pt} 
+	\includegraphics[width=1.0\linewidth]{pic/results/com_with_gh_ours.pdf}
+        \vspace{-20pt} 
+	\caption{We integrate our CGHair module with GaussianHair~\cite{luo2024gaussianhair} (Ours-GH), and achieve superior hair details.}
+	\label{fig:appearance_comp2}
+\vspace{-10pt} 
+\end{figure}
+\begin{figure*}[t!]
+    \vspace{-20pt} 
+	\includegraphics[width=\linewidth]{pic/results/synthetic_ablations.pdf}
+    \vspace{-20pt} 
+	\caption{Strand generator ablations, showing reconstructed hair geometries. Refer to the supplementary material for more results.}
+    \vspace{-10pt} 
+	\label{fig:synthetic_ablations}
+\end{figure*}
+We compare CGHair with state-of-the-art hair renderers, GaussianHair~\cite{luo2024gaussianhair} and GaussianHaircut~\cite{zakharov2024human}, using our reconstructed strands for hair-card construction and appearance fitting. 
+As shown in ~\cref{fig:appearance_comp}, we showcase several novel views from three challenging cases. GaussianHair offers the most detailed strand-level renderings and preserves flyaway hairs near boundaries, but can over-sharpen (e.g., the side hair in the curly case, first row).
+GaussianHaircut produces the smoothest results yet loses strand-level details—especially in the curly (first row) and long straight (third row) cases—and shows forehead artifacts due to strand-geometry misalignment (third row). 
+In contrast, our method recovers higher-frequency details in both geometry and appearance, achieving quality comparable to GaussianHair with an appearance model with over 200x compression rate. Check the quantitative results of rendering and compression rate in the supplementary material.
+We further incorporate our CGHair as an additional compact module on top of the GaussianHair reconstructed strands, compare the final renderings, as shown in ~\cref{fig:appearance_comp2}. This demonstrates the plug-and-play nature of our method, making it applicable to various types of strands.
+
+\begin{table}
+\centering
+\vspace{-5pt} 
+\caption{Quantitative ablation studies on strand generation.}
+\vspace{-10pt}
+\label{tab:strand_ablation}
+\resizebox{1.0\linewidth}{!}{%
+\begin{tabular}{cccccc}
+\hline
+Metric & Ours & Only $\mathcal{D}_{PCA}$ & Freeze $\alpha,\beta$ & Only $\mathcal{D}_{style}$ & Only $\mathcal{D}_{guide}$  \\
+\hline
+Pos. Error $\downarrow$ & \textbf{0.148}  &  0.162   & \underline{0.159}  & 0.182   & 0.170 \\
+Cur. Error $\downarrow$ & \textbf{6.73}   & 9.12     & \underline{6.98}   & 7.48     & 7.19 \\
+
+\hline
+\end{tabular}
+}
+\vspace{-10pt} 
+\end{table}
+\subsection{Ablation Studies.} \label{sec:ablations}
+
+We conduct ablation studies to analyze the impact of each module on strand generation and appearance modeling.
+
+\myparagraph{Strand generation.}
+We ablate over each component of our strand generator on a synthetic hairstyle from the HairSalon dataset~\cite{hu2015single} by measuring positional error (mean $l_2$ distance) and curvature error ($l_{1}$ norm of curvature) between generated and ground truth strands.
+As shown in ~\cref{tab:strand_ablation}, \textit{Only $\mathcal{D}_{PCA}$} denotes an implementation based on GaussianHaircut~\cite{zakharov2024human} where only its MLP strand decoder is replaced with the PCA-based decoder; its worst performance shows the importance of our additional modules. 
+\textit{Freeze $\alpha,\beta$} uses our full model but fixes the hair texture codes $\alpha$ and $\beta$ while optimizing the remaining components. \textit{Only $\mathcal{D}_{style}$} and \textit{Only $\mathcal{D}_{guide}$} optimize only the corresponding guide and style texture generator while freezing other components. Compared to our full model, these results demonstrate that each component is crucial for high-quality and accurate strand generation. 
+We show qualitative results on a synthetic sample in ~\cref{fig:synthetic_ablations}, and refer to the supplementary material for additional results on real hair samples.
+
+
+
+
+
+
+\begin{table}
+\small
+\centering
+\vspace{-5pt}
+\caption{Quantitative ablation on key modules of CGHair.}
+\vspace{-10pt}
+\resizebox{1.0\linewidth}{!}{
+\begin{tabular}{lccccc}
+\toprule
+Method & PSNR~$\uparrow$ & SSIM~$\uparrow$ & LPIPS~$\downarrow$ & Size (MB)~$\downarrow$ & Ratio~$\uparrow$ \\
+\midrule
+Unique                & \textbf{33.99} & \textbf{0.982} & \textbf{0.019} & 163.7 & 1.0 \\
+W/o card clustering   & 28.00 & 0.938 & 0.042 & 22.42 & 7.30 \\
+Single-SH             & 30.48 & 0.958 & 0.037 & \textbf{0.46}  & \textbf{355.9} \\
+Multi-SH              & \underline{33.50} & \underline{0.978} & \underline{0.021} & 11.95 & 13.70 \\
+Latents(full)         & 32.40 & 0.970 & 0.026 & \underline{0.71}  & \underline{230.6} \\
+\bottomrule
+\end{tabular}
+}
+\label{tab:component_ablation}
+\vspace{-10pt}
+
+\end{table}
+
+\begin{table}
+\centering
+\tiny
+\vspace{-0pt}
+\caption{Codebook size $K$ ablations.}
+\vspace{-10pt}
+\resizebox{\linewidth}{!}{
+\begin{tabular}{lccccc}
+\toprule
+$K$ & PSNR~$\uparrow$ & SSIM~$\uparrow$ & LPIPS~$\downarrow$ & Size (MB)~$\downarrow$ & Ratio~$\uparrow$ \\
+\midrule
+10 & \textbf{32.40} & \textbf{0.970} & 0.026 & \textbf{0.71} & \textbf{230.6} \\
+30 & \textbf{32.40} & \textbf{0.970} & 0.026 & \underline{1.72} & \underline{95.17} \\
+60 & \underline{32.36} & \underline{0.969} & 0.026 & 3.22 & 50.84 \\
+90 & 32.10 & 0.968 & 0.026 & 4.72 & 34.68 \\
+\bottomrule
+\end{tabular}
+}
+\label{tab:codebook_size_ablation}
+\vspace{-10pt}
+
+\end{table}
+
+
+\myparagraph{Compact Gaussian Hair ablations.}
+We perform ablations with quantitative metrics (PSNR/SSIM/LPIPS), reporting appearance parameter size and compression ratio (vs. \textit{Unique}). The reference model \textit{Unique} is analogous to GaussianHair, assigning each strand an independent set of 99 SH coefficients. We report appearance size only, since geometry parameters (strand positions and opacities) are fixed across variants at 13.64 MB ($7.7\%$ of the baseline). As summarized in ~\cref{tab:component_ablation}: \textit{W/o card clustering} removes card-based clustering and applies a single global shared texture with equal capacity ($K \times D = 640$) to all strands, yielding the worst accuracy and a larger model, underscoring the benefit of card-based clustering under tight parameter budgets. \textit{Single-SH} replaces latent features with one per-strand SH set and drops the MLP decoder, achieving the highest compression but reduced rendering flexibility. \textit{Multi-SH} maps each codebook entry to multiple per-Gaussian SH sets, attaining \textit{Unique}-level quality but exceeding the full model in size. In contrast, the full model (\textit{Latent}) uses shared latent features with a lightweight decoder, compactly encoding appearance and delivering the best quality–size trade-off. The complete qualitative results can be found in the supplementary material. 
+
+
+
+
+\begin{table}
+\tiny
+\centering
+\vspace{-5pt}
+\caption{Latent strand feature dimensionality $D$ ablations.}
+\vspace{-10pt}
+\resizebox{\linewidth}{!}{
+\begin{tabular}{lccccc}
+\toprule
+$D$ & PSNR~$\uparrow$ & SSIM~$\uparrow$ & LPIPS~$\downarrow$ & Size (MB)~$\downarrow$ & Ratio~$\uparrow$ \\
+\midrule
+32  & \underline{32.39} & \underline{0.969} & \textbf{0.026} & \textbf{0.60} & \textbf{272.8} \\
+64  & \textbf{32.40} & \textbf{0.970} & \textbf{0.026} & \underline{0.71} & \underline{230.6} \\
+128 & 32.18 & 0.969 & 0.026 & 0.93 & 176.0 \\
+256 & 31.94 & 0.967 & \underline{0.027} & 1.37 & 119.5 \\
+\bottomrule
+\end{tabular}
+}
+\label{tab:codebook_dim_ablation}
+\vspace{-10pt}
+
+\end{table}
+
+
+\myparagraph{Codebook Configuration.}
+We further study how codebook design impacts quality–compactness. Increasing the codebook size from 10 to 90 entries (~\cref{tab:codebook_size_ablation}) yields only slight fidelity gains but sharply increases storage, reducing compression. Varying the latent dimensionality from 32 to 256 (~\cref{tab:codebook_dim_ablation}) shows that low‑D embeddings preserve comparable visual quality with much lower memory, whereas larger D offers diminishing returns. A compact codebook (e.g., 10 entries with 64‑dim features) thus provides a strong quality–efficiency trade‑off.
+
+
+
+
+
+
+
+
+
+
+
+
+\myparagraph{Textures Number.}
+We assess how the number of card clusters (textures) affects the quality–storage trade-off (~\cref{tab:texture_number_ablation}). Increasing textures from 16 to 96 steadily improves appearance modeling but moderately enlarges storage, reducing compression. Using 64 clusters offers a good trade-off between fidelity and storage, yielding high fidelity with compact size. In the extreme setting—one texture per hair card (400 total)—performance is best and compression remains high, thanks to parameter sharing among strands within each card and along each strand.
+
+\begin{table}
+\tiny
+\centering
+\vspace{-5pt}
+\caption{Quantitative ablations on texture clusters number $N_T$.}
+\vspace{-10pt}
+\resizebox{1.\linewidth}{!}{
+\begin{tabular}{lccccc}
+\toprule
+$N_T$ & PSNR~$\uparrow$ & SSIM~$\uparrow$ & LPIPS~$\downarrow$ & Size (MB)~$\downarrow$ & Ratio~$\uparrow$ \\
+\midrule
+16  & 31.49 & 0.964 & 0.030 & \textbf{0.60} & \textbf{272.8} \\
+32  & 31.84 & 0.967 & 0.027 & \underline{0.64} & \underline{255.8} \\
+64  & 32.40 & 0.970 & 0.026 & 0.71 & 230.6 \\
+96  & \underline{32.57} & \underline{0.971} & \underline{0.025} & 0.79 & 207.2 \\
+\midrule
+400  & \textbf{33.04} & \textbf{0.975} & \textbf{0.022} & 1.53 & 108.0 \\
+\bottomrule
+\end{tabular}
+}
+\label{tab:texture_number_ablation}
+\vspace{-15pt}
+\end{table}
+
+

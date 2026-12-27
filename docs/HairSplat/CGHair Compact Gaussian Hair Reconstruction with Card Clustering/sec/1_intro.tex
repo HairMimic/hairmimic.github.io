@@ -1,0 +1,34 @@
+\section{Introduction}
+\label{sec:intro}
+
+Human hair is an inherently distinctive and visually striking aspect of personal appearance, making its accurate reconstruction crucial for the realistic depiction of human avatars. Early research in this field primarily addressed the challenge of reconstructing human hair geometry at the strand level, laying the groundwork for subsequent advancements~\citep{kuang2022deepmvshair, nam2019strand, rosu2022neural, wang2004hair, Hu2015SingleHairData, autohair, Paris2008HairPhotobooth}.
+Recent advances have enabled high-fidelity reconstruction of dense hair geometry and realistic appearance directly from multi-view images by combining 3D Gaussian Splatting (3DGS) with strand-based modeling~\citep{sklyarova2023neural, luo2024gaussianhair, zhou2024groomcap, zheng2025groomlight}. State-of-the-art methods (e.g., GaussianHair~\cite{luo2024gaussianhair}) use chains of cylindrical Gaussians to better capture strand-like structures and jointly optimize appearance and lighting parameters. However, modeling highly dense hair still requires millions of primitives, leading to substantial redundancy, storage, and rendering challenges that limit practical adoption.
+Hair geometry and appearance are often consistent across a hairstyle—a feature harnessed by hair card representations to reduce the computational cost of animating and storing hair geometry and appearance. Building on this principle, we introduce a compact Gaussian-based hair reconstruction pipeline from multi-view images, guided by hierarchical clustering techniques inspired by hair cards. 
+
+\begin{figure*}[t!]
+	\includegraphics[width=\linewidth]{pic/method/pipeline_out.pdf}
+        \vspace{-20pt} 
+	\caption{\textbf{Full pipeline.} Given monocular video frames, we first reconstruct hair strands with our efficient strand generator. The strands are grouped by hair cards, which are further clustered into card groups. Each card group is assigned to a shared Gaussian Texture for compact appearance modeling, a specialized global MLP is used to compute Spherical Harmonics (SH) from the Gaussian Textures.}
+        \vspace{-15pt} 
+	\label{fig:pipeline}
+\end{figure*}
+
+Our method rapidly reconstructs hair strands from images using a generative, prior-driven approach, then groups them by geometry and creates representative hair cards for each cluster. These cards are further organized by appearance into clusters with shared Gaussian texture codebooks, enabling unified appearance attributes, as illustrated in ~\cref{fig:fig_teaser}. The resulting structure integrates seamlessly into a 3DGS pipeline, employing specialized optimization for efficient multi-view reconstruction. Experiments demonstrate significantly reduced reconstruction time and competitive visual quality with 200-fold less memory footprint.
+In summary, our main contributions are:
+
+\begin{itemize}
+    \item We develop a generative prior accelerated method for efficiently reconstructing strand-level hair geometry from multi-view images.
+    
+    \item We design a compact hair modeling pipeline that leverages hair card-guided hierarchical clustering to significantly reduce redundancy at the strand level.
+    
+    \item We propose a shared Gaussian appearance codebook for hair cards, enabling scalable and consistent appearance modeling across structurally similar hair regions.
+\end{itemize}
+
+
+
+
+
+    
+    
+    
+

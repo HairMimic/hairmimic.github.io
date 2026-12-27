@@ -1,0 +1,428 @@
+\begin{thebibliography}{84}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Bao and Qi(2016)]{bao2016realistic}
+Yongtang Bao and Yue Qi.
+\newblock Realistic hair modeling from a hybrid orientation field.
+\newblock \emph{The Visual Computer}, 32:\penalty0 729--738, 2016.
+
+\bibitem[Chai et~al.(2016)Chai, Shao, Wu, Weng, and Zhou]{autohair}
+Menglei Chai, Tianjia Shao, Hongzhi Wu, Yanlin Weng, and Kun Zhou.
+\newblock Autohair: fully automatic hair modeling from a single image.
+\newblock \emph{ACM Trans. Graph.}, 35\penalty0 (4), 2016.
+
+\bibitem[Chen et~al.(2022)Chen, Xu, Geiger, Yu, and Su]{chen2022tensorf}
+Anpei Chen, Zexiang Xu, Andreas Geiger, Jingyi Yu, and Hao Su.
+\newblock Tensorf: Tensorial radiance fields.
+\newblock In \emph{European Conference on Computer Vision}, pages 333--350. Springer, 2022.
+
+\bibitem[Chen et~al.(1999)Chen, Saeyor, Dohi, and Ishizuka]{chen1999system}
+Lieu-Hen Chen, Santi Saeyor, Hiroshi Dohi, and Mitsuru Ishizuka.
+\newblock A system of 3d hair style synthesis based on the wisp model.
+\newblock \emph{The Visual Computer}, 15:\penalty0 159--170, 1999.
+
+\bibitem[Chen et~al.(2024)Chen, Wu, Lin, Harandi, and Cai]{chen2024hac}
+Yihang Chen, Qianyi Wu, Weiyao Lin, Mehrtash Harandi, and Jianfei Cai.
+\newblock Hac: Hash-grid assisted context for 3d gaussian splatting compression.
+\newblock In \emph{European Conference on Computer Vision}, pages 422--438. Springer, 2024.
+
+\bibitem[Choe and Ko(2005)]{choe2005statistical}
+Byoungwon Choe and Hyeong-Seok Ko.
+\newblock A statistical wisp model and pseudophysical approaches for interactive hairstyle generation.
+\newblock \emph{IEEE Transactions on Visualization and Computer Graphics}, 11\penalty0 (2):\penalty0 160--170, 2005.
+
+\bibitem[Cosman et~al.(1993)Cosman, Oehler, Riskin, and Gray]{cosman1993using}
+Pamela~C Cosman, Karen~L Oehler, Eve~A Riskin, and Robert~M Gray.
+\newblock Using vector quantization for image processing.
+\newblock \emph{Proceedings of the IEEE}, 81\penalty0 (9):\penalty0 1326--1341, 1993.
+
+\bibitem[Equitz(2002)]{equitz2002new}
+William~H Equitz.
+\newblock A new vector quantization clustering algorithm.
+\newblock \emph{IEEE transactions on acoustics, speech, and signal processing}, 37\penalty0 (10):\penalty0 1568--1575, 2002.
+
+\bibitem[Fan et~al.(2024)Fan, Wang, Wen, Zhu, Xu, Wang, et~al.]{fan2024lightgaussian}
+Zhiwen Fan, Kevin Wang, Kairun Wen, Zehao Zhu, Dejia Xu, Zhangyang Wang, et~al.
+\newblock Lightgaussian: Unbounded 3d gaussian compression with 15x reduction and 200+ fps.
+\newblock \emph{Advances in neural information processing systems}, 37:\penalty0 140138--140158, 2024.
+
+\bibitem[Gersho and Gray(2012)]{gersho2012vector}
+Allen Gersho and Robert~M Gray.
+\newblock \emph{Vector quantization and signal compression}.
+\newblock Springer Science \& Business Media, 2012.
+
+\bibitem[Girish et~al.(2024)Girish, Gupta, and Shrivastava]{girish2024eagles}
+Sharath Girish, Kamal Gupta, and Abhinav Shrivastava.
+\newblock Eagles: Efficient accelerated 3d gaussians with lightweight encodings.
+\newblock In \emph{European Conference on Computer Vision}, pages 54--71. Springer, 2024.
+
+\bibitem[Gong et~al.(2014)Gong, Liu, Yang, and Bourdev]{gong2014compressing}
+Yunchao Gong, Liu Liu, Ming Yang, and Lubomir Bourdev.
+\newblock Compressing deep convolutional networks using vector quantization.
+\newblock \emph{arXiv preprint arXiv:1412.6115}, 2014.
+
+\bibitem[Grabli et~al.(2002)Grabli, Sillion, Marschner, and Lengyel]{grabli2002image}
+St{\'e}phane Grabli, Fran{\c{c}}ois~X Sillion, Stephen~R Marschner, and Jerome~E Lengyel.
+\newblock Image-based hair capture by inverse lighting.
+\newblock In \emph{Proceedings of Graphics Interface (GI)}, pages 51--58, 2002.
+
+\bibitem[Gray(1984)]{gray1984vector}
+Robert Gray.
+\newblock Vector quantization.
+\newblock \emph{IEEE Assp Magazine}, 1\penalty0 (2):\penalty0 4--29, 1984.
+
+\bibitem[He et~al.(2025)He, Sun, Shu, Luan, Pirk, Herrera, Michels, Wang, Zhang, Rushmeier, and Zhou]{he2024perm}
+Chengan He, Xin Sun, Zhixin Shu, Fujun Luan, S\"{o}ren Pirk, Jorge Alejandro~Amador Herrera, Dominik~L. Michels, Tuanfeng~Y. Wang, Meng Zhang, Holly Rushmeier, and Yi Zhou.
+\newblock Perm: A parametric representation for multi-style 3d hair modeling.
+\newblock In \emph{International Conference on Learning Representations}, 2025.
+
+\bibitem[Herrera et~al.(2012)Herrera, Zinke, and Weber]{lightinghair}
+Tomas~Lay Herrera, Arno Zinke, and Andreas Weber.
+\newblock Lighting hair from the inside: a thermal approach to hair reconstruction.
+\newblock \emph{ACM Trans. Graph.}, 31\penalty0 (6), 2012.
+
+\bibitem[Hu et~al.(2014)Hu, Ma, Luo, and Li]{hu2014robust}
+Liwen Hu, Chongyang Ma, Linjie Luo, and Hao Li.
+\newblock Robust hair capture using simulated examples.
+\newblock \emph{ACM Transactions on Graphics (TOG)}, 33\penalty0 (4):\penalty0 1--10, 2014.
+
+\bibitem[Hu et~al.(2015{\natexlab{a}})Hu, Ma, Luo, and Li]{Hu2015SingleHairData}
+Liwen Hu, Chongyang Ma, Linjie Luo, and Hao Li.
+\newblock Single-view hair modeling using a hairstyle database.
+\newblock \emph{ACM Trans. Graph.}, 34\penalty0 (4), 2015{\natexlab{a}}.
+
+\bibitem[Hu et~al.(2015{\natexlab{b}})Hu, Ma, Luo, and Li]{hu2015single}
+Liwen Hu, Chongyang Ma, Linjie Luo, and Hao Li.
+\newblock Single-view hair modeling using a hairstyle database.
+\newblock \emph{ACM Transactions on Graphics (ToG)}, 34\penalty0 (4):\penalty0 1--9, 2015{\natexlab{b}}.
+
+\bibitem[Jang et~al.(2016)Jang, Gu, and Poole]{jang2016categorical}
+Eric Jang, Shixiang Gu, and Ben Poole.
+\newblock Categorical reparameterization with gumbel-softmax.
+\newblock \emph{arXiv preprint arXiv:1611.01144}, 2016.
+
+\bibitem[Kerbl et~al.(2023)Kerbl, Kopanas, Leimk{\"u}hler, and Drettakis]{kerbl3Dgaussians}
+Bernhard Kerbl, Georgios Kopanas, Thomas Leimk{\"u}hler, and George Drettakis.
+\newblock 3d gaussian splatting for real-time radiance field rendering.
+\newblock \emph{ACM Transactions on Graphics}, 42\penalty0 (4), 2023.
+
+\bibitem[Kim and Neumann(2002)]{kim2002interactive}
+Tae-Yong Kim and Ulrich Neumann.
+\newblock Interactive multiresolution hair modeling and editing.
+\newblock \emph{ACM Transactions on Graphics (TOG)}, 21\penalty0 (3):\penalty0 620--629, 2002.
+
+\bibitem[Kingma and Ba(2014)]{kingma2014adam}
+Diederik~P Kingma and Jimmy Ba.
+\newblock Adam: A method for stochastic optimization.
+\newblock \emph{arXiv preprint arXiv:1412.6980}, 2014.
+
+\bibitem[Koh and Huang(2000)]{koh2000real}
+Chuan~Koon Koh and Zhiyong Huang.
+\newblock Real-time animation of human hair modeled in strips.
+\newblock In \emph{Computer Animation and Simulation 2000: Proceedings of the Eurographics Workshop in Interlaken, Switzerland, August 21--22, 2000}, pages 101--110. Springer, 2000.
+
+\bibitem[Kuang et~al.(2022)Kuang, Chen, Fu, Zhou, and Zheng]{kuang2022deepmvshair}
+Zhiyi Kuang, Yiyang Chen, Hongbo Fu, Kun Zhou, and Youyi Zheng.
+\newblock Deepmvshair: Deep hair modeling from sparse views.
+\newblock In \emph{SIGGRAPH Asia 2022 Conference Papers}, pages 1--8, 2022.
+
+\bibitem[Lee et~al.(2024)Lee, Rho, Sun, Ko, and Park]{lee2024compact}
+Joo~Chan Lee, Daniel Rho, Xiangyu Sun, Jong~Hwan Ko, and Eunbyung Park.
+\newblock Compact 3d gaussian representation for radiance field.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition}, pages 21719--21728, 2024.
+
+\bibitem[Lee et~al.(2025)Lee, Shu, Sanchez, Schierl, and Hellge]{lee2025compression}
+Soonbin Lee, Fangwen Shu, Yago Sanchez, Thomas Schierl, and Cornelius Hellge.
+\newblock Compression of 3d gaussian splatting with optimized feature planes and standard video codecs.
+\newblock \emph{arXiv preprint arXiv:2501.03399}, 2025.
+
+\bibitem[Lee and Woods(1995)]{lee1995motion}
+Yoon~Yung Lee and John~W Woods.
+\newblock Motion vector quantization for video coding.
+\newblock \emph{IEEE Transactions on Image Processing}, 4\penalty0 (3):\penalty0 378--382, 1995.
+
+\bibitem[Li et~al.(2023)Li, Shen, Wang, Shen, and Bo]{li2023compressing}
+Lingzhi Li, Zhen Shen, Zhongshu Wang, Li Shen, and Liefeng Bo.
+\newblock Compressing volumetric radiance fields to 1 mb.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition}, pages 4222--4231, 2023.
+
+\bibitem[Li et~al.(2017)Li, Bolkart, Black, Li, and Romero]{FLAME:SiggraphAsia2017}
+Tianye Li, Timo Bolkart, Michael.~J. Black, Hao Li, and Javier Romero.
+\newblock Learning a model of facial shape and expression from {4D} scans.
+\newblock \emph{ACM Transactions on Graphics, (Proc. SIGGRAPH Asia)}, 36\penalty0 (6):\penalty0 194:1--194:17, 2017.
+
+\bibitem[Liang and Huang(2003)]{liang2003enhanced}
+Wenqi Liang and Zhiyong Huang.
+\newblock An enhanced framework for real-time hair animation.
+\newblock In \emph{11th Pacific Conference onComputer Graphics and Applications, 2003. Proceedings.}, pages 467--471. IEEE, 2003.
+
+\bibitem[Liu et~al.(2024{\natexlab{a}})Liu, Wu, Zhang, Wang, Li, and Kwong]{liu2024compgs}
+Xiangrui Liu, Xinju Wu, Pingping Zhang, Shiqi Wang, Zhu Li, and Sam Kwong.
+\newblock Compgs: Efficient 3d scene representation via compressed gaussian splatting.
+\newblock In \emph{Proceedings of the 32nd ACM International Conference on Multimedia}, pages 2936--2944, 2024{\natexlab{a}}.
+
+\bibitem[Liu et~al.(2024{\natexlab{b}})Liu, Zhang, Li, Yan, Gao, Chen, Yuan, Huang, Sun, Gao, et~al.]{liu2024sora}
+Yixin Liu, Kai Zhang, Yuan Li, Zhiling Yan, Chujie Gao, Ruoxi Chen, Zhengqing Yuan, Yue Huang, Hanchi Sun, Jianfeng Gao, et~al.
+\newblock Sora: A review on background, technology, limitations, and opportunities of large vision models.
+\newblock \emph{arXiv preprint arXiv:2402.17177}, 2024{\natexlab{b}}.
+
+\bibitem[Luo et~al.(2021)Luo, Chen, Zhang, Pang, Wu, Xu, and Yu]{convnerf}
+H. Luo, A. Chen, Q. Zhang, B. Pang, M. Wu, L. Xu, and J. Yu.
+\newblock Convolutional neural opacity radiance fields.
+\newblock In \emph{2021 IEEE International Conference on Computational Photography (ICCP)}, pages 1--12, Los Alamitos, CA, USA, 2021. IEEE Computer Society.
+
+\bibitem[Luo et~al.(2022)Luo, Xu, Jiang, Zhou, Qiu, Zhang, Yang, Xu, and Yu]{Artemis}
+Haimin Luo, Teng Xu, Yuheng Jiang, Chenglin Zhou, Qiwei Qiu, Yingliang Zhang, Wei Yang, Lan Xu, and Jingyi Yu.
+\newblock Artemis: Articulated neural pets with appearance and motion synthesis.
+\newblock \emph{ACM Trans. Graph.}, 41\penalty0 (4), 2022.
+
+\bibitem[Luo et~al.(2024)Luo, Ouyang, Zhao, Jiang, Zhang, Zhang, Yang, Xu, and Yu]{luo2024gaussianhair}
+Haimin Luo, Min Ouyang, Zijun Zhao, Suyi Jiang, Longwen Zhang, Qixuan Zhang, Wei Yang, Lan Xu, and Jingyi Yu.
+\newblock Gaussianhair: Hair modeling and rendering with light-aware gaussians.
+\newblock \emph{arXiv preprint arXiv:2402.10483}, 2024.
+
+\bibitem[Luo et~al.(2012)Luo, Li, Paris, Weise, Pauly, and Rusinkiewicz]{luo2012multi}
+Linjie Luo, Hao Li, Sylvain Paris, Thibaut Weise, Mark Pauly, and Szymon Rusinkiewicz.
+\newblock Multi-view hair capture using orientation fields.
+\newblock In \emph{2012 IEEE Conference on Computer Vision and Pattern Recognition}, pages 1490--1497. IEEE, 2012.
+
+\bibitem[Luo et~al.(2013)Luo, Zhang, Zhang, and Rusinkiewicz]{luo2013wide}
+Linjie Luo, Cha Zhang, Zhengyou Zhang, and Szymon Rusinkiewicz.
+\newblock Wide-baseline hair capture using strand-based refinement.
+\newblock In \emph{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition}, pages 265--272, 2013.
+
+\bibitem[Mildenhall et~al.(2021)Mildenhall, Srinivasan, Tancik, Barron, Ramamoorthi, and Ng]{mildenhall2021nerf}
+Ben Mildenhall, Pratul~P Srinivasan, Matthew Tancik, Jonathan~T Barron, Ravi Ramamoorthi, and Ren Ng.
+\newblock Nerf: Representing scenes as neural radiance fields for view synthesis.
+\newblock \emph{Communications of the ACM}, 65\penalty0 (1):\penalty0 99--106, 2021.
+
+\bibitem[Morgenstern et~al.(2024)Morgenstern, Barthel, Hilsmann, and Eisert]{morgenstern2024compact}
+Wieland Morgenstern, Florian Barthel, Anna Hilsmann, and Peter Eisert.
+\newblock Compact 3d scene representation via self-organizing gaussian grids.
+\newblock In \emph{European Conference on Computer Vision}, pages 18--34. Springer, 2024.
+
+\bibitem[M\"uller et~al.(2022)M\"uller, Evans, Schied, and Keller]{NGP}
+Thomas M\"uller, Alex Evans, Christoph Schied, and Alexander Keller.
+\newblock Instant neural graphics primitives with a multiresolution hash encoding.
+\newblock \emph{ACM Trans. Graph.}, 41\penalty0 (4):\penalty0 102:1--102:15, 2022.
+
+\bibitem[Nam et~al.(2019)Nam, Wu, Kim, and Sheikh]{nam2019strand}
+Giljoo Nam, Chenglei Wu, Min~H Kim, and Yaser Sheikh.
+\newblock Strand-accurate multi-view hair capture.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition}, pages 155--164, 2019.
+
+\bibitem[Navaneet et~al.(2024)Navaneet, Meibodi, Koohpayegani, and Pirsiavash]{navaneet2023compact3d}
+KL Navaneet, Kossar~Pourahmadi Meibodi, Soroush~Abbasi Koohpayegani, and Hamed Pirsiavash.
+\newblock Compgs: Smaller and faster gaussian splatting with vector quantization.
+\newblock \emph{ECCV}, 2024.
+
+\bibitem[Niedermayr et~al.(2024)Niedermayr, Stumpfegger, and Westermann]{niedermayr2024compressed}
+Simon Niedermayr, Josef Stumpfegger, and R{\"u}diger Westermann.
+\newblock Compressed 3d gaussian splatting for accelerated novel view synthesis.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition}, pages 10349--10358, 2024.
+
+\bibitem[Noble and Tang(2004)]{noble2004modelling}
+Paul Noble and Wen Tang.
+\newblock Modelling and animating cartoon hair with nurbs surfaces.
+\newblock In \emph{Proceedings Computer Graphics International, 2004.}, pages 60--67. IEEE, 2004.
+
+\bibitem[Pan et~al.(2025)Pan, Nießner, and Kirschstein]{Pan_2025_BMVC}
+Yimin Pan, Matthias Nießner, and Tobias Kirschstein.
+\newblock Hair strand reconstruction based on 3d gaussian splatting.
+\newblock In \emph{36th British Machine Vision Conference 2025, {BMVC} 2025, Sheffield, UK, November 24-27, 2025}. BMVA, 2025.
+
+\bibitem[Papantonakis et~al.(2024)Papantonakis, Kopanas, Kerbl, Lanvin, and Drettakis]{papantonakis2024reducing}
+Panagiotis Papantonakis, Georgios Kopanas, Bernhard Kerbl, Alexandre Lanvin, and George Drettakis.
+\newblock Reducing the memory footprint of 3d gaussian splatting.
+\newblock \emph{Proceedings of the ACM on Computer Graphics and Interactive Techniques}, 7\penalty0 (1):\penalty0 1--17, 2024.
+
+\bibitem[Paris et~al.(2004)Paris, Briceno, and Sillion]{paris2004capture}
+Sylvain Paris, Hector~M Briceno, and Fran{\c{c}}ois~X Sillion.
+\newblock Capture of hair geometry from multiple images.
+\newblock \emph{ACM transactions on graphics (TOG)}, 23\penalty0 (3):\penalty0 712--719, 2004.
+
+\bibitem[Paris et~al.(2008{\natexlab{a}})Paris, Chang, Kozhushnyan, Jarosz, Matusik, Zwicker, and Durand]{Paris2008HairPhotobooth}
+Sylvain Paris, Will Chang, Oleg~I. Kozhushnyan, Wojciech Jarosz, Wojciech Matusik, Matthias Zwicker, and Fr\'{e}do Durand.
+\newblock Hair photobooth: Geometric and photometric acquisition of real hairstyles.
+\newblock \emph{ACM Trans. Graph.}, 27\penalty0 (3):\penalty0 1–9, 2008{\natexlab{a}}.
+
+\bibitem[Paris et~al.(2008{\natexlab{b}})Paris, Chang, Kozhushnyan, Jarosz, Matusik, Zwicker, and Durand]{paris2008hair}
+Sylvain Paris, Will Chang, Oleg~I Kozhushnyan, Wojciech Jarosz, Wojciech Matusik, Matthias Zwicker, and Fr{\'e}do Durand.
+\newblock Hair photobooth: geometric and photometric acquisition of real hairstyles.
+\newblock \emph{ACM Trans. Graph.}, 27\penalty0 (3):\penalty0 30, 2008{\natexlab{b}}.
+
+\bibitem[Patrick et~al.(2004)Patrick, Bangay, and Lobb]{patrick2004modelling}
+Deborah Patrick, Shaun Bangay, and Adele Lobb.
+\newblock Modelling and rendering techniques for african hairstyles.
+\newblock In \emph{Proceedings of the 3rd international conference on Computer graphics, virtual reality, visualisation and interaction in Africa}, pages 115--124, 2004.
+
+\bibitem[Ramesh et~al.(2021)Ramesh, Pavlov, Goh, Gray, Voss, Radford, Chen, and Sutskever]{ramesh2021zero}
+Aditya Ramesh, Mikhail Pavlov, Gabriel Goh, Scott Gray, Chelsea Voss, Alec Radford, Mark Chen, and Ilya Sutskever.
+\newblock Zero-shot text-to-image generation.
+\newblock In \emph{International conference on machine learning}, pages 8821--8831. Pmlr, 2021.
+
+\bibitem[Ramon et~al.(2021)Ramon, Triginer, Escur, Pumarola, Garcia, Giro-i Nieto, and Moreno-Noguer]{ramon2021h3d}
+Eduard Ramon, Gil Triginer, Janna Escur, Albert Pumarola, Jaime Garcia, Xavier Giro-i Nieto, and Francesc Moreno-Noguer.
+\newblock H3d-net: Few-shot high-fidelity 3d head reconstruction.
+\newblock In \emph{Proceedings of the IEEE/CVF International Conference on Computer Vision}, pages 5620--5629, 2021.
+
+\bibitem[Rho et~al.(2023)Rho, Lee, Nam, Lee, Ko, and Park]{rho2023masked}
+Daniel Rho, Byeonghyeon Lee, Seungtae Nam, Joo~Chan Lee, Jong~Hwan Ko, and Eunbyung Park.
+\newblock Masked wavelet representation for compact neural radiance fields.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition}, pages 20680--20690, 2023.
+
+\bibitem[Rombach et~al.(2022)Rombach, Blattmann, Lorenz, Esser, and Ommer]{rombach2022high}
+Robin Rombach, Andreas Blattmann, Dominik Lorenz, Patrick Esser, and Bj{\"o}rn Ommer.
+\newblock High-resolution image synthesis with latent diffusion models.
+\newblock In \emph{Proceedings of the IEEE/CVF conference on computer vision and pattern recognition}, pages 10684--10695, 2022.
+
+\bibitem[Rosu et~al.(2022)Rosu, Saito, Wang, Wu, Behnke, and Nam]{rosu2022neural}
+Radu~Alexandru Rosu, Shunsuke Saito, Ziyan Wang, Chenglei Wu, Sven Behnke, and Giljoo Nam.
+\newblock Neural strands: Learning hair geometry and appearance from multi-view images.
+\newblock In \emph{European Conference on Computer Vision}, pages 73--89. Springer, 2022.
+
+\bibitem[Rosu et~al.(2025)Rosu, Wu, Feng, Zheng, and Black]{alexandru2025difflocks}
+Radu~Alexandru Rosu, Keyu Wu, Yao Feng, Youyi Zheng, and Michael~J Black.
+\newblock Difflocks: Generating 3d hair from a single image using diffusion models.
+\newblock In \emph{Proceedings of the Computer Vision and Pattern Recognition Conference}, pages 10847--10857, 2025.
+
+\bibitem[Saito et~al.(2018)Saito, Hu, Ma, Ibayashi, Luo, and Li]{saito20183d}
+Shunsuke Saito, Liwen Hu, Chongyang Ma, Hikaru Ibayashi, Linjie Luo, and Hao Li.
+\newblock 3d hair synthesis using volumetric variational autoencoders.
+\newblock \emph{ACM Transactions on Graphics (TOG)}, 37\penalty0 (6):\penalty0 1--12, 2018.
+
+\bibitem[Shen et~al.(2023)Shen, Saito, Wang, Maury, Wu, Hodgins, Zheng, and Nam]{shen2023CT2Hair}
+Yuefan Shen, Shunsuke Saito, Ziyan Wang, Olivier Maury, Chenglei Wu, Jessica Hodgins, Youyi Zheng, and Giljoo Nam.
+\newblock Ct2hair: High-fidelity 3d hair modeling using computed tomography.
+\newblock \emph{ACM Transactions on Graphics}, 42\penalty0 (4):\penalty0 1--13, 2023.
+
+\bibitem[Sklyarova et~al.(2023)Sklyarova, Chelishev, Dogaru, Medvedev, Lempitsky, and Zakharov]{sklyarova2023neural}
+Vanessa Sklyarova, Jenya Chelishev, Andreea Dogaru, Igor Medvedev, Victor Lempitsky, and Egor Zakharov.
+\newblock Neural haircut: Prior-guided strand-based hair reconstruction.
+\newblock In \emph{Proceedings of the IEEE/CVF International Conference on Computer Vision}, pages 19762--19773, 2023.
+
+\bibitem[Sklyarova et~al.(2025)Sklyarova, Zakharov, Prinzler, Becherini, Black, and Thies]{sklyarova2025im2haircut}
+Vanessa Sklyarova, Egor Zakharov, Malte Prinzler, Giorgio Becherini, Michael~J Black, and Justus Thies.
+\newblock Im2haircut: Single-view strand-based hair reconstruction for human avatars.
+\newblock In \emph{Proceedings of the IEEE/CVF International Conference on Computer Vision}, pages 10656--10665, 2025.
+
+\bibitem[Takikawa et~al.(2022)Takikawa, Evans, Tremblay, M{\"u}ller, McGuire, Jacobson, and Fidler]{takikawa2022variable}
+Towaki Takikawa, Alex Evans, Jonathan Tremblay, Thomas M{\"u}ller, Morgan McGuire, Alec Jacobson, and Sanja Fidler.
+\newblock Variable bitrate neural fields.
+\newblock In \emph{ACM SIGGRAPH 2022 Conference Proceedings}, pages 1--9, 2022.
+
+\bibitem[Tang et~al.(2022)Tang, Chen, Wang, and Zeng]{tang2022compressible}
+Jiaxiang Tang, Xiaokang Chen, Jingbo Wang, and Gang Zeng.
+\newblock Compressible-composable nerf via rank-residual decomposition.
+\newblock \emph{Advances in Neural Information Processing Systems}, 35:\penalty0 14798--14809, 2022.
+
+\bibitem[Van Den~Oord et~al.(2017)Van Den~Oord, Vinyals, et~al.]{van2017neural}
+Aaron Van Den~Oord, Oriol Vinyals, et~al.
+\newblock Neural discrete representation learning.
+\newblock \emph{Advances in neural information processing systems}, 30, 2017.
+
+\bibitem[Wang et~al.(2020)Wang, Wu, Wang, Wang, Sheng, and Yu]{Wang2020NOPC}
+Cen Wang, Minye Wu, Ziyu Wang, Liao Wang, Hao Sheng, and Jingyi Yu.
+\newblock Neural opacity point cloud.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence}, 42\penalty0 (7):\penalty0 1570--1581, 2020.
+
+\bibitem[Wang and Yang(2004)]{wang2004hair}
+Tao Wang and Xue~Dong Yang.
+\newblock Hair design based on the hierarchical cluster hair model.
+\newblock \emph{Geometric modeling: techniques, applications, systems and tools}, pages 329--359, 2004.
+
+\bibitem[Wang et~al.(2022)Wang, Nam, Stuyck, Lombardi, Zollh{\"o}fer, Hodgins, and Lassner]{wang2022hvh}
+Ziyan Wang, Giljoo Nam, Tuur Stuyck, Stephen Lombardi, Michael Zollh{\"o}fer, Jessica Hodgins, and Christoph Lassner.
+\newblock Hvh: Learning a hybrid neural volumetric representation for dynamic hair performance capture.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition}, pages 6143--6154, 2022.
+
+\bibitem[Wang et~al.(2023)Wang, Nam, Stuyck, Lombardi, Cao, Saragih, Zollh{\"o}fer, Hodgins, and Lassner]{wang2023neuwigs}
+Ziyan Wang, Giljoo Nam, Tuur Stuyck, Stephen Lombardi, Chen Cao, Jason Saragih, Michael Zollh{\"o}fer, Jessica Hodgins, and Christoph Lassner.
+\newblock Neuwigs: A neural dynamic model for volumetric hair capture and animation.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition}, pages 8641--8651, 2023.
+
+\bibitem[Wei et~al.(2005)Wei, Ofek, Quan, and Shum]{wei2005modeling}
+Yichen Wei, Eyal Ofek, Long Quan, and Heung-Yeung Shum.
+\newblock Modeling hair from multiple views.
+\newblock \emph{ACM SIGGRAPH 2005 Papers}, pages 816--820, 2005.
+
+\bibitem[Wu et~al.(2022)Wu, Ye, Yang, Fu, Zhou, and Zheng]{wu2022neuralhdhair}
+Keyu Wu, Yifan Ye, Lingchen Yang, Hongbo Fu, Kun Zhou, and Youyi Zheng.
+\newblock Neuralhdhair: Automatic high-fidelity hair modeling from a single image using implicit neural representations.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition}, pages 1526--1535, 2022.
+
+\bibitem[Wu et~al.(2024)Wu, Yang, Kuang, Feng, Han, Shen, Fu, Zhou, and Zheng]{wu2024monohair}
+Keyu Wu, Lingchen Yang, Zhiyi Kuang, Yao Feng, Xutao Han, Yuefan Shen, Hongbo Fu, Kun Zhou, and Youyi Zheng.
+\newblock Monohair: High-fidelity hair modeling from a monocular video.
+\newblock \emph{arXiv preprint arXiv:2403.18356}, 2024.
+
+\bibitem[Xu and Yang(2001)]{xu2001v}
+Zhan Xu and Xue~Dong Yang.
+\newblock V-hairstudio: an interactive tool for hair design.
+\newblock \emph{IEEE Computer Graphics and Applications}, 21\penalty0 (3):\penalty0 36--43, 2001.
+
+\bibitem[Yang et~al.(2019)Yang, Shi, Zheng, and Zhou]{yang2019dynamic}
+Lingchen Yang, Zefeng Shi, Youyi Zheng, and Kun Zhou.
+\newblock Dynamic hair modeling from monocular videos using deep neural networks.
+\newblock \emph{ACM Transactions on Graphics (TOG)}, 38\penalty0 (6):\penalty0 1--12, 2019.
+
+\bibitem[Yang et~al.(2000)Yang, Xu, Yang, and Wang]{yang2000cluster}
+Xue~Dong Yang, Zhan Xu, Jun Yang, and Tao Wang.
+\newblock The cluster hair model.
+\newblock \emph{Graphical Models}, 62\penalty0 (2):\penalty0 85--103, 2000.
+
+\bibitem[Yao et~al.(2024)Yao, Wang, Ye, and Liu]{yao2024matte}
+Jingfeng Yao, Xinggang Wang, Lang Ye, and Wenyu Liu.
+\newblock Matte anything: Interactive natural image matting with segment anything model.
+\newblock \emph{Image and Vision Computing}, page 105067, 2024.
+
+\bibitem[Yu et~al.(2014)Yu, Yu, Chen, and Yu]{yu2014hybrid}
+Xuan Yu, Zhan Yu, Xiaogang Chen, and Jingyi Yu.
+\newblock A hybrid image-cad based system for modeling realistic hairstyles.
+\newblock In \emph{Proceedings of the 18th meeting of the ACM SIGGRAPH Symposium on Interactive 3D Graphics and Games}, pages 63--70, 2014.
+
+\bibitem[Yuksel et~al.(2009)Yuksel, Schaefer, and Keyser]{yuksel2009hair}
+Cem Yuksel, Scott Schaefer, and John Keyser.
+\newblock Hair meshes.
+\newblock \emph{ACM Transactions on Graphics (TOG)}, 28\penalty0 (5):\penalty0 1--7, 2009.
+
+\bibitem[Zakharov et~al.(2024)Zakharov, Sklyarova, Black, Nam, Thies, and Hilliges]{zakharov2024human}
+Egor Zakharov, Vanessa Sklyarova, Michael Black, Giljoo Nam, Justus Thies, and Otmar Hilliges.
+\newblock Human hair reconstruction with strand-aligned 3d gaussians.
+\newblock In \emph{European Conference on Computer Vision}, pages 409--425. Springer, 2024.
+
+\bibitem[Zhang et~al.(2017{\natexlab{a}})Zhang, Chai, Wu, Yang, and Zhou]{4viewhair}
+Meng Zhang, Menglei Chai, Hongzhi Wu, Hao Yang, and Kun Zhou.
+\newblock A data-driven approach to four-view image-based hair modeling.
+\newblock \emph{ACM Trans. Graph.}, 36\penalty0 (4), 2017{\natexlab{a}}.
+
+\bibitem[Zhang et~al.(2017{\natexlab{b}})Zhang, Chai, Wu, Yang, and Zhou]{zhang2017data}
+Meng Zhang, Menglei Chai, Hongzhi Wu, Hao Yang, and Kun Zhou.
+\newblock A data-driven approach to four-view image-based hair modeling.
+\newblock \emph{ACM Trans. Graph.}, 36\penalty0 (4):\penalty0 156--1, 2017{\natexlab{b}}.
+
+\bibitem[Zheng et~al.(2023)Zheng, Jin, Li, Huang, Ma, Cui, and Han]{zheng2023hairstep}
+Yujian Zheng, Zirong Jin, Moran Li, Haibin Huang, Chongyang Ma, Shuguang Cui, and Xiaoguang Han.
+\newblock Hairstep: Transfer synthetic to real using strand and depth maps for single-view 3d hair modeling.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition}, pages 12726--12735, 2023.
+
+\bibitem[Zheng et~al.(2025)Zheng, Chai, Vicini, Zhou, Xu, Guibas, Wetzstein, and Beeler]{zheng2025groomlight}
+Yang Zheng, Menglei Chai, Delio Vicini, Yuxiao Zhou, Yinghao Xu, Leonidas Guibas, Gordon Wetzstein, and Thabo Beeler.
+\newblock Groomlight: Hybrid inverse rendering for relightable human hair appearance modeling.
+\newblock In \emph{Proceedings of the Computer Vision and Pattern Recognition Conference}, pages 16040--16050, 2025.
+
+\bibitem[Zhou et~al.(2018)Zhou, Hu, Xing, Chen, Kung, Tong, and Li]{zhou2018hairnet}
+Yi Zhou, Liwen Hu, Jun Xing, Weikai Chen, Han-Wei Kung, Xin Tong, and Hao Li.
+\newblock Hairnet: Single-view hair reconstruction using convolutional neural networks.
+\newblock In \emph{Proceedings of the European Conference on Computer Vision (ECCV)}, pages 235--251, 2018.
+
+\bibitem[Zhou et~al.(2024)Zhou, Chai, Wang, Winberg, Wood, Sarkar, Gross, and Beeler]{zhou2024groomcap}
+Yuxiao Zhou, Menglei Chai, Daoye Wang, Sebastian Winberg, Erroll Wood, Kripasindhu Sarkar, Markus Gross, and Thabo Beeler.
+\newblock Groomcap: High-fidelity prior-free hair capture.
+\newblock \emph{ACM Transactions on Graphics (TOG)}, 43\penalty0 (6):\penalty0 1--15, 2024.
+
+\end{thebibliography}

@@ -1,0 +1,76 @@
+
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage{cvpr}              %
+
+\input{preamble}
+
+
+\usepackage{url}
+\usepackage{adjustbox}
+\usepackage{lineno}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{wrapfig}
+\usepackage{float}
+\usepackage{colortbl}
+
+
+
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\usepackage[pagebackref,breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+\usepackage[dvipsnames]{xcolor}
+\newcommand{\francisco}[1]{\textcolor{blue}{[francisco: #1]}}
+\def\paperID{*} %
+\def\confName{CVPR}
+\def\confYear{2026}
+
+\title{CGHair: Compact Gaussian Hair Reconstruction with Card Clustering}
+
+
+\author {
+    Haimin Luo$^{1,2}$ \quad Srinjay Sarkar$^{1}$ \quad Albert Mosella-Montoro$^{1}$ \\ Francisco Vicente Carrasco$^{1}$ \quad Fernando De la Torre$^{1}$\\ [6pt]
+    \textsuperscript{1} Carnegie Mellon University \quad \textsuperscript{2} ShanghaiTech University\\ [6pt]
+    \url{https://humansensinglab.github.io/CGHair/}
+}
+
+
+\begin{document}
+\twocolumn[{%
+\renewcommand\twocolumn[1][]{#1}%
+\maketitle
+\begin{center}
+    \centering
+    \captionsetup{type=figure}
+    \vspace{-6mm}
+    \includegraphics[width=1.0\textwidth]{pic/method/teaser_v2_cropped.png}
+    \vspace{-6mm}
+    \caption{
+Our method introduces a novel hierarchical clustering and encoding framework for modeling human hair. From an input sequence, we extract strand-level hair geometry and cluster it into representative hair cards, each sharing a Gaussian texture codebook to encode appearance. This representation, termed CGHair (Compact Gaussian Hair), achieves remarkably high compression of hair appearance while maintaining high-quality free-view rendering.    } 
+    \label{fig:fig_teaser}
+\end{center}%
+}]
+
+\input{sec/0_abstract}   
+
+\let\origaddcontentsline\addcontentsline
+\renewcommand{\addcontentsline}[3]{} %
+
+\input{sec/1_intro}
+\input{sec/2_related_work}
+\input{sec/3_method}
+\input{sec/4_experiments}
+\input{sec/5_conclusion}
+
+{
+    \small
+    \bibliographystyle{ieeenat_fullname}
+    \bibliography{main}
+}
+
+\input{sec/6_supp}
+
+
+
+
+\end{document}

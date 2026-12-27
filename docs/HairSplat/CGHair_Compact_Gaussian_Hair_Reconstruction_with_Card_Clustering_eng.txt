@@ -1,0 +1,62 @@
+00:00:00,120 --> 00:00:08,920 [Speaker 0]
+We present compact Gaussian hair, termed CGHair, a novel hierarchical clustering and encoding framework for compact human hair modeling. 
+
+00:00:11,920 --> 00:00:17,600 [Speaker 0]
+Given monocular video frames, we first reconstruct hair strands with our efficient strand generator. 
+
+00:00:18,640 --> 00:00:22,820 [Speaker 0]
+The strands are grouped by hair cards, which are further clustered into card groups. 
+
+00:00:23,960 --> 00:00:37,100 [Speaker 0]
+Each card group is assigned to a shared Gaussian texture for compact appearance modeling. A specialized global MLP is used to compute spherical harmonics, SH, from the Gaussian textures. 
+
+00:00:38,180 --> 00:00:42,820 [Speaker 0]
+The 3D Gaussian splatting rendering is then adopted to perform free-view rendering. 
+
+00:00:45,480 --> 00:00:49,560 [Speaker 0]
+Here, we introduce our efficient image-based strands generation pipeline. 
+
+00:00:52,240 --> 00:01:02,000 [Speaker 0]
+We use perm decoders to generate a guide map and a style map from guide code and style code. The resulting maps are concatenated into a geometric hair texture 
+
+00:01:03,100 --> 00:01:06,600 [Speaker 0]
+and then decoded into 3D strands by a PCA decoder. 
+
+00:01:07,660 --> 00:01:14,240 [Speaker 0]
+We then attach cylindrical Gaussian primitives to the strands and optimize them from images using the 3DGS. 
+
+00:01:16,300 --> 00:01:20,020 [Speaker 0]
+We cluster the hair strands and use a guide strand to represent each cluster. 
+
+00:01:21,680 --> 00:01:24,860 [Speaker 0]
+We then calculate a local frame for each segment of the guide strand. 
+
+00:01:26,080 --> 00:01:33,520 [Speaker 0]
+The hair card mesh geometry is then constructed following the strand, with a card width to ensure all strands fit within the card. 
+
+00:01:35,500 --> 00:01:39,500 [Speaker 0]
+With the card and strand, we then generate the hair card geometry texture. 
+
+00:01:40,620 --> 00:01:43,020 [Speaker 0]
+The strands points are projected onto the hair card, 
+
+00:01:44,400 --> 00:01:50,100 [Speaker 0]
+then represented by the barycentric coordinates and a delta offset along the mesh surface normal. 
+
+00:01:51,260 --> 00:01:58,400 [Speaker 0]
+On the UV plane, the projected points are connected and fitted by a 2D spline curve to form a 2D strand texture. 
+
+00:02:00,540 --> 00:02:07,940 [Speaker 0]
+For our compact hair representation, we further group hair cards into clusters using the generated geometry textures. 
+
+00:02:09,199 --> 00:02:16,180 [Speaker 0]
+A logit is assigned to each strand and then processed by a Gumbel softmax operation to generate a soft index. 
+
+00:02:17,540 --> 00:02:25,500 [Speaker 0]
+The index is then used to fetch a strand appearance feature from a Gaussian appearance texture, which is shared by all the cards in the cluster. 
+
+00:02:26,880 --> 00:02:39,760 [Speaker 0]
+Then, a lightweight globally shared MLP decoder is then used to decode the feature into SH coefficients for rendering. In this way, it achieves over 270-fold per meter compression. 
+
+00:02:43,720 --> 00:02:52,380 [Speaker 0]
+Here, we present the results of CGHair, including reconstructed hair strand geometry, Gaussian hair rendering, and dynamic simulation.

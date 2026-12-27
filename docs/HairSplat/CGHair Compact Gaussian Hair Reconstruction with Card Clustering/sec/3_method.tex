@@ -1,0 +1,165 @@
+\section{Method}
+\label{sec:method}
+
+This section presents the proposed techniques to reconstruct our compact CGHair from a monocular video, as shown in ~\cref{fig:pipeline}. First, high-fidelity hair strands are generated using our generative prior–accelerated method (Sec.\ref{sec:strand_generator}); Subsequently, the strands are grouped into representative hair cards with extracted surface textures (Sec.\ref{sec:hair_card}), which are further clustered into a shared Gaussian texture for compact Gaussian Hair representation (\cref{sec:compact_gh}). This representation is then integrated into the 3DGS pipeline with a tailored appearance optimization scheme (\cref{sec:appearance_modeling}).
+
+
+
+\subsection{Hair Strand Generation} \label{sec:strand_generator}
+
+
+Building on prior Gaussian-based approaches, such as GaussianHaircut and the generative PCA prior introduced in PERM~\citep{he2024perm}, we present an efficient framework that achieves a four-fold acceleration.
+
+\myparagraph{Preprocessing.}
+Given a sequence of multi-view images, we first estimate the corresponding camera poses and compute hair segmentation masks for each frame with the approach of~\citet{yao2024matte}. Next, we derive hair orientation maps by applying a bank of Gabor filters, which provide robust local directional cues for subsequent strand reconstruction.
+
+
+\myparagraph{Gaussian Fitting.}
+We reconstruct two distinct Gaussian sets: one representing the head and another corresponding to the hair region, following ~\citet{zakharov2024human}. The head Gaussians remain fixed in the subsequent stages, while the hair Gaussians are modeled as cylindrical primitives to capture strand-like geometry. The rotation of these cylindrical Gaussians is guided by 2D orientation maps, providing refined supervision for surface alignment during hair reconstruction. Finally, a FLAME head model~\citep{FLAME:SiggraphAsia2017} is fitted to the head Gaussians for use in the next processing stage.
+
+
+\myparagraph{Strand Generation.}
+Given the scalp mesh from the fitted FLAME head model, along with multi-view RGB and orientation images, we reconstruct a dense set of hair strands.
+
+The hair strand geometry is represented as a latent hair texture parameterized on the scalp mesh. Directly optimizing these latent textures from scratch is inefficient, as it requires strong structural priors or computationally heavy diffusion-based regularization to maintain plausible strand geometry.
+\begin{figure}
+  \includegraphics[width=1.0\linewidth]{pic/method/strand_generator_out.pdf}
+  \vspace{-20pt} 
+  \caption{ \textbf{Strand Generation Pipeline.} We use the parametric hair geometric model (PERM) to synthesize a hair texture and decode it into strands. We then attach cylindrical Gaussian primitives to the strands and optimize them from images using the 3DGS.}
+  \label{fig:strand_generator}
+  \vspace{-15pt}
+\end{figure}
+To address this challenge, we adopt the parametric geometric hair model PERM~\citep{he2024perm}, which encodes robust priors on hair structure and local strand variability. Thus enabling efficient, stable, and image-driven reconstruction without slow latent-space optimization or costly loss functions. Following PERM, we represent hair as a 2D latent UV texture map defined on the scalp mesh, disentangled into a guide map $\mathbf{G}$ capturing global hair structure and a style map $\mathbf{S}$ capturing local strand details. As illustrated in ~\cref{fig:strand_generator}, we exploit the PERM decoders, pretrained on a complex synthetic hairstyle dataset~\cite{he2024perm}: a StyleGAN2-based guide decoder $\mathcal{D}_{guide}$ and a VAE-based style decoder $\mathcal{D}_{style}$. These decoders generate the maps from $\alpha$, guide code, and $\beta$, style code, as $\mathbf{G} = \mathcal{D}_{guide}(\alpha)$ and $\mathbf{S} = \mathcal{D}_{style}(\beta)$. The resulting maps are concatenated into a geometric hair texture $\mathbf{T}$, whose texels correspond to PCA coefficients later decoded into full 3D strands by a pretrained lightweight PCA decoder $\mathcal{D}_{\mathrm{PCA}}$~\citep{he2024perm}. Next, we attach cylindrical Gaussians along the reconstructed strands and integrate them into the 3DGS differentiable rendering framework. Each line segment of a strand is represented by a Gaussian whose length matches the segment length and orientation aligns with the local tangent direction. Each Gaussian is further associated with trainable spherical harmonic coefficients for appearance modeling, allowing the photometric supervision to refine the geometric structure. All Gaussians are treated as opaque to prevent blending artifacts and ambiguities from opacity. Finally, we jointly optimize the hairstyle codes $\alpha$ and $\beta$ and fine-tune the pretrained decoders $\mathcal{D}_{guide}$ and $\mathcal{D}_{style}$ using photometric and orientation losses~\citep{zakharov2024human} between rendered and input views. Leveraging the strong geometric prior of PERM and the compact PCA-based strand reconstruction, our framework achieves high-fidelity strand generation with substantially reduced computation time compared to previous methods.
+
+
+
+\subsection{Hair Card Generation.} \label{sec:hair_card}
+
+Hair cards efficiently approximate small hair bundles with polygonal strip meshes rather than individual strands, encoding bundle shape, volume, and orientation via shareable textures. We convert our reconstructed strand into hair cards by clustering strands, constructing a strip-based card for each cluster, and generating per-card geometry textures from the strands for our compact hair representation.
+
+\myparagraph{Strand Clustering.}
+Given reconstructed strands where a strand is a 3D polyline composed of a sequence of points, i.e., $\mathcal{S} = \{p_i\}, p_i =(x_i,y_i,z_i)$, we concatenate each strand’s points into a vector and group them into $N_c$ clusters using k-means algorithm with $l_2$ as distance metric. The centroid of each cluster is used to guide a strand that captures the cluster’s overall flow.
+
+\myparagraph{Hair Card Geometry Construction.}
+We build hair cards from the hair strand clusters and corresponding guide strands. To ensure clarity, we present the process for a single cluster $\mathcal{C} = \{\mathcal{S}_l\}$. The guide strand $\bar{\mathcal{S}}$ is fitted by a B-spline curve and subsequently smoothed and downsampled as $\bar{\mathcal{S}} = \{ \mathbf{\bar p}_k\}$ to reduce the card geometric complexity. 
+As shown in ~\cref{fig:card_based_hair} (a), $\bar{\mathcal{S}}$ serves as the central axis of the card, and the geometry is constructed by extending in both directions along the bitangent vector $\mathbf{b}_k$, which lies in the plane orthogonal to the strand direction $\mathbf{t}_k$ and normal vectors $\mathbf{n}_k$.
+Based on this formulation, constructing the card primarily involves two steps: 1) Determine the normal vector for each segment of the guide strand; 2) Set the card width along the bitangent direction according to the maximum distance between the guide strand and other strands in the cluster, ensuring all strands fit within the card.
+
+Note that the normals strictly lie in the plane orthogonal to $\mathbf{t}_k$; Thus, we define the estimation of the normals as a constrained optimization process to minimize the sum of absolute distances between strand points and the card plane:
+\begin{equation}
+\begin{aligned}
+    \{\mathbf{n}_k^\ast\} \;=\; \arg\min_{\{\mathbf{n}_k\}} \; 
+    & \sum_k \sum_{\mathbf{p}_i \in \mathcal{N}_k} 
+      \left\| (\mathbf{p}_i - \bar{\mathbf{p}}_k) \cdot \mathbf{n}_k \right \| \quad   \\
+    \text{s.t. } %
+    & \mathbf{n}_k \cdot \mathbf{t}_k = 0, \quad \|\mathbf{n}_k\| = 1, \quad \forall k.
+\end{aligned}
+\end{equation}
+
+
+where $\mathcal{N}_k$ contains the points from all strand segments in the cluster that overlap with the $k$-th center strand segment. The normals are optimized differentiably via gradient descent, after which adjacent normals with opposite directions are flipped, and Gaussian smoothing is applied to enforce orientation consistency.
+
+With the optimized normals, the bitangent can then be defined by $\mathbf{b}_k = \mathbf{n}_k \times \mathbf{t}_k$, and the card width $w_k$ is defined as:
+\begin{equation}
+    w_k = \max_k\max_{\mathbf{p}_i\in \mathcal{N}_k} \left \| (\mathbf{p}_i - \mathbf{\bar p}_k) \cdot \mathbf{b}_k \right \|.
+\end{equation}
+the card vertices are then calculated as $\mathbf{\bar p}_k \pm w_k\mathbf{b}_k$,  and sequentially connected to recover the hair card mesh.
+
+
+\begin{figure}
+  \centering
+  \includegraphics[width=1.0\linewidth]{pic/method/strand_texture_out.pdf}
+  \vspace{-20pt} 
+  \caption{(a) Hair card geometry construction; (b) Strand texture generation.}
+  \label{fig:card_based_hair}
+  \vspace{-10pt} 
+\end{figure}
+
+\begin{figure*}[t!]%
+\vspace{-20pt} 
+\centering
+    \includegraphics[width=1.0
+    \linewidth]{pic/method/texture_out.pdf}
+    \vspace{-20pt} 
+  \caption{We model each hair card cluster with a shared Gaussian appearance texture and a lightweight globally-shared decoder, achieving over 270-fold compression.}
+  \label{fig:appearnce_modeling}
+  \vspace{-15pt} 
+\end{figure*}
+
+\myparagraph{Strand Texture Generation.}
+Given the hair card geometry, we generate 2D strand textures $\{\mathcal{T}_i\}$ by projecting the 3D strand polylines onto the card surface to establish a UV mapping. However, directly projecting reconstructed strands often introduces ambiguities such as overlaps and twists due to their complex spatial configuration. To mitigate these issues, we employ an optimization-based inverse mapping procedure that robustly estimates the UV correspondence between strand geometry and the card surface.
+For a strand in a cluster $\mathcal{C}$, we initialize a set of optimizable 2D strand coordinates $\{\mathbf{u}_i\}$ in UV space. For each point $\mathbf{u}_i$, and the triangle $\mathcal{T}_i = \{\mathbf{u}_{i,1}, \mathbf{u}_{i,2}, \mathbf{u}_{i,3}\}$ it lies in, the barycentric coordinates $(\lambda_1, \lambda_2, \lambda_3)$ are determined from
+$\mathbf{u}_i = \sum_{m=1}^{3} \lambda_m \mathbf{u}_{i,m}$, where$\sum_{m=1}^{3} \lambda_m = 1$.
+As shown in ~\cref{fig:card_based_hair}(b), these coordinates are then used to map $\mathbf{u}_i$ to 3D points with 3D triangle vertex positions $(\mathbf{v}_{i,1}, \mathbf{v}_{i,2}, \mathbf{v}_{i,3})$ and an additional learnable displacement $\delta_i$ along the interpolated surface normal $\mathbf{\hat{n}}_i$ :
+\begin{equation} \label{eq:strand_representation}
+    \mathbf{\hat{p}}_i = \mathbf{v}_i + \delta_i\mathbf{\hat{n}}_i, \quad \mathbf{v}_i = \sum_{m=1}^{3}{\lambda_m \mathbf{v}_{i,m}}
+\end{equation} 
+A $l_2$ loss is then applied to jointly optimize $\{\mathbf{u}_i\}$ and $\{\delta_i\}$:
+\begin{equation}
+    \mathcal{L}_{strand} = \sum_i \| \mathbf{\hat{p}}_i - \mathbf{p}_i \|^2
+\end{equation}
+Following the optimization, we obtain discrete 2D strand point sets in UV space. To generate high-quality, anti-aliased textures, each strand is modeled as a smooth 2D B-spline curve fitted to its UV coordinates. These curves are densely upsampled to produce sequential point samples, then rasterized onto the image plane (~\cref{fig:card_based_hair}(b)). The resulting strand texture map encodes the geometric structure of the card's associated strands, providing a compact and smooth representation for downstream processing.
+
+\subsection{Compact Gaussian Hair Representation Based on Card Clustering.} \label{sec:compact_gh}
+
+
+
+
+Using the generated hair cards and their associated strand textures, we construct a compact Gaussian-based hairstyle representation. The geometry of the Gaussian hair is defined directly by the hair cards. For appearance modeling, we cluster hair cards based on their strand textures and assign a shared Gaussian appearance texture to each cluster. This approach encodes all strands associated with the clustered cards, enabling an efficient compression of appearance information while preserving strand characteristics.
+
+\myparagraph{Card-Based Gaussian Strand Geometry.}
+As derived from ~\cref{eq:strand_representation}, strand points are parameterized using barycentric coordinates \(\mathbf{b}_i\) relative to their corresponding hair card mesh faces, alongside normal-direction displacements \(\delta_i\). Cylindrical Gaussians are positioned along each line segment \(\{\mathbf{p}_i, \mathbf{p}_{i+1}\}\) to form the Gaussian strand representation. Specifically, each Gaussian is centered at \(\mathbf{\mu}_i = (\mathbf{p}_i + \mathbf{p}_{i+1}) / 2\), with a scale defined by \(\{d, d, \frac{s}{2}\}\), where \(s\) is the segment length between adjacent strand points and \(d\) is a small constant scale. The rotation matrix aligns the principal axis with the segment direction \(\mathbf{p}_{i+1} - \mathbf{p}_i\). Incorporating per-Gaussian opacity parameters, the entire Gaussian strand geometry is compactly represented by the sets \(\{\mathbf{b}_i\}^l\), \(\{\delta_i\}^l\), and \(\{\sigma_i\}^{l-1}\), where \(l\) denotes the number of strand points.
+ 
+
+\myparagraph{Shared Gaussian Appearance Texture.}
+For the appearance of hair Gaussians, we introduce a compact Shared Gaussian Appearance Texture that clusters the appearances of associated strands into common textures. This approach leverages the structural and visual redundancies inherent in hair, enabling efficient compression of spherical harmonic coefficients—the main source of appearance redundancy in Gaussian hair representations.
+To identify hair cards with similar structures, we cluster them based on their strand texture features. Specifically, features are extracted from the strand textures $\{\mathcal{T}_i\}$ described in ~\cref{sec:hair_card},
+and k-means clustering is applied to group the textures into \(N_T\) clusters according to their feature similarity. For each hair card cluster, we randomly initialize an appearance codebook with \(K\) features,
+as illustrated in ~\cref{fig:appearnce_modeling}, which are updated during subsequent training and serve as shared textures for all strands represented by the cards within that cluster. Each codebook entry encodes the complete view-dependent appearance of a strand, including spherical harmonic coefficients across its Gaussians, enabling a compact yet expressive representation. Since \(K\) is significantly smaller than the number of associated strands, this method achieves a substantial compression ratio.
+
+
+
+
+
+\begin{figure*}[t!]
+        \vspace{-20pt} 
+	\includegraphics[width=0.95\linewidth]{pic/results/Quali_Results_real_v2.pdf   }
+        \vspace{-8pt} 
+	\caption{Qualitative comparison of reconstructed hair strands with GaussianHaircut and GaussianHair. Our method achieves higher geometric fidelity, over 4× speedup (vs. GaussianHaircut~\cite{zakharov2024human}), and a fully automatic pipeline (unlike GaussianHair~\cite{luo2024gaussianhair}).}
+	\label{fig:comparison}
+        \vspace{-10pt} 
+\end{figure*}
+
+\subsection{Hair Appearance Modeling from Images. }\label{sec:appearance_modeling}
+Based on our constructed compact Gaussian Hair representation, we present a scheme that optimizes this representation from multi-view images and reconstructs the hair appearance. 
+Specifically, we formulate the hair appearance modeling at the strand level, in contrast to prior approaches that operate at the level of individual Gaussian primitives, as shown in ~\cref{fig:appearnce_modeling}.
+Moreover, for each strand in the hairstyle, we introduce an additional learnable $K$-dimensional logit vector, which serves as a soft index into the corresponding appearance codebook.  
+Specifically, the strand is first routed to its assigned codebook according to its card and corresponding card cluster. 
+The logit is then passed through a Gumbel Softmax~\citep{jang2016categorical} operation to produce a soft label, which is then used to compute a weighted combination of all $K$ codebook entries:
+\begin{equation}
+    \mathbf{F}_\text{strand} = \sum_{k=1}^{K} \pi_k \cdot \mathbf{F}_k,
+\end{equation}
+where $\pi_k $ denotes the soft assignment weight for the $k$-th entry, $ \mathbf{F}_k $ is the corresponding feature from the codebook.
+
+The resulting feature $\mathbf{F}_\text{strand}$ can be directly interpreted as all the SH coefficients of the Gaussian along the strand, and applied in the 3DGS rendering pipeline.
+However, in the common case of a hair strand containing, e.g., 100 Gaussians, such a straightforward method leads to substantial redundancy, as each codebook entry must capture a high-dimensional feature (e.g., over 4k dimensions). This significantly increases the codebook storage footprint.
+Besides, considering the nature of a hairstyle generally contains tens of thousands of strands, this design further amplifies the memory and computational cost during the optimization.  
+
+To mitigate this problem, we draw inspiration from the paradigm of modern quantization-based methods ~\citep{van2017neural, ramesh2021zero} and perform the sharing of Gaussian appearance texture in a more compact feature space. 
+Therefore, the appearance feature dimensionality $D$ is set to be significantly smaller (e.g., $ D = 64 $) to ensure a compact representation.  
+The resulting strand-level feature $ \mathbf{F}_\text{strand} $ is subsequently decoded by a globally shared MLP $\phi_\text{dec}$ into the independent SH parameters $\mathbf{SH}_i$ for each Gaussian along the strand $\mathcal{S}$:
+\begin{equation}
+    [\mathbf{SH}_1, \mathbf{SH}_2, \dots, \mathbf{SH}_{|\mathcal{S}|}] = \phi_\text{dec}(\mathbf{F}_\text{strand})
+\end{equation}
+
+\myparagraph{Optimization.}
+Our model can be optimized in an end-to-end fashion using multi-view supervision to reconstruct compact and faithful Gaussian hair from input images.
+We adopt the original photometric loss $\mathcal{L}_{p} = \mathcal{L} + \mathcal{L}_{D-SSIM}$ in 3DGS for appearance reconstruction.
+We also adopt the alpha loss $\mathcal{L}_a$ between the rendered alpha map and alpha supervision, and another opacity smoothness regularization term $\mathcal{L}_o$ from ~\citet{luo2024gaussianhair}.
+The total loss function is:
+\begin{equation}
+    \mathcal{L} = \mathcal{L}_p + \mathcal{L}_a + \mathcal{L}_o
+\end{equation}
+
+
+

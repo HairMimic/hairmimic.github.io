@@ -1,0 +1,231 @@
+
+
+\maketitlesupplementary
+\section{Additional Results}
+
+\begin{figure*}[!ht]
+    \centering
+    \includegraphics[width=\linewidth]{pic/results/Real_Ablations.png}
+    \caption{We show the ablations of our strand generator on several real captured hair styles.}
+    \label{fig:real_strand_ablations}
+\end{figure*}
+
+\subsection{Computational time analysis}
+
+We conduct an ablation study comparing the computational time required by our method with the current state-of-the-art techniques. All experiments are trained on the same setup using a single NVIDIA RTX A4500 GPU.  
+
+
+\paragraph{Strands Reconstruction}
+
+We compare the strand reconstruction time of our approach with the current state-of-the-art methods in~\cref{tab:strand_recon_time}. As shown, our proposed method achieves approximately a fourfold speedup over existing techniques.
+
+
+\begin{table}[ht]
+\centering
+\caption{\textbf{Comparison of the strand reconstruction time}. }
+\begin{tabular}{c|c|c}
+\hline
+Model           & Recon. Time  & Ratio   \\ \hline
+GaussianHairCut & 11h            & 4.14    \\ 
+GaussianHair    & 8h            & 3.01    \\ 
+\textbf{Ours}            & \textbf{2h40m}         &\textbf{ 1.00}    \\          
+\hline
+\end{tabular}
+\label{tab:strand_recon_time}
+\end{table}
+
+
+\paragraph{Total end-to-end Reconstruction Time Analysis}
+In Tab.~\ref{tab:total_recon_time}, we compare the end-to-end reconstruction time of our method to current state-of-the-art approaches. Our method demonstrates approximately a threefold speedup over previous techniques.
+
+
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Comparison on Time for End-to-End Reconstruction}. }
+\begin{tabular}{c|c|c}
+\hline
+Model           & Recon. Time & Ratio   \\ \hline
+GaussianHairCut & 15h           & 3.00    \\ 
+GaussianHair    & 10.5h          & 2.10    \\ 
+\textbf{Ours}            & \textbf{5h}       & \textbf{1.00}   \\          
+\hline
+\end{tabular}
+\label{tab:total_recon_time}
+\end{table}
+
+\subsection{Strands reconstruction ablation}
+To further evaluate our strand generator, we also conduct the same ablations done in ~\cref{sec:ablations} on real-captured hairstyles. These hairstyles provide a more realistic and challenging test set, enabling us to assess the generalization and effectiveness of our approach more accurately in real-world scenarios as it can bee seen in ~\cref{fig:real_strand_ablations}.
+
+
+\begin{table}
+\centering
+\caption{\textbf{Comparison of storage cost}.}
+\resizebox{1.0\linewidth}{!}{
+\begin{tabular}{c|cc|cc}
+\hline
+\multicolumn{1}{l|}{} & \multicolumn{2}{c|}{Appearance Features} & \multicolumn{2}{c}{File size}  \\ \hline
+Model                 & \multicolumn{1}{c|}{Size (Mb)}  & Ratio  & \multicolumn{1}{c|}{Size (Mb)} & Ratio \\ \hline
+GaussianHairCut       & \multicolumn{1}{c|}{544}        & 464    & \multicolumn{1}{c|}{93}        & 77.51   \\
+GaussianHair          & \multicolumn{1}{c|}{505}        & 431    & \multicolumn{1}{c|}{90}        & 75   \\
+Ours                  & \multicolumn{1}{c|}{1.17}       & 1.00    & \multicolumn{1}{c|}{1.20}      & 1.00   \\ \hline
+\end{tabular}
+}
+\label{tab:storage}
+\end{table}
+
+ 
+
+ 
+
+
+\definecolor{firstred}{rgb}{0.9, 0.2, 0.18}
+\definecolor{secondblue}{rgb}{0, 0.6, 0.8}
+\definecolor{firstcell}{rgb}{0.94, 0.86, 0.38}
+\definecolor{secondcell}{rgb}{0.97, 0.96, 0.52}
+\newcommand{\fm}{\cellcolor{firstcell}}
+\newcommand{\sm}{\cellcolor{secondcell}}
+
+\begin{table*}[ht!]
+\centering
+\caption{\textbf{Quantitative comparison on appearance}. Across
+three hair types (Curly, Short, and Long) from GaussianHair dataset.}
+\resizebox{1\linewidth}{!}{
+\begin{tabular}{l|ccc|ccc|ccc}
+ & \multicolumn{3}{c|}{Curly} & \multicolumn{3}{c|}{Short} & \multicolumn{3}{c}{Long} \\
+ \hline
+
+Method & PSNR$\uparrow$ & SSIM$\uparrow$ & LPIPS$\downarrow$ & PSNR$\uparrow$ & SSIM$\uparrow$ & LPIPS$\downarrow$ & PSNR$\uparrow$ & SSIM$\uparrow$ & LPIPS$\downarrow$ \\ 
+\hline
+GaussianHairCut         & 30.07 & \sm0.9225 & 0.0565 & 31.03 & \fm0.9041 & 0.0774          & 27.78 & \sm0.8719 & 0.1010\\
+GaussianHair            & \fm31.56 & \fm0.9290 & \fm0.0466 & \fm32.07 & \sm0.9020 & \fm0.0597 & \fm29.12 & \fm0.8791 & \fm0.0749   \\ 
+\hline
+Ours                    & \sm30.34 & 0.9153 & \sm0.0528 & \sm31.15 & \sm0.8928 & \sm0.0696 & \sm28.60 & 0.8696 & \sm0.0815 \\
+\end{tabular}
+}
+\label{tab:comparisons_appearance}
+\end{table*}
+
+\begin{figure*}[!ht]
+\centering
+	\includegraphics[width=1.0\linewidth]{pic/results/appearance_ablations_out.png}
+	\caption{Qualitative ablation results using a carefully designed synthetic hairstyle, illustrating the algorithm's robustness in complex scenarios where hair exhibits multiple color tones.}
+	\label{fig:appearance_ablations}
+\end{figure*}
+
+\subsection{CGHair}
+
+\paragraph{Memory Footprint Analysis.} 
+We present a quantitative analysis of the memory cost of the file size and appearance features of our method in ~\cref{tab:storage}.
+
+\begin{figure*}[t!]
+    \includegraphics[width=0.99\linewidth]{pic/results/MonoHair_strands.png} 
+    \caption{More hairstyles from the MonoHair dataset. We compare our reconstructed strands against MonoHair and GaussianHaircut.}
+    \label{fig:more_strands_results}
+\end{figure*}
+
+
+\begin{figure*}[t!]
+    \includegraphics[width=\linewidth]{pic/results/more_appearance.png} 
+    \caption{More Hairstyles appearance rendering comparisons. We compare our appearance rendering results against GaussianHaircut on 3 hairstyles from the MonoHair dataset and one from the H3DS dataset.}
+    \label{fig:more_appearance_results}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+    \includegraphics[width=0.5\textwidth]{pic/results/H3DS_strands.png} 
+    \caption{We also compare our reconstructed strands with GaussianHaircut on the H3DS hairstyle; note that GaussianHaircut failed.}
+    \label{fig:h3ds_strands}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+    \includegraphics[width=0.5\textwidth]{pic/results/animation.png} 
+    \caption{Animated hair: On the left, original reconstruction, on the right, random timestamp frame from a strand-based animation.}
+    \label{fig:animation}
+\end{figure}
+
+\paragraph{Quantitative comparisons.}
+
+In ~\cref{tab:comparisons_appearance}, we present a quantitative comparison of the appearance quality of different methods using three common metrics: PSNR (Peak Signal-to-Noise Ratio), SSIM (Structural Similarity Index), and LPIPS (Learned Perceptual Image Patch Similarity).
+When comparing the performance of the three methods—GaussianHairCut, GaussianHair, and Ours—across three hair types (Curly, Short, and Long), we observe that GaussianHair performs the best, while our method (Ours) exhibits competitive performance, with slightly lower PSNR and SSIM values than GaussianHair, yet still outperforms GaussianHairCut in most cases. Notably, our method achieves this superior rendering performance with only a fraction of the parameters used by existing state-of-the-art methods. Specifically, we have reduced the parameter count by over 200 times. This demonstrates the efficiency of our approach, achieving high-quality hair strand reconstruction with a drastically smaller model.
+\paragraph{Qualitative ablations.}
+We show the rendered images using our ablated models in ~\cref{fig:appearance_ablations}. Here, we have carefully designed the rendering scheme for a synthetic hairstyle, where each strand of hair is rendered in multiple segments with different colors, providing an extremely challenging test. This design allows us to sensitively evaluate the model’s ability to preserve fine-grained strand continuity and appearance consistency under complex spatial and color variations.
+As shown in ~\cref{fig:appearance_ablations}, we present four unseen views spaced relatively far apart. 
+
+Consistent with the metrics in ~\cref{tab:component_ablation}, \textit{W/o card clustering} exhibits the worst rendering performance. The \textit{Single-SH} model works well on most common monochromatic hair datasets, but it generates many artifacts in this challenging case, for both geometry and appearance. Although \textit{Multi-SH} achieves high rendering metrics, some perspectives exhibit noise, as seen in the last row. As \textit{Unique} is designed analogously to GaussianHair, it demonstrates good rendering performance too; however, the model has a significantly larger number of parameters. In contrast, our method has only 1/200th of the parameters, offering an excellent performance-to-parameter trade-off. 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\subsection{Additional Results of Various Hairstyles and free view visualizations}
+
+
+
+We provide additional qualitative results for various hairstyles on both the MonoHair~\cite{wu2024monohair} and the H3DS~\cite{ramon2021h3d} datasets. As shown in Fig.~\ref{fig:more_strands_results}, we show our automatically generated results on 3 MonoHair hairstyles. Our results are better than GaussianHaircut, while MonoHair can preserve more details, which is benefited from a manually tuned hair growing algorithm. As shown in Fig.~\ref{fig:more_appearance_results}, we also provide more appearance rendering results of both our method and GaussianHaircut. Our method achieves comparable rendering ability with a much lower memory footprint. In Fig.~\ref{fig:h3ds_strands}, we showcase our generated strands of H3DS data, where GaussianHaircut failed to reconstruct such a hairstyle.
+
+
+
+
+\paragraph{Visualizations of Hair Card Textures.}
+As stated in Sec.~\ref {sec:hair_card}, our method creates hair cards from the grouped strand clusters, and then the hair card textures are generated by 'projecting' the strands onto the hair card mesh faces. We visualize several resulting textures in Fig.~\ref{fig:strands_texture} of a real-captured hairstyle \textit{big wavy}, from the MonoHair~\cite{wu2024monohair} dataset. These textures are then used to cluster the hair cards into similar groups further, to finally generate our shared Gaussian texture codebook.
+
+\subsection{Dynamic Simulation.}
+
+As shown in Fig.~\ref{fig:dynamic}, we show the renderings of the simulated hair strands, for a synthetic hairstyle, the real captured hairstyle \textit{long} from GaussianHair dataset and the hairstyle \textit{big wavy} from MonoHair dataset. Note that we adopt the simulation results from the CG engine and apply them to drive 
+our Gaussian hair strands; in this way, we render the strands in the standard Gaussian rendering framework. 
+
+
+
+
+\section{Limitation and discussion.}
+
+As a compact Gaussian-based hair representation that can be reconstructed from multi-view static hair images at a superior memory compression ratio, our work still has several limitations:
+
+\paragraph{Failure Cases.} As an image-based hair reconstruction method, our fully automated, efficient hair strands reconstruction method cannot handle extremely challenging hairstyles, like afro-textured or tightly braided hairstyles. As a general limitation, the previous automated 3D Gaussian-based method, e.g., GaussianHaircut~\cite{zakharov2024human}, failed on such challenging cases. While other works, such as GaussianHair~\cite{luo2024gaussianhair} or the NeRF-based method MonoHair~\cite{wu2024monohair}, also failed, even though they require more manual tuning for better results. The main reason is that the complex, intricate hair structure cannot be observed from external views. A possible direction is to collect more complex synthetic hairstyles or real CT hairstyles~\cite{shen2023CT2Hair} to provide better priors for inner hair structure. 
+
+\begin{figure*}[t]
+\centering
+	\includegraphics[width=\linewidth]{pic/results/dynamic1.png}
+	\caption{Our explicit strand representation naturally enables strand-based dynamic simulation for a synthetic hairstyle (top), a real captured hairstyle from GaussianHair dataset (middle), and the other one from MonoHair Dataset (bottom). The simulated Gaussian strands are rendered using the standard Gaussian rendering pipeline. Please refer to the project webpage for a better visualization of the dynamic motions.}
+	\label{fig:dynamic}
+\end{figure*}
+
+
+
+\begin{figure*}[t]
+\centering
+	\includegraphics[width=\linewidth]{pic/results/hairtexture.png}
+	\caption{We show several example representative strand textures for grouped strands, which are represented by a hair card. The results are reconstructed from the hairstyle \textit{big wavy} from the Monohair dataset.}
+	\label{fig:strands_texture}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+	\includegraphics[width=\linewidth]{pic/results/more_free_views.png}
+	\caption{Visualization of our additional free-view renderings of real-captured hairstyles.}
+	\label{fig:more_free_views}
+\end{figure*}
+
+\paragraph{Dynamic Scenario.}
+As our method maintains the explicit hair strands, using hair cards only for clustering and reducing the storage and redundancy of Gaussian-based hair representations, it naturally enables strand-based simulations in CG engines. As shown in Fig.~\ref{fig:animation} and Fig.~\ref{fig:dynamic}, the resulting strand animation from the CG engine can further drive our CGHair. However, the current model is trained only on static monocular captures; the animated results, while keeping visually reasonable hair geometry, may inevitably exhibit artifacts around occluded regions (e.g., occluded body part in Fig.~\ref{fig:animation}) that were never observed during training. Moreover, since Gaussian representations can easily overfit the visible input views, the hair appearance from unseen viewpoints may become less natural. Equipping the current framework with current dynamic techniques and training with dynamically captured multi-view hair video data is a promising direction to mitigate these limitations. 
+
+
+
+\paragraph{Visual Details Loss.} While our shared Gaussian appearance codebook, driven by card-based hierarchical clustering, achieves over a 200x reduction in the memory footprint of the Gaussian representation, it comes with a trade-off: a slight loss of high-frequency hair details in the appearance rendering. This degradation primarily stems from our current hard-clustering strategy, which remains static once initialized. Therefore, exploring a dynamic or differentiable clustering mechanism that can be jointly optimized during the training process represents a highly desirable direction for future work.
+
+
+
+
+
+
+
