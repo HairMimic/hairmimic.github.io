@@ -35,7 +35,7 @@ export default defineConfig({
 		rollupOptions: {
 			input: {
 				main: resolve(__dirname, "index.html"),
-				hair: resolve(__dirname, "hair.html"),
+				mimic: resolve(__dirname, "mimic.html"),
 			},
 		},
 		assetsDir: "assets",
